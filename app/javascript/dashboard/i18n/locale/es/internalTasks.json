@@ -139,6 +139,10 @@
       "KANBAN": "Vista tablero"
     },
     "KANBAN": {
+      "DRAG_INSTRUCTIONS": "Pulsa Espacio para tomar una tarea, las flechas para elegir una columna y Espacio para soltar. Pulsa Escape para cancelar.",
+      "DRAG_STARTED": "Tarea tomada. Las columnas no disponibles no aceptan esta tarea.",
+      "DRAG_CANCELED": "Movimiento cancelado.",
+      "DRAG_FINISHED": "Movimiento terminado.",
       "TITLE": "Tablero de tareas",
       "SUBTITLE": "Trabajo abierto y completado entre conversaciones",
       "EMPTY_COLUMN": "Sin tareas aquí",
@@ -222,6 +226,7 @@
       "NO_DATE": "Sin fecha"
     },
     "EDITOR": {
+      "STATUS_UPDATED": "Estado de la tarea actualizado.",
       "STATE": "Estado",
       "ASSIGNEE": "Responsable",
       "DUE": "Vence",

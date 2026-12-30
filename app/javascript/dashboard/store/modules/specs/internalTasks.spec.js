@@ -246,42 +246,63 @@ describe('internal task list consistency', () => {
       vi.useRealTimers();
     }
   });
-  it('ends the completion hold after eight seconds and clears it when leaving the list', async () => {
-    vi.useFakeTimers();
-    const localState = {
-      ...state,
-      isListMounted: true,
-      retainedTaskIds: [],
-      accountRecords: [{ id: 9, status: 'pending' }],
-      conversationRecords: {},
-    };
-    const commit = (type, payload) => mutations[type](localState, payload);
-    const dispatch = vi.fn();
-    InternalTasksAPI.complete.mockResolvedValue({
-      data: { id: 9, status: 'completed' },
-    });
-    try {
-      await actions.completeTask(
-        { commit, dispatch, state: localState },
-        { taskId: 9 }
-      );
-      await vi.advanceTimersByTimeAsync(7999);
-      expect(localState.retainedTaskIds).toEqual([9]);
-      await vi.advanceTimersByTimeAsync(1);
-      expect(localState.retainedTaskIds).toEqual([]);
-      expect(dispatch).toHaveBeenCalledTimes(2);
-      await actions.completeTask(
-        { commit, dispatch, state: localState },
-        { taskId: 9 }
-      );
-      mutations.SET_LIST_MOUNTED(localState, false);
-      expect(localState.retainedTaskIds).toEqual([]);
-      expect(vi.getTimerCount()).toBe(0);
-    } finally {
-      mutations.CLEAR_RETAINED_TASKS(localState);
-      vi.useRealTimers();
+  it.each(['completeTask', 'updateTask'])(
+    'ends the completion hold after eight seconds and clears it when leaving the list via %s',
+    async action => {
+      vi.useFakeTimers();
+      const localState = {
+        ...state,
+        isListMounted: true,
+        retainedTaskIds: [],
+        accountRecords: [{ id: 9, status: 'pending' }],
+        conversationRecords: {},
+      };
+      const commit = (type, payload) => mutations[type](localState, payload);
+      const dispatch = vi.fn();
+      InternalTasksAPI[
+        action === 'completeTask' ? 'complete' : 'update'
+      ].mockResolvedValue({
+        data: { id: 9, status: 'completed' },
+      });
+      try {
+        await actions[action](
+          { commit, dispatch, state: localState },
+          {
+            taskId: 9,
+            ...(action === 'updateTask'
+              ? {
+                  payload: { status: 'completed' },
+                  optimisticData: { status: 'completed' },
+                }
+              : {}),
+          }
+        );
+        await vi.advanceTimersByTimeAsync(7999);
+        expect(localState.retainedTaskIds).toEqual([9]);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(localState.retainedTaskIds).toEqual([]);
+        expect(dispatch).toHaveBeenCalledTimes(2);
+        await actions[action](
+          { commit, dispatch, state: localState },
+          {
+            taskId: 9,
+            ...(action === 'updateTask'
+              ? {
+                  payload: { status: 'completed' },
+                  optimisticData: { status: 'completed' },
+                }
+              : {}),
+          }
+        );
+        mutations.SET_LIST_MOUNTED(localState, false);
+        expect(localState.retainedTaskIds).toEqual([]);
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        mutations.CLEAR_RETAINED_TASKS(localState);
+        vi.useRealTimers();
+      }
     }
-  });
+  );
   it('preserves the completion hold if an optimistic reopen is rejected', async () => {
     vi.useFakeTimers();
     const localState = {

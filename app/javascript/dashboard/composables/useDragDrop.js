@@ -184,7 +184,10 @@ export function createDragDropController(options) {
         parent: item.element.parentNode,
         next: item.element.nextSibling,
       }));
-      options.onDragStart?.(event.operation.source.data);
+      options.onDragStart?.(
+        event.operation.source.data,
+        manager.dragOperation.activatorEvent
+      );
     }),
     manager.monitor.addEventListener('dragover', event => {
       const { source, target } = event.operation;
@@ -266,7 +269,8 @@ export function createDragDropController(options) {
         restore();
         releaseClick();
         active = false;
-        if (!event.canceled && result) options.onDrop(result);
+        if (!event.canceled && event.operation.target && result)
+          options.onDrop(result);
         options.onDragEnd?.({ canceled: event.canceled, result });
         queueMicrotask(sync);
       };
