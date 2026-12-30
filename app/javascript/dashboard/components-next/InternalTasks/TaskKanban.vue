@@ -1,15 +1,20 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useStore } from 'dashboard/composables/store';
+import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
-import camelcaseKeys from 'camelcase-keys';
+import { useDragDrop } from 'dashboard/composables/useDragDrop';
+import { useInternalTaskActions } from 'dashboard/composables/useInternalTaskActions';
+import { useInternalTaskPermissions } from 'dashboard/composables/useInternalTaskPermissions';
+import { useAlert } from 'dashboard/composables';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import LoadErrorNotice from 'dashboard/components-next/LoadErrorNotice.vue';
 import TaskKanbanCard from './TaskKanbanCard.vue';
-import InternalTasksAPI from 'dashboard/api/internalTasks';
 import {
   KANBAN_COLUMNS,
+  KANBAN_COLUMN,
+  OPEN_TASK_STATUSES,
+  kanbanColumnForTask,
   groupTasksByKanbanColumn,
 } from 'dashboard/helper/internalTaskUi';
 
@@ -21,7 +26,20 @@ const props = defineProps({
 
 const { t } = useI18n();
 const store = useStore();
-const boardTasks = ref([]);
+const boardTasks = useMapGetter('internalTasks/getAccountTasks');
+const root = ref(null);
+const draggingTask = ref(null);
+const keyboardDrag = ref(false);
+const dropColumn = ref(null);
+const { canEdit } = useInternalTaskPermissions();
+const actionTask = ref(null);
+const { uiFlags, changeStatus } = useInternalTaskActions(actionTask);
+const canDrop = (task, column) =>
+  canEdit(task) &&
+  column !== KANBAN_COLUMN.UNASSIGNED &&
+  column !== kanbanColumnForTask(task) &&
+  (Boolean(task.assignedToId) || column === KANBAN_COLUMN.COMPLETED);
+const canDrag = task => KANBAN_COLUMNS.some(column => canDrop(task, column));
 const isFetching = ref(false);
 const loadError = ref(null);
 const hasLoadError = ref(false);
@@ -42,8 +60,7 @@ const fetchBoard = async () => {
   try {
     const filters = { ...props.filters };
     delete filters.page;
-    const { data } = await InternalTasksAPI.getTasks(filters);
-    boardTasks.value = camelcaseKeys(data, { deep: true });
+    await store.dispatch('internalTasks/fetchAccountTasks', filters);
     hasLoaded.value = true;
     hasLoadError.value = false;
   } catch (error) {
@@ -69,11 +86,95 @@ watch(
   { immediate: true }
 );
 
+const focusCard = async (id, column) => {
+  await nextTick();
+  if (document.activeElement !== document.body) return;
+  const target =
+    root.value?.querySelector(`[data-task-id="${id}"] button`) ||
+    root.value?.querySelector(`[data-task-column="${column}"] h2`);
+  target?.focus({ preventScroll: true });
+};
+const onDrop = async ({ id, toGroup }) => {
+  const task = boardTasks.value.find(row => row.id === id);
+  if (!task || !canDrop(task, toGroup) || uiFlags.value.isUpdating) return;
+  const restoreFocus = keyboardDrag.value;
+  actionTask.value = task;
+  const response = await changeStatus(toGroup);
+  if (restoreFocus) await focusCard(id, toGroup);
+  if (!response) return;
+  const allowedStatuses =
+    props.filters.status?.split(',') || OPEN_TASK_STATUSES;
+  if (!allowedStatuses.includes(response.status)) {
+    useAlert(t('INTERNAL_TASKS.LIST.FILTER_NOTICE'));
+  }
+};
+useDragDrop({
+  disabled: () => isFetching.value || uiFlags.value.isUpdating,
+  reorderWithinGroup: false,
+  dropPosition: 'start',
+  animation: 140,
+  easing: 'cubic-bezier(.2,0,0,1)',
+  getItems: () =>
+    [...root.value.querySelectorAll('[data-task-id]')].map(element => {
+      const task = boardTasks.value.find(
+        row => row.id === Number(element.dataset.taskId)
+      );
+      return {
+        id: task.id,
+        element,
+        activator: element.querySelector('[data-drag-trigger]'),
+        group: kanbanColumnForTask(task),
+        index: groupedTasks.value[kanbanColumnForTask(task)].findIndex(
+          row => row.id === task.id
+        ),
+        data: { task },
+        disabled: { draggable: !canDrag(task), droppable: true },
+      };
+    }),
+  getZones: () =>
+    [...root.value.querySelectorAll('[data-task-column]')].map(element => ({
+      id: `task-column:${element.dataset.taskColumn}`,
+      element,
+      container: element.querySelector('[data-task-list]'),
+      data: { group: element.dataset.taskColumn },
+      accept: source => canDrop(source.data.task, element.dataset.taskColumn),
+    })),
+  accessibility: {
+    screenReaderInstructions: {
+      draggable: t('INTERNAL_TASKS.KANBAN.DRAG_INSTRUCTIONS'),
+    },
+    announcements: {
+      dragstart: () => t('INTERNAL_TASKS.KANBAN.DRAG_STARTED'),
+      dragend: event =>
+        event.canceled
+          ? t('INTERNAL_TASKS.KANBAN.DRAG_CANCELED')
+          : t('INTERNAL_TASKS.KANBAN.DRAG_FINISHED'),
+    },
+  },
+  onDragStart: ({ task }, activatorEvent) => {
+    keyboardDrag.value = activatorEvent instanceof KeyboardEvent;
+    draggingTask.value = task;
+  },
+  onDragOver: ({ group }) => {
+    dropColumn.value = group;
+  },
+  onDrop,
+  onDragEnd: () => {
+    if (keyboardDrag.value) {
+      focusCard(draggingTask.value.id, kanbanColumnForTask(draggingTask.value));
+    }
+    draggingTask.value = null;
+    keyboardDrag.value = false;
+    dropColumn.value = null;
+  },
+});
+
 defineExpose({ refresh });
 </script>
 
 <template>
   <div
+    ref="root"
     class="relative flex min-h-0 w-full min-w-0 flex-1 flex-col bg-n-surface-1"
     :aria-busy="isFetching"
   >
@@ -110,12 +211,26 @@ defineExpose({ refresh });
             <section
               v-for="column in columns"
               :key="column.key"
+              :data-task-column="column.key"
+              :aria-disabled="
+                draggingTask ? !canDrop(draggingTask, column.key) : undefined
+              "
+              :class="
+                draggingTask && !canDrop(draggingTask, column.key)
+                  ? 'opacity-50 cursor-not-allowed'
+                  : dropColumn === column.key
+                    ? 'bg-n-alpha-2'
+                    : ''
+              "
               class="flex flex-1 basis-0 flex-col min-w-60 h-full min-h-0 rounded-lg border border-n-slate-3"
             >
               <header
                 class="flex items-center justify-between gap-2 px-2.5 h-9 border-b border-n-slate-3"
               >
-                <h2 class="text-sm font-medium text-n-slate-12 truncate">
+                <h2
+                  tabindex="-1"
+                  class="text-sm font-medium text-n-slate-12 truncate"
+                >
                   {{ column.label }}
                 </h2>
                 <span
@@ -127,21 +242,31 @@ defineExpose({ refresh });
 
               <div
                 v-overlay-scrollbar
-                class="flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1.5"
+                class="flex-1 min-h-0 overflow-y-auto p-1.5"
               >
-                <p
-                  v-if="!groupedTasks[column.key].length"
-                  class="px-2 py-6 text-center text-xs text-n-slate-11"
-                >
-                  {{ $t('INTERNAL_TASKS.KANBAN.EMPTY_COLUMN') }}
-                </p>
-                <TaskKanbanCard
-                  v-for="task in groupedTasks[column.key]"
-                  :key="task.id"
-                  :task="task"
-                  :sort="filters.sort || 'due'"
-                  :is-active="task.id === selectedTaskId"
-                />
+                <div data-task-list class="flex min-h-12 flex-col gap-1.5">
+                  <p
+                    v-if="!groupedTasks[column.key].length"
+                    class="px-2 py-6 text-center text-xs text-n-slate-11"
+                  >
+                    {{ $t('INTERNAL_TASKS.KANBAN.EMPTY_COLUMN') }}
+                  </p>
+                  <div
+                    v-for="task in groupedTasks[column.key]"
+                    :key="task.id"
+                    :data-task-id="task.id"
+                    class="shrink-0 rounded-lg [&[data-dnd-placeholder]]:bg-n-alpha-2 [&[data-dnd-placeholder]>button]:opacity-0 [&[data-dnd-dragging]]:shadow-2xl"
+                  >
+                    <TaskKanbanCard
+                      :task="task"
+                      :sort="filters.sort || 'due'"
+                      :is-active="task.id === selectedTaskId"
+                      :draggable="
+                        canDrag(task) && !isFetching && !uiFlags.isUpdating
+                      "
+                    />
+                  </div>
+                </div>
               </div>
             </section>
           </div>

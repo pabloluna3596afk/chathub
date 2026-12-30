@@ -67,7 +67,10 @@ const STATUS_DOT_CLASSES = {
 
 const { t } = useI18n();
 const { currentAccount } = useAccount();
-const { bindings, status } = useTemplateBindings('message');
+const { bindings, status } =
+  props.variableBindings === null
+    ? useTemplateBindings('message')
+    : { bindings: computed(() => props.variableBindings) };
 const unknown = computed(() =>
   !status || status.value === 'ready'
     ? unknownVariablesIn([props.content], bindings.value, true)

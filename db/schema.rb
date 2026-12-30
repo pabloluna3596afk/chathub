@@ -639,7 +639,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_29_152000) do
     t.index ["calendar_connection_calendar_id"], name: "idx_calendar_resources_calendar"
     t.index ["id", "account_id"], name: "index_calendar_resources_on_id_and_account_id", unique: true
     t.index ["user_id"], name: "index_calendar_resources_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['team'::character varying::text, 'external'::character varying::text, 'place'::character varying::text])", name: "calendar_resource_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['team'::character varying, 'external'::character varying, 'place'::character varying]::text[])", name: "calendar_resource_kind"
     t.check_constraint "user_id IS NULL OR kind::text = 'team'::text", name: "calendar_resource_user_kind"
   end
 
@@ -669,7 +669,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_29_152000) do
     t.index ["account_id"], name: "index_calendar_services_on_account_id"
     t.index ["id", "account_id"], name: "index_calendar_services_on_id_and_account_id", unique: true
     t.check_constraint "duration_minutes >= 5 AND duration_minutes <= 240 AND buffer_minutes >= 0 AND buffer_minutes <= 240 AND min_notice_minutes >= 0 AND booking_window_days >= 1 AND booking_window_days <= 365", name: "calendar_service_limits"
-    t.check_constraint "selection_mode::text = ANY (ARRAY['customer_choice'::character varying::text, 'first_available'::character varying::text])", name: "calendar_service_selection"
+    t.check_constraint "selection_mode::text = ANY (ARRAY['customer_choice'::character varying, 'first_available'::character varying]::text[])", name: "calendar_service_selection"
   end
 
   create_table "calendar_template_resources", force: :cascade do |t|
