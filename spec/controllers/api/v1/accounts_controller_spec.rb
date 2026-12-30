@@ -394,7 +394,7 @@ RSpec.describe 'Accounts API', type: :request do
               as: :json
 
         expect(response).to have_http_status(:success)
-        expect(account.reload.name).to eq(params[:name])
+        expect(account.reload).to have_attributes(name: params[:name], reporting_timezone: params[:reporting_timezone])
         expect(account.reload.locale).to eq(params[:locale])
         expect(account.reload.domain).to eq(params[:domain])
         expect(account.reload.support_email).to eq(params[:support_email])
@@ -402,8 +402,6 @@ RSpec.describe 'Accounts API', type: :request do
         %w[auto_resolve_after auto_resolve_message auto_resolve_ignore_waiting].each do |attribute|
           expect(account.reload.settings[attribute]).to eq(params[attribute.to_sym])
         end
-
-        expect(account.reload.reporting_timezone).to eq(params[:reporting_timezone])
 
         %w[industry company_size].each do |attribute|
           expect(account.reload.custom_attributes[attribute]).to eq(params[attribute.to_sym])
