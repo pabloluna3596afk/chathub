@@ -471,7 +471,9 @@ const rowBackground = row =>
             :class="{ 'cursor-pointer': clickable, 'flex-wrap': tightCards }"
             data-compact-card
             :data-row-key="row[rowKey]"
+            :tabindex="clickable ? 0 : undefined"
             @click="openRow(row)"
+            @keydown.enter.self="openRow(row)"
           >
             <div v-if="selectable" class="shrink-0" @click.stop>
               <Checkbox

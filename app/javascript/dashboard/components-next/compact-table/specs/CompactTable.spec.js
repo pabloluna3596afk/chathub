@@ -236,6 +236,16 @@ describe('CompactTable', () => {
     await wrapper.findAll('tbody td')[1].trigger('click');
     await wrapper.findAll('tbody button')[1].trigger('click');
     expect(wrapper.emitted('rowClick')).toEqual([[rows[0]], [rows[1]]]);
+    const row = wrapper.get('tbody tr');
+    expect(row.attributes('tabindex')).toBe('0');
+    await row.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('rowClick')).toEqual([
+      [rows[0]],
+      [rows[1]],
+      [rows[0]],
+    ]);
+    await row.get('button').trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('rowClick')).toHaveLength(3);
     wrapper.unmount();
   });
 

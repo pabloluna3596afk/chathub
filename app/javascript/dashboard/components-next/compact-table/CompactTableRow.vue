@@ -63,7 +63,9 @@ const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
     :class="{ 'cursor-pointer': clickable }"
     :data-row-key="row[rowKey]"
     :aria-selected="selectable ? selected : undefined"
+    :tabindex="clickable ? 0 : undefined"
     @click="emit('rowClick', row)"
+    @keydown.enter.self="clickable && emit('rowClick', row)"
   >
     <td
       v-if="selectable"
