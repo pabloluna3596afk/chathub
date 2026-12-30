@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
+import { ROW_ACTIONS_CLASS, closeRowMenu } from 'dashboard/helper/rowActions';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { usePolicy } from 'dashboard/composables/usePolicy';
@@ -163,7 +164,7 @@ const handleViewConversations = () => {
 <template>
   <CardLayout
     selectable
-    class="relative"
+    class="group/row relative"
     :class="{ 'rounded-md': compact }"
     @mouseenter="emit('hover', true)"
     @mouseleave="emit('hover', false)"
@@ -185,6 +186,8 @@ const handleViewConversations = () => {
           v-on-clickaway="() => toggleDropdown(false)"
           :permissions="['administrator']"
           class="relative flex items-center group"
+          :class="showActionsDropdown ? 'opacity-100' : ROW_ACTIONS_CLASS"
+          @keydown.esc.stop.prevent="closeRowMenu($event, toggleDropdown)"
         >
           <Button
             icon="i-lucide-ellipsis-vertical"
@@ -192,6 +195,8 @@ const handleViewConversations = () => {
             ghost
             size="xs"
             class="rounded-md group-hover:bg-n-alpha-2"
+            :aria-expanded="showActionsDropdown"
+            :aria-label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
             @click="toggleDropdown()"
           />
           <DropdownMenu
@@ -211,7 +216,10 @@ const handleViewConversations = () => {
       class="flex items-start justify-between flex-col-reverse md:flex-row gap-3"
     >
       <Policy v-if="showActions" :permissions="['administrator']">
-        <div class="flex items-center gap-2 sm:gap-5 w-full">
+        <div
+          class="flex items-center gap-2 sm:gap-5 w-full"
+          :class="ROW_ACTIONS_CLASS"
+        >
           <Button
             v-if="status === 'pending'"
             :label="$t('CAPTAIN.RESPONSES.OPTIONS.APPROVE')"

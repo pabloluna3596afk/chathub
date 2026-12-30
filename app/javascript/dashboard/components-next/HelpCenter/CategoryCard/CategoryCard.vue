@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ROW_ACTIONS_CLASS, closeRowMenu } from 'dashboard/helper/rowActions';
 import { useToggle } from '@vueuse/core';
 
 import CardLayout from 'dashboard/components-next/CardLayout.vue';
@@ -79,7 +80,7 @@ const handleAction = ({ action, value }) => {
 </script>
 
 <template>
-  <CardLayout>
+  <CardLayout class="group/row">
     <div class="flex w-full gap-2">
       <div class="flex justify-between w-full gap-2">
         <div class="flex items-center justify-start w-full min-w-0 gap-2">
@@ -108,6 +109,8 @@ const handleAction = ({ action, value }) => {
         <div
           v-on-clickaway="() => toggleDropdown(false)"
           class="relative group"
+          :class="showActionsDropdown ? 'opacity-100' : ROW_ACTIONS_CLASS"
+          @keydown.esc.stop.prevent="closeRowMenu($event, toggleDropdown)"
         >
           <Button
             icon="i-lucide-ellipsis-vertical"
@@ -115,6 +118,8 @@ const handleAction = ({ action, value }) => {
             size="xs"
             variant="ghost"
             class="rounded-md group-hover:bg-n-alpha-2"
+            :aria-expanded="showActionsDropdown"
+            :aria-label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
             @click="toggleDropdown()"
           />
           <DropdownMenu

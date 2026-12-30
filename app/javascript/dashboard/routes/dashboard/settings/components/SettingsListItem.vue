@@ -1,4 +1,5 @@
 <script setup>
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
 defineProps({
   title: {
     type: String,
@@ -12,7 +13,7 @@ defineProps({
 </script>
 
 <template>
-  <div class="flex items-center justify-between gap-4 py-4 min-w-0">
+  <div class="group/row flex items-center justify-between gap-4 py-4 min-w-0">
     <div class="flex items-center min-w-0 gap-3">
       <span
         class="grid border rounded-xl shadow-sm size-10 shrink-0 place-items-center bg-n-alpha-3 border-n-strong ring ring-n-solid-1"
@@ -44,7 +45,11 @@ defineProps({
         </div>
       </div>
     </div>
-    <div v-if="$slots.actions" class="flex gap-2 justify-end shrink-0">
+    <div
+      v-if="$slots.actions"
+      class="flex gap-2 justify-end shrink-0"
+      :class="ROW_ACTIONS_CLASS"
+    >
       <slot name="actions" />
     </div>
   </div>

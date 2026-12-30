@@ -88,7 +88,7 @@ const description = computed(
       />
     </template>
   </SettingsListItem>
-  <tr v-else>
+  <tr v-else class="group/row">
     <BaseTableCell class="w-1/4 min-w-0">
       <div class="flex items-center gap-2 min-w-0">
         <Icon :icon="attributeIcon" class="size-4 shrink-0 text-n-slate-11" />

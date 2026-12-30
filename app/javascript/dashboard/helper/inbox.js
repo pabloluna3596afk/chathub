@@ -252,3 +252,33 @@ export const getInboxWarningIconClass = (type, reauthorizationRequired) => {
   }
   return '';
 };
+
+const CHANNEL_NAME_KEYS = {
+  'Channel::FacebookPage': 'MESSENGER',
+  'Channel::WebWidget': 'WEB_WIDGET',
+  'Channel::TwitterProfile': 'TWITTER_PROFILE',
+  'Channel::TwilioSms': 'TWILIO_SMS',
+  'Channel::Whatsapp': 'WHATSAPP',
+  'Channel::Sms': 'SMS',
+  'Channel::Email': 'EMAIL',
+  'Channel::Telegram': 'TELEGRAM',
+  'Channel::Line': 'LINE',
+  'Channel::Api': 'API',
+  'Channel::Instagram': 'INSTAGRAM',
+  'Channel::Tiktok': 'TIKTOK',
+};
+
+export const getInboxChannelName = (inbox, t, apiChannelName) => {
+  if (inbox.channel_type === INBOX_TYPES.API) {
+    return apiChannelName || t('INBOX_MGMT.CHANNELS.API');
+  }
+  if (inbox.channel_type === INBOX_TYPES.TWILIO) {
+    if (inbox.voice_enabled) return t('INBOX_MGMT.CHANNELS.VOICE');
+    return t(
+      inbox.medium === 'whatsapp'
+        ? 'INBOX_MGMT.CHANNELS.WHATSAPP'
+        : 'INBOX_MGMT.CHANNELS.TWILIO_SMS'
+    );
+  }
+  return t(`INBOX_MGMT.CHANNELS.${CHANNEL_NAME_KEYS[inbox.channel_type]}`);
+};

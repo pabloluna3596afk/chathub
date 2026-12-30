@@ -65,10 +65,9 @@ describe('shared templates table', () => {
       },
     });
     expect(wrapper.findAll('th')).toHaveLength(3);
-    expect(wrapper.get('td:nth-child(2)').classes()).toContain('truncate');
     expect(wrapper.get('td:nth-child(2)').classes()).toContain('lg:w-[5rem]');
-    expect(wrapper.get('td').classes()).toContain('h-12');
-    expect(wrapper.get('td:nth-child(3)').classes()).toContain('text-center');
+    expect(wrapper.get('td').classes()).toContain('h-9');
+    expect(wrapper.get('td:nth-child(3)').classes()).toContain('!text-center');
     expect(wrapper.get('th:nth-child(3)').classes()).toContain('!text-center');
     expect(wrapper.findComponent({ name: 'ChannelIcon' }).exists()).toBe(false);
     wrapper.unmount();
@@ -113,19 +112,22 @@ describe('shared templates table', () => {
   it('opens rows on click and Enter, without opening for action clicks', async () => {
     const wrapper = mount(TemplatesTable, {
       props: {
-        columns: [{ key: 'name', label: 'Name' }],
+        columns: [
+          { key: 'name', label: 'Name' },
+          { key: 'ACTIONS', label: 'Actions' },
+        ],
         items: [{ id: 1, name: 'Test' }],
         total: 1,
         page: 1,
         pageSize: 10,
       },
-      slots: { name: '<button @click.stop>Action</button>' },
+      slots: { ACTIONS: '<button @click.stop>Action</button>' },
     });
     const row = wrapper.get('tbody tr');
     await row.trigger('click');
-    await row.trigger('keydown.enter');
+    await row.get('td:first-child button').trigger('click');
     expect(wrapper.emitted('open')).toHaveLength(2);
-    await row.get('button').trigger('click');
+    await row.get('td:nth-child(2) button').trigger('click');
     expect(wrapper.emitted('open')).toHaveLength(2);
     wrapper.unmount();
   });
@@ -155,8 +157,8 @@ describe('shared templates table', () => {
     });
     expect(wrapper.find('[data-testid="template-cards"]').exists()).toBe(false);
     await wrapper.setProps({ cardsOnMobile: true });
-    expect(wrapper.get('[data-table-scroll]').classes()).toContain('hidden');
-    expect(wrapper.get('[data-table-scroll]').classes()).toContain('md:block');
+    expect(wrapper.get('[data-compact-table]').classes()).toContain('hidden');
+    expect(wrapper.get('[data-compact-table]').classes()).toContain('md:block');
     const cards = wrapper.get('[data-testid="template-cards"]');
     expect(cards.classes()).toContain('md:hidden');
     expect(cards.text()).toContain('Draft');

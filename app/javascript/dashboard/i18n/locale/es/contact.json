@@ -442,10 +442,12 @@
             "ERROR_MESSAGE": "No se pudo eliminar el filtro. Inténtalo de nuevo más tarde."
           }
         },
-        "MORE": "Más acciones de contactos"
+        "MORE": "Más acciones de contactos",
+        "FILTER": "Filtrar"
       }
     },
     "TABLE": {
+      "COUNT": "{n} contacto | {n} contactos",
       "SELECT_PAGE": "Seleccionar los {count} contactos de esta página",
       "COLUMNS": {
         "NAME": "Nombre",

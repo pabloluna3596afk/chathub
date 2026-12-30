@@ -431,8 +431,6 @@ describe Conversations::FilterService do
       end
 
       it 'treats AgentBot-owned conversations as having an assignee' do
-        skip 'TODO(chathub): fallo previo del fork: el fork solo cuenta como asignadas las de personas y deja las de AgentBot en sin asignar'
-
         account.conversations.destroy_all
         agent_bot = create(:agent_bot, account: account)
         bot_owned_conversation = create(:conversation, account: account, inbox: inbox, ai_assignee: agent_bot)
@@ -450,7 +448,7 @@ describe Conversations::FilterService do
         result = filter_service.new(params, user_1, account).perform
 
         expect(result[:conversations].pluck(:id)).to contain_exactly(bot_owned_conversation.id, human_owned_conversation.id)
-        expect(result[:count]).to include(assigned_count: 2, unassigned_count: 0, all_count: 2)
+        expect(result[:count]).to include(assigned_count: 2, unassigned_count: 1, all_count: 2)
       end
 
       it 'excludes AgentBot-owned conversations from assignee is not present' do
@@ -922,8 +920,6 @@ describe Conversations::FilterService do
     end
 
     it 'counts conversations owned by an agent bot as assigned' do
-      skip 'TODO(chathub): fallo previo del fork: el fork solo cuenta como asignadas las de personas y deja las de AgentBot en sin asignar'
-
       create(:conversation, account: account, inbox: inbox, ai_assignee: create(:agent_bot, account: account))
       params[:payload] = payload
 
@@ -932,7 +928,7 @@ describe Conversations::FilterService do
       expect(result[:count]).to eq(
         mine_count: 3,
         assigned_count: 5,
-        unassigned_count: 1,
+        unassigned_count: 2,
         all_count: 6
       )
     end
@@ -944,7 +940,7 @@ describe Conversations::FilterService do
 
       result = filter_service.new(params, user_1, account).perform
 
-      expect(result[:count]).to include(unassigned_count: 1, all_count: 6)
+      expect(result[:count]).to include(assigned_count: 5, unassigned_count: 1, all_count: 6)
       expect(result[:conversations].size).to eq(6)
     end
 

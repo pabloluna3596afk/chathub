@@ -334,10 +334,19 @@ const groupedAttributes = computed(() => {
     });
 });
 const columns = computed(() => [
-  { key: 'label', label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.NAME') },
-  { key: 'value', label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.KEY') },
+  {
+    key: 'label',
+    sortKey: 'label',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.NAME'),
+  },
+  {
+    key: 'value',
+    sortKey: 'value',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.KEY'),
+  },
   {
     key: 'type',
+    sortKey: 'type',
     label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.TYPE'),
     class: 'w-32',
   },
@@ -449,6 +458,7 @@ const handleAttributeAction = ({ row, action }) => {
               :label="group.title || $t('ATTRIBUTES_MGMT.HEADER')"
               :columns="columns"
               :rows="group.attributes"
+              local-sort
               :row-label="row => row.label"
               :row-actions="getAttributeActions"
               @action="handleAttributeAction"

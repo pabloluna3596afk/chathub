@@ -3,7 +3,6 @@ import { useAlert } from 'dashboard/composables';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import CustomRoleModal from './component/CustomRoleModal.vue';
 import { getI18nKey } from 'dashboard/routes/dashboard/settings/helper/settingsHelper';
 import CustomRolePaywall from './component/CustomRolePaywall.vue';
@@ -12,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { picoSearch } from '@chatwoot/pico-search';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 
 const store = useStore();
 const { t } = useI18n();
@@ -22,15 +22,11 @@ const selectedRole = ref(null);
 const loading = ref({});
 const showDeleteConfirmationPopup = ref(false);
 const activeResponse = ref({});
-const searchQuery = ref('');
 
 const records = useMapGetter('customRole/getCustomRoles');
 
-const filteredRecords = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return records.value;
-  return picoSearch(records.value, query, ['name', 'description']);
-});
+const searchRecords = (items, query) =>
+  picoSearch(items, query, ['name', 'description']);
 const uiFlags = useMapGetter('customRole/getUIFlags');
 
 const deleteConfirmText = computed(
@@ -75,10 +71,39 @@ const formattedPermissions = role =>
     .map(event => t(getI18nKey('CUSTOM_ROLE.PERMISSIONS', event)))
     .join(', ');
 const columns = computed(() => [
-  { key: 'name', label: t('CUSTOM_ROLE.LIST.TABLE_HEADER.NAME') },
-  { key: 'description', label: t('CUSTOM_ROLE.LIST.TABLE_HEADER.DESCRIPTION') },
   {
+    priority: 'essential',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    key: 'name',
+    sortKey: 'name',
+    label: t('CUSTOM_ROLE.LIST.TABLE_HEADER.NAME'),
+  },
+  {
+    priority: 'useful',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    subtitle: true,
+    key: 'description',
+    label: t('CUSTOM_ROLE.LIST.TABLE_HEADER.DESCRIPTION'),
+  },
+  {
+    priority: 'extra',
+    minWidth: 16,
+    maxWidth: 28,
+    name: true,
     key: 'permissions',
+    filter: {
+      options: [
+        ...new Set(records.value.flatMap(role => role.permissions)),
+      ].map(value => ({
+        value,
+        label: t(getI18nKey('CUSTOM_ROLE.PERMISSIONS', value)),
+      })),
+      matches: (row, value) => row.permissions.includes(value),
+    },
     label: t('CUSTOM_ROLE.LIST.TABLE_HEADER.PERMISSIONS'),
     value: formattedPermissions,
   },
@@ -160,15 +185,9 @@ const handleAction = ({ row, action }) => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('CUSTOM_ROLE.HEADER')"
         :description="$t('CUSTOM_ROLE.DESCRIPTION')"
         :link-text="$t('CUSTOM_ROLE.LEARN_MORE')"
-        :search-placeholder="$t('CUSTOM_ROLE.SEARCH_PLACEHOLDER')"
-        :count="filteredRecords.length"
-        :total-label="
-          records.length ? $t('CUSTOM_ROLE.COUNT', { n: records.length }) : ''
-        "
         feature-name="canned_responses"
       >
         <template #actions>
@@ -190,22 +209,22 @@ const handleAction = ({ row, action }) => {
     </template>
     <template #body>
       <CustomRolePaywall v-if="isBehindAPaywall" />
-      <CompactTable
+      <ListTable
         v-else
+        :search="searchRecords"
+        :search-placeholder="$t('CUSTOM_ROLE.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('CUSTOM_ROLE.COUNT', { n: count })"
         :label="$t('CUSTOM_ROLE.HEADER')"
         :columns="columns"
-        :rows="filteredRecords"
+        :rows="records"
         :row-actions="rowActions"
         :empty-message="$t('CUSTOM_ROLE.LIST.404')"
         @action="handleAction"
       >
-        <template v-if="searchQuery.trim()" #empty>
-          <ListNoResults :query="searchQuery" @clear="searchQuery = ''" />
-        </template>
         <template #meta="{ row }">
           {{ row.description }} &middot; {{ formattedPermissions(row) }}
         </template>
-      </CompactTable>
+      </ListTable>
     </template>
 
     <woot-modal

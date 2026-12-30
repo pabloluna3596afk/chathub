@@ -231,6 +231,7 @@ const keydown = async event => {
     >
       <SearchInput
         v-model="query"
+        :clear-on-escape="false"
         :aria-label="t('WHATSAPP_TEMPLATES.SEND_CENTER.SEARCH_OR_TYPE')"
         :placeholder="t('WHATSAPP_TEMPLATES.SEND_CENTER.SEARCH_OR_TYPE')"
         @mousedown.stop

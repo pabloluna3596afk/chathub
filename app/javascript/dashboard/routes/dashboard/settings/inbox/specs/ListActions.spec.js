@@ -8,12 +8,18 @@ import TeamList from '../../teams/Index.vue';
 import inboxMessages from 'dashboard/i18n/locale/es/inboxMgmt.json';
 import teamMessages from 'dashboard/i18n/locale/es/teamsSettings.json';
 
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal()),
+  useElementSize: () => ({ width: ref(1440), height: ref(1000) }),
+}));
+
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: ref(true) }),
 }));
 
 describe('contextual inbox and team actions', () => {
+  beforeEach(() => sessionStorage.clear());
   it.each([
     [InboxList, 'Atención al paciente', '/inbox/1', 'inboxes/delete'],
     [TeamList, 'Laboratorio', '/team/2', 'teams/delete'],
@@ -22,6 +28,7 @@ describe('contextual inbox and team actions', () => {
     async (component, name, target, deleteAction) => {
       const store = createStore({
         getters: {
+          'globalConfig/get': () => ({}),
           'inboxes/getInboxes': () => [
             {
               id: 1,

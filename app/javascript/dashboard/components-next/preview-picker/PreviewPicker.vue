@@ -161,7 +161,6 @@ defineExpose({ scrollSelectedIntoView });
           ref="searchRef"
           v-model="search"
           :clear-on-escape="false"
-          :tall="compactActionMenu"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="true"

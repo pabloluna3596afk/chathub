@@ -17,6 +17,8 @@ export const mutations = {
   [types.SET_CONTACT_META]: ($state, data) => {
     const { count, current_page: currentPage, has_more: hasMore } = data;
     $state.meta.count = count;
+    $state.meta.totalCount = data.total_count ?? count;
+    $state.meta.unfilteredCount = data.unfiltered_count ?? count;
     $state.meta.currentPage = currentPage;
     if (hasMore !== undefined) {
       $state.meta.hasMore = hasMore;

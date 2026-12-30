@@ -58,12 +58,17 @@ const changePage = newPage => {
 const showPerPageSelector = computed(() => props.perPageOptions.length > 0);
 
 const currentPageInformation = computed(() => {
-  const translationKey = props.currentPageInfo || 'PAGINATION_FOOTER.SHOWING';
+  const translationKey =
+    props.currentPageInfo ||
+    (props.totalLabel
+      ? 'PAGINATION_FOOTER.SHOWING_NAMED'
+      : 'PAGINATION_FOOTER.SHOWING');
   return t(
     translationKey,
     {
       startItem: formatFullNumber(startItem.value),
       endItem: formatFullNumber(endItem.value),
+      totalLabel: props.totalLabel,
       totalItems: props.fullCount
         ? formatFullNumber(props.totalItems)
         : formatCompactNumber(props.totalItems),

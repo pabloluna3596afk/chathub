@@ -2,11 +2,10 @@
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
-import { useListFilters } from 'dashboard/composables/useListFilters';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -53,9 +52,6 @@ const isUpgradeLocked = computed(
 
 const showDeleteConfirmationPopup = ref(false);
 const selectedMacro = ref({});
-const searchQuery = ref('');
-const visibilityFilter = ref('all');
-const selectedFolders = ref([]);
 const duplicatingId = ref(null);
 
 const records = computed(() => getters['macros/getMacros'].value);
@@ -97,12 +93,6 @@ const folders = computed(() => {
 
 const hasUncategorized = computed(() => records.value.some(r => !r.folder));
 
-const visibilityOptions = computed(() => [
-  { value: 'all', label: t('MACROS.FILTER_VISIBILITY.ALL') },
-  { value: 'mine', label: t('MACROS.FILTER_VISIBILITY.MINE') },
-  { value: 'global', label: t('MACROS.FILTER_VISIBILITY.GLOBAL') },
-]);
-
 const folderOptions = computed(() => {
   const options = folders.value.map(folder => ({
     value: folder,
@@ -117,59 +107,21 @@ const folderOptions = computed(() => {
   return options;
 });
 
-const filterDefinitions = computed(() => {
-  const definitions = [
-    {
-      key: 'visibility',
-      label: t('MACROS.LIST.TABLE_HEADER.VISIBILITY'),
-      icon: 'i-lucide-eye',
-      options: visibilityOptions.value,
-      model: visibilityFilter,
-      matches: (item, value) =>
-        value === 'mine'
-          ? item.created_by?.id === currentUser.value?.id
-          : item.visibility === 'global',
-    },
-  ];
-  if (folderOptions.value.length) {
-    definitions.push({
-      key: 'folder',
-      label: t('MACROS.LIST.TABLE_HEADER.FOLDER'),
-      icon: 'i-lucide-folder',
-      multiple: true,
-      options: folderOptions.value,
-      model: selectedFolders,
-      matches: (item, value) => (item.folder || '') === value,
-    });
-  }
-  return definitions;
-});
+const searchRecords = (items, query) =>
+  picoSearch(items, query, ['name', 'folder']);
 
-const {
-  filteredRecords,
-  toolbarFilters,
-  hasFilters,
-  isFiltered,
-  setFilter,
-  clearFilters,
-} = useListFilters({
-  records,
-  searchQuery,
-  filters: filterDefinitions,
-  search: (items, query) => picoSearch(items, query, ['name', 'folder']),
-});
-
-const sortedRecords = computed(() => {
-  return [...filteredRecords.value].sort((a, b) => {
+const orderedRecords = computed(() =>
+  [...records.value].sort((a, b) => {
     const folderA = (a.folder || '').trim();
     const folderB = (b.folder || '').trim();
     if (!folderA && folderB) return 1;
     if (folderA && !folderB) return -1;
-    const folderCompare = folderA.localeCompare(folderB);
-    if (folderCompare !== 0) return folderCompare;
-    return (a.name || '').localeCompare(b.name || '');
-  });
-});
+    return (
+      folderA.localeCompare(folderB) ||
+      (a.name || '').localeCompare(b.name || '')
+    );
+  })
+);
 
 const deleteMessage = computed(() => ` ${selectedMacro.value.name}?`);
 
@@ -278,24 +230,55 @@ const macroSummaryLine = macro =>
 const canManageMacro = macro => isAdmin.value || macro.visibility !== 'global';
 const columns = computed(() => [
   {
+    priority: 'essential',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
     key: 'name',
+    sortKey: 'name',
     label: t('MACROS.LIST.TABLE_HEADER.NAME'),
-    class: 'w-1/4 lg:w-1/5',
   },
   {
+    priority: 'extra',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    subtitle: true,
     key: 'actions',
     label: t('MACROS.LIST.TABLE_HEADER.WHAT_IT_DOES'),
     value: macroDescription,
   },
   {
+    priority: 'useful',
+    minWidth: 10,
+    maxWidth: 16,
+    name: true,
+    subtitle: true,
     key: 'folder',
+    filter: { value: row => row.folder || '', options: folderOptions.value },
+    sortKey: 'folder',
     label: t('MACROS.LIST.TABLE_HEADER.FOLDER'),
-    class: 'w-[11%]',
   },
   {
+    priority: 'extra',
+    minWidth: 12,
+    maxWidth: 18,
+    name: true,
+    subtitle: true,
     key: 'audience',
+    filter: {
+      options: [
+        { value: 'mine', label: t('MACROS.FILTER_VISIBILITY.MINE') },
+        { value: 'global', label: t('MACROS.FILTER_VISIBILITY.GLOBAL') },
+      ],
+      matches: (row, value) =>
+        value === 'mine'
+          ? row.created_by?.id === currentUser.value?.id
+          : row.visibility === 'global',
+    },
+    sortKey: 'audience',
     label: t('MACROS.LIST.TABLE_HEADER.WHO_USES_IT'),
-    class: 'w-32',
+
     value: macroAudience,
   },
 ]);
@@ -386,19 +369,10 @@ const handleMacroAction = ({ row, action }) => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('MACROS.HEADER')"
         :description="$t('MACROS.DESCRIPTION')"
         :link-text="$t('MACROS.LEARN_MORE')"
-        :search-placeholder="$t('MACROS.SEARCH_PLACEHOLDER')"
-        :filters="records.length ? toolbarFilters : []"
-        :count="filteredRecords.length"
-        :total-label="
-          records.length ? $t('MACROS.COUNT', { n: records.length }) : ''
-        "
         feature-name="macros"
-        @filter-change="setFilter"
-        @clear="clearFilters"
       >
         <template #actions>
           <SettingsPresetLibrary
@@ -419,17 +393,13 @@ const handleMacroAction = ({ row, action }) => {
       />
     </template>
     <template #body>
-      <ListNoResults
-        v-if="isFiltered && !filteredRecords.length"
-        :query="searchQuery"
-        :has-filters="hasFilters"
-        @clear="clearFilters"
-      />
-      <CompactTable
-        v-else
+      <ListTable
         :label="$t('MACROS.HEADER')"
         :columns="columns"
-        :rows="sortedRecords"
+        :rows="orderedRecords"
+        :search="searchRecords"
+        :search-placeholder="t('MACROS.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('MACROS.COUNT', { n: count })"
         :row-actions="getMacroActions"
         clickable
         @row-click="openEditMacro"
@@ -469,7 +439,7 @@ const handleMacroAction = ({ row, action }) => {
             <span class="truncate">{{ macroSummaryLine(row) }}</span>
           </span>
         </template>
-      </CompactTable>
+      </ListTable>
       <woot-delete-modal
         v-model:show="showDeleteConfirmationPopup"
         :on-close="closeDeletePopup"

@@ -8,6 +8,8 @@ import MultipleIntegrationHooks from '../integrations/MultipleIntegrationHooks.v
 import WebhooksTable from '../integrations/Webhooks/WebhooksTable.vue';
 import DashboardAppsTable from '../integrations/DashboardApps/DashboardAppsTable.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 
 const state = vi.hoisted(() => ({
   locale: 'es',
@@ -61,6 +63,7 @@ vi.mock('dashboard/composables/useIntegrationHook', async () => {
 const global = {
   mocks: { $t: key => key },
   stubs: {
+    ListTable: false,
     SettingsLayout: {
       template: '<div><slot name="header"/><slot name="body"/><slot/></div>',
     },
@@ -79,6 +82,7 @@ const global = {
   },
 };
 beforeEach(() => {
+  sessionStorage.clear();
   state.dispatch.mockClear();
   state.updateAccount.mockClear();
   state.push.mockClear();
@@ -165,7 +169,7 @@ it('retains connector system restrictions and name search', async () => {
       .value(table.props('rows')[1])
   ).toBe('https://example.com/bot');
   await wrapper
-    .getComponent({ name: 'BaseSettingsHeader' })
+    .getComponent(ListToolbar)
     .vm.$emit('update:searchQuery', 'connector');
   expect(table.props('rows')).toHaveLength(1);
   wrapper.unmount();
@@ -205,7 +209,9 @@ it('retains flow navigation, category and active updates', async () => {
     params: { flowId: 1 },
   });
   // Render the switch slot to check the production update contract.
-  const slot = table.vm.$slots['cell-active']({ row });
+  const slot = wrapper
+    .getComponent(ListTable)
+    .vm.$slots['cell-active']({ row });
   const toggle = slot[0].children[0];
   toggle.props['onUpdate:modelValue'](false);
   await flushPromises();

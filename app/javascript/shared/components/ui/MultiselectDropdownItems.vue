@@ -99,6 +99,7 @@ export default {
       <SearchInput
         ref="searchbar"
         v-model="search"
+        :clear-on-escape="false"
         autofocus
         :placeholder="inputPlaceholder"
       />
