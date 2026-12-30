@@ -59,7 +59,9 @@ RSpec.describe 'Contact permissions API', type: :request do
 
   [true, false].each do |owner_enabled|
     it "assigns a manual contact to its restricted creator with contact_owner_enabled=#{owner_enabled}" do
-      account.update!(settings: account.settings.merge('contact_owner_enabled' => owner_enabled))
+      plan = create(:plan, feature_keys: ['contact_owner'])
+      account.update!(plan: plan, settings: account.settings.merge('contact_owner_enabled' => owner_enabled))
+      account.enable_features!('contact_owner')
       expect do
         post url, headers: headers, params: { name: 'Unlinked', email: 'unlinked@local.test', manual_creation: true }, as: :json
       end.to change(account.contacts, :count).by(1)
