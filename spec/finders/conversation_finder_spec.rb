@@ -24,6 +24,33 @@ describe ConversationFinder do
   end
 
   describe '#perform' do
+    it 'lists and counts conversations owned by an AI assignee as assigned for both roles' do
+      ai_conversation = create(:conversation, account: account, inbox: inbox, status: :pending,
+                                              ai_assignee: create(:captain_assistant, account: account))
+
+      [admin, user_1].each do |user|
+        result = described_class.new(user, { status: 'open', assignee_type: 'assigned' }).perform
+
+        expect(result[:conversations]).to include(ai_conversation)
+        expect(result[:count][:assigned_count]).to eq(4)
+        expect(result[:conversations].size).to eq(result[:count][:assigned_count])
+        expect(described_class.new(user, { status: 'open' }).perform_meta_only[:count][:assigned_count]).to eq(4)
+      end
+    end
+
+    it 'counts AI owners in the eager-loaded count path too' do
+      create(:conversation, account: account, inbox: inbox, status: :pending,
+                             ai_assignee: create(:captain_assistant, account: account))
+      permission_filter = instance_double(Conversations::PermissionFilterService,
+                                          perform: account.conversations.eager_load(:contact))
+      allow(Conversations::PermissionFilterService).to receive(:new).and_return(permission_filter)
+
+      result = described_class.new(admin, { status: 'open', assignee_type: 'assigned' }).perform
+
+      expect(result[:count][:assigned_count]).to eq(4)
+      expect(result[:conversations].size).to eq(4)
+    end
+
     it 'orders by public message time before pagination' do
       older = create(:conversation, account: account, inbox: inbox, last_message_at: 2.days.ago)
       latest = create(:conversation, account: account, inbox: inbox, last_message_at: 1.day.ago)

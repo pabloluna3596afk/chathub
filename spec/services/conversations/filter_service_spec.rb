@@ -944,7 +944,7 @@ describe Conversations::FilterService do
 
       result = filter_service.new(params, user_1, account).perform
 
-      expect(result[:count]).to include(unassigned_count: 1, all_count: 6)
+      expect(result[:count]).to include(assigned_count: 5, unassigned_count: 1, all_count: 6)
       expect(result[:conversations].size).to eq(6)
     end
 
