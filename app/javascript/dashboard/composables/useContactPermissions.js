@@ -1,7 +1,6 @@
 import { computed } from 'vue';
 import { useAccount } from './useAccount';
 import { usePolicy } from './usePolicy';
-import { CONTACT_READ_PERMISSIONS } from 'dashboard/constants/permissions';
 
 export function useContactPermissions() {
   const { currentAccount, isCloudFeatureEnabled } = useAccount();
@@ -30,6 +29,5 @@ export function useContactPermissions() {
   return {
     visibility,
     canExportContacts,
-    contactReadPermissions: CONTACT_READ_PERMISSIONS,
   };
 }
