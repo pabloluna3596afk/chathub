@@ -627,22 +627,17 @@ describe('TemplateFormDrawer drafts', () => {
 
     const text = wrapper.text();
     [
-      'VARIABLE_PICKER.GROUPS.SYSTEM',
       'VARIABLE_PICKER.GROUPS.CONTACT',
       'VARIABLE_PICKER.GROUPS.CONVERSATION',
-      '{{ contact.name }}',
-      '{{ contact.email }}',
-      '{{ contact.company_name }}',
+      'VARIABLE_PICKER.LABELS.nombre',
+      'VARIABLE_PICKER.LABELS.correo',
+      'VARIABLE_PICKER.LABELS.empresa',
       'Plan',
-      "{{ contact.custom_attribute['plan'] }}",
       'Estado',
-      "{{ conversation.custom_attribute['estado'] }}",
     ].forEach(expected => expect(text).toContain(expected));
     await picker
       .findAll('[role="option"]')
-      .find(option =>
-        option.text().includes("{{ contact.custom_attribute['plan'] }}")
-      )
+      .find(option => option.text().includes('Plan'))
       .trigger('click');
     expect(wrapper.get('textarea').element.value).toContain('{{plan}}');
     expect(

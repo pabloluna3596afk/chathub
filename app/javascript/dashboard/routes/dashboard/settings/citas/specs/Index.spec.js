@@ -84,7 +84,10 @@ vi.mock('../useCitasPanel', async () => {
 const stubs = {
   'woot-tabs': Tabs,
   'woot-tabs-item': TabsItem,
-  CalendarSettingsForm: true,
+  CalendarSettingsForm: {
+    template: '<div />',
+    methods: { discard() {} },
+  },
   CalendarAssistantStatus: true,
   ListToolbar: true,
   Dialog: true,
@@ -116,7 +119,10 @@ const stubs = {
     template:
       '<input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\',$event.target.checked)" />',
   },
-  CalendarScheduleEditor: true,
+  CalendarScheduleEditor: {
+    template: '<div />',
+    methods: { discard() {} },
+  },
   CalendarPeople: true,
   CalendarServices: true,
   CalendarConnectionSettings: true,

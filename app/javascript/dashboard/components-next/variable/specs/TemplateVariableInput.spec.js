@@ -60,7 +60,7 @@ it.each([
     const input = field.get('input[type="text"]');
     await input.setValue('Hola');
     const trigger = field.get('button[aria-haspopup="listbox"]');
-    expect(trigger.attributes('aria-label')).toBe('Insertar variable');
+    expect(trigger.attributes('aria-label')).toBe('Insertar dato');
     expect(field.find('[title]').exists()).toBe(false);
     expect(trigger.text()).toBe('');
     expect(trigger.attributes('aria-expanded')).toBe('false');

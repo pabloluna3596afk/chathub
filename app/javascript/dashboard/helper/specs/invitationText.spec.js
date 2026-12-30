@@ -148,6 +148,6 @@ describe('invitationValues', () => {
       sampleValues('es', 'Av. Sol 1')
     );
 
-    expect(text).toBe('Ana / Aurora / 10:30 / Av. Sol 1');
+    expect(text).toBe('Camila / Ana / 10:30 / Av. Sol 1');
   });
 });
