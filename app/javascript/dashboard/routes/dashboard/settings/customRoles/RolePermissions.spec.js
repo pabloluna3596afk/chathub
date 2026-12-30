@@ -1,6 +1,8 @@
 import { shallowMount, flushPromises } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
 import { createI18n } from 'vue-i18n';
+import { createRouter, createMemoryHistory } from 'vue-router';
+import roleRoutes from './customRole.routes';
 import Index from './Index.vue';
 import CustomRoleModal from './component/CustomRoleModal.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
@@ -168,4 +170,30 @@ it('keeps the editor open when saving fails', async () => {
   expect(
     wrapper.find('button[type="submit"]').attributes('disabled')
   ).toBeUndefined();
+});
+
+it('loads custom roles when the account response enables the feature after mounting', async () => {
+  render(Index);
+  expect(mocks.dispatch).not.toHaveBeenCalledWith('customRole/getCustomRole');
+  features.custom_roles = true;
+  await flushPromises();
+  expect(mocks.dispatch).toHaveBeenCalledWith('customRole/getCustomRole');
+  expect(wrapper.findComponent(ListTable).props('rows')).toHaveLength(3);
+});
+
+it('resolves the new settings URL and saved links to the same administrator screen', () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: roleRoutes.routes,
+  });
+  ['roles-permissions', 'custom-roles'].forEach(segment => {
+    const resolved = router.resolve(`/app/accounts/1/settings/${segment}/list`);
+    expect(resolved.name).toBe('custom_roles_list');
+    expect(resolved.meta.permissions).toEqual(['administrator']);
+    expect(resolved.meta.featureFlag).toBeUndefined();
+    expect(resolved.meta.installationTypes).toBeUndefined();
+  });
+  expect(
+    router.resolve({ name: 'custom_roles_list', params: { accountId: 1 } }).path
+  ).toBe('/app/accounts/1/settings/roles-permissions/list');
 });

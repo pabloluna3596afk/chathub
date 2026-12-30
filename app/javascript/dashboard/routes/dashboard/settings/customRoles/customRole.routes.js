@@ -6,7 +6,8 @@ import CustomRolesHome from './Index.vue';
 export default {
   routes: [
     {
-      path: frontendURL('accounts/:accountId/settings/custom-roles'),
+      path: frontendURL('accounts/:accountId/settings/roles-permissions'),
+      alias: frontendURL('accounts/:accountId/settings/custom-roles'),
       component: SettingsWrapper,
       children: [
         {
