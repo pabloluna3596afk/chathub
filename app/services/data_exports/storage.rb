@@ -1,6 +1,14 @@
 require 'active_storage/service/mirror_service'
 
 module DataExports::Storage
+  def self.contact_export_blobs
+    legacy = ActiveStorage::Attachment.where(record_type: 'Account', name: 'contacts_export')
+    current = ActiveStorage::Attachment.where(
+      record_type: 'DataExport', name: 'export_file', record_id: DataExport.where(data_type: 'contacts').select(:id)
+    )
+    ActiveStorage::Blob.where(id: legacy.or(current).select(:blob_id))
+  end
+
   def self.private?(service)
     return !service.public? unless service.is_a?(ActiveStorage::Service::MirrorService)
 
