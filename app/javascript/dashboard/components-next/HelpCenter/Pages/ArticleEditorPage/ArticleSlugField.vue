@@ -9,6 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 
 const props = defineProps({
+  deferred: { type: Boolean, default: false },
   article: {
     type: Object,
     required: true,
@@ -47,6 +48,7 @@ const resetSlug = () => {
 watch(
   () => props.article.slug,
   (_slug, previousSlug) => {
+    if (props.deferred && previousSlug) return;
     resetSlug();
     isUpdated.value = !!previousSlug;
   },
@@ -61,6 +63,9 @@ const saveSlug = () => {
   if (!isChanged.value || isUpdating.value) return;
   emit('saveSlug', `${slugPrefix.value}${newSlug.value}`);
 };
+watch(slug, () => {
+  if (props.deferred) saveSlug();
+});
 </script>
 
 <template>
@@ -104,7 +109,7 @@ const saveSlug = () => {
       </div>
     </div>
     <Banner
-      v-if="isChanged"
+      v-if="!deferred && isChanged"
       color="amber"
       class="mb-2"
       :action-label="
@@ -116,7 +121,7 @@ const saveSlug = () => {
       {{ t('HELP_CENTER.EDIT_ARTICLE_PAGE.ARTICLE_PROPERTIES.SLUG_WARNING') }}
     </Banner>
     <Banner
-      v-else-if="isUpdated"
+      v-else-if="!deferred && isUpdated"
       color="teal"
       class="mb-2"
       :action-label="

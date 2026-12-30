@@ -174,8 +174,10 @@ const handleSubmit = async formState => {
     });
 
     useAlert(t(`${BASE_KEY}.EDIT.API.SUCCESS_MESSAGE`));
+    return true;
   } catch {
     useAlert(t(`${BASE_KEY}.EDIT.API.ERROR_MESSAGE`));
+    return false;
   }
 };
 
@@ -218,7 +220,7 @@ onMounted(() => store.dispatch('agents/get'));
         :is-loading="uiFlags.isUpdating"
         :is-users-loading="usersUiFlags.isFetching"
         :is-inboxes-loading="inboxesUiFlags.isFetching"
-        @submit="handleSubmit"
+        :persist="handleSubmit"
         @add-user="handleAddUser"
         @delete-user="handleDeleteUser"
         @add-inbox-limit="handleAddInboxLimit"

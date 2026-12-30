@@ -230,8 +230,10 @@ const handleSubmit = async formState => {
       ...formState,
     });
     useAlert(t(`${BASE_KEY}.EDIT.API.SUCCESS_MESSAGE`));
+    return true;
   } catch {
     useAlert(t(`${BASE_KEY}.EDIT.API.ERROR_MESSAGE`));
+    return false;
   }
 };
 
@@ -274,7 +276,7 @@ watch(routeId, fetchPolicyData, { immediate: true });
         show-inbox-section
         :is-loading="uiFlags.isUpdating"
         :is-inbox-loading="inboxUiFlags.isFetching"
-        @submit="handleSubmit"
+        :persist="handleSubmit"
         @add-inbox="handleAddInbox"
         @delete-inbox="handleDeleteInbox"
         @navigate-to-inbox="handleNavigateToInbox"

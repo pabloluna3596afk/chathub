@@ -2,7 +2,7 @@ import { nextTick, ref } from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import RadioCard from 'dashboard/components-next/radioCard/RadioCard.vue';
 import AudienceGroup from './audience/AudienceGroup.vue';
@@ -71,7 +71,7 @@ describe('AssistantAudienceForm', () => {
     connectedInboxes.value = [{ id: 3, channel_type: 'Channel::Whatsapp' }];
     const wrapper = mountComponent();
     expect(wrapper.get('fieldset').element.disabled).toBe(true);
-    expect(wrapper.findComponent(Button).exists()).toBe(false);
+    expect(wrapper.findComponent(SaveBar).exists()).toBe(false);
     expect(wrapper.findComponent(InboxAudienceCard).props('canEdit')).toBe(
       false
     );
@@ -111,7 +111,7 @@ describe('AssistantAudienceForm', () => {
     const wrapper = mountComponent();
     wrapper.findAllComponents(RadioCard)[1].vm.$emit('select', 'specific');
     await nextTick();
-    wrapper.findComponent(Button).vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await nextTick();
     expect(wrapper.emitted('submit')).toBeUndefined();
     expect(wrapper.text()).toContain(
@@ -232,7 +232,7 @@ describe('AssistantAudienceForm', () => {
     ];
     const wrapper = mountComponent(phoneCondition);
     wrapper.findComponent(AudienceGroup).vm.validate = vi.fn(() => true);
-    wrapper.findComponent(Button).vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     expect(wrapper.emitted('submit')[0][0].config.audience).toEqual({
       operator: 'and',
       conditions: [phoneCondition],

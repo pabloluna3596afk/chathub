@@ -721,8 +721,8 @@ es:
       auto_resolution_message: 'Resolviendo la conversación, ya que ha estado inactiva durante un tiempo. Por favor, inicia una nueva conversación si necesitas más ayuda.'
     templates:
       greeting_message_body: '%{account_name} normalmente responde en unas pocas horas.'
-      ways_to_reach_you_message_body: 'Dale al equipo una forma de llegar a ti.'
-      email_input_box_message_body: 'Recibir notificaciones por correo electrónico'
+      ways_to_reach_you_message_body: 'Déjanos tu correo para que podamos responderte.'
+      email_input_box_message_body: 'Recibe nuestras respuestas por correo'
       csat_input_message_body: 'Por favor, valora la conversación'
     reply:
       email:
@@ -1550,7 +1550,7 @@ es:
         inbox_management: 'Administración de canales'
         labels: 'Etiquetas'
         custom_attributes: 'Atributos personalizados'
-        canned_responses: 'Respuestas predefinidas'
+        canned_responses: 'Respuestas rápidas'
         voice_recorder: 'Grabadora de voz'
         channel_website: 'Canal del sitio web'
         reports: 'Informes'

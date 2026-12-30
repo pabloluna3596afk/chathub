@@ -1,7 +1,7 @@
 import { computed, nextTick } from 'vue';
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import AssistantSystemSettingsForm from './AssistantSystemSettingsForm.vue';
 import DurationSelect from './DurationSelect.vue';
@@ -57,7 +57,7 @@ const mountComponent = (props = {}) =>
   });
 
 const submitForm = async wrapper => {
-  wrapper.findComponent(Button).vm.$emit('click');
+  wrapper.findComponent(SaveBar).vm.$emit('save');
   await flushPromises();
 };
 

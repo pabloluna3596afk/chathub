@@ -5,6 +5,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ShopifyNoticesAPI from 'dashboard/api/integrations/shopifyNotices';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { usePageSaveSection } from 'dashboard/composables/usePageSave';
 
 const props = defineProps({
   config: { type: Object, required: true },
@@ -14,6 +16,8 @@ const emit = defineEmits(['saved']);
 const { t } = useI18n();
 const form = ref(JSON.parse(JSON.stringify(props.config)));
 form.value.inbox_id ||= '';
+const baseline = ref(JSON.stringify(form.value));
+const dirty = computed(() => JSON.stringify(form.value) !== baseline.value);
 const saving = ref(false);
 const result = ref('');
 const events = ['order_created', 'fulfillment_updated'];
@@ -79,29 +83,50 @@ const resetEvents = () => {
   form.value.events = {};
 };
 const save = async (disable = false) => {
+  if (form.value.enabled && !props.inboxes.length) return false;
   saving.value = true;
   result.value = '';
+  const submitted = JSON.parse(JSON.stringify(form.value));
   try {
     const { data } = await ShopifyNoticesAPI.save(
-      disable || (!form.value.enabled && !form.value.inbox_id)
+      disable || (!submitted.enabled && !submitted.inbox_id)
         ? { enabled: false }
-        : form.value
+        : submitted
     );
-    form.value.enabled = data.enabled;
+    if (disable || form.value.enabled === submitted.enabled)
+      form.value.enabled = data.enabled;
+    baseline.value = JSON.stringify(
+      disable
+        ? { ...JSON.parse(baseline.value), enabled: data.enabled }
+        : { ...submitted, enabled: data.enabled }
+    );
     emit('saved', data);
     result.value = 'SAVED';
+    return true;
   } catch {
     result.value = 'SAVE_ERROR';
+    return false;
   } finally {
     saving.value = false;
   }
 };
+const discard = () => {
+  form.value = JSON.parse(baseline.value);
+  result.value = '';
+};
+const saveSection = () => save();
+const managed = usePageSaveSection({
+  hasChanges: dirty,
+  save: saveSection,
+  discard,
+  label: () => t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.TITLE'),
+});
 </script>
 
 <template>
   <form
     class="flex min-w-0 flex-col gap-4 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:p-6"
-    @submit.prevent="save()"
+    @submit.prevent="saveSection"
   >
     <div class="max-w-2xl">
       <h2 class="text-heading-3">
@@ -192,14 +217,6 @@ const save = async (disable = false) => {
     </p>
     <div class="flex flex-wrap items-center gap-3">
       <Button
-        type="submit"
-        intent="primary"
-        class="min-h-11 self-start"
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SAVE')"
-        :disabled="saving || (form.enabled && !inboxes.length)"
-        :is-loading="saving"
-      />
-      <Button
         v-if="config.enabled"
         type="button"
         intent="secondary"
@@ -209,5 +226,17 @@ const save = async (disable = false) => {
         @click="save(true)"
       />
     </div>
+    <SaveBar
+      v-if="!managed"
+      :has-changes="dirty"
+      :saving="saving"
+      :error="
+        result === 'SAVE_ERROR'
+          ? t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SAVE_ERROR')
+          : ''
+      "
+      @save="saveSection"
+      @discard="discard"
+    />
   </form>
 </template>

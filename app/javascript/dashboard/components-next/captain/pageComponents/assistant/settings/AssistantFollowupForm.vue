@@ -4,7 +4,9 @@ import { useAssistantName } from 'dashboard/composables/useAssistantName';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsToggleSection.vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -22,6 +24,7 @@ import {
 } from './useApprovedTemplates';
 
 const props = defineProps({
+  persist: { type: Function, default: null },
   assistant: {
     type: Object,
     default: () => ({}),
@@ -210,9 +213,9 @@ const handleSubmit = () => {
     afterError.value ||
     inactivityThresholdError.value
   )
-    return;
+    return false;
 
-  emit('submit', {
+  const payload = {
     config: {
       ...(isCaptainV2Enabled.value
         ? {
@@ -245,13 +248,27 @@ const handleSubmit = () => {
           : null,
       },
     },
-  });
+  };
+  if (props.persist) return props.persist(payload);
+  emit('submit', payload);
+  return false;
 };
+
+const formSave = useFormSave({
+  read: () => state,
+  restore: saved => Object.assign(state, saved),
+  persist: handleSubmit,
+  errorMessage: () => t('CAPTAIN.ASSISTANTS.EDIT.ERROR_MESSAGE'),
+  label: () => t('CAPTAIN.ASSISTANTS.SETTINGS.FOLLOWUP.TITLE'),
+});
 
 watch(
   () => props.assistant,
   assistant => {
-    if (assistant) updateStateFromAssistant(assistant);
+    if (assistant && !formSave.hasChanges.value) {
+      updateStateFromAssistant(assistant);
+      formSave.accept();
+    }
   },
   { immediate: true }
 );
@@ -517,12 +534,13 @@ watch(
         </div>
       </SettingsToggleSection>
     </section>
-    <div>
-      <Button
-        data-testid="followup-save"
-        :label="t('CAPTAIN.ASSISTANTS.FORM.UPDATE')"
-        @click="handleSubmit"
-      />
-    </div>
+    <SaveBar
+      v-if="!formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </div>
 </template>

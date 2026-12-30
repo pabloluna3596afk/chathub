@@ -34,6 +34,7 @@ const emit = defineEmits([
   'connectBranch',
   'update:layoutPositions',
   'update:viewport',
+  'ready',
 ]);
 
 const TERMINAL_END = '__terminal_end';
@@ -59,6 +60,7 @@ const edges = ref([]);
 const isFirstLayout = ref(true);
 const prevStepCount = ref(0);
 const viewportApplied = ref(false);
+const initialized = ref(false);
 let contentTimer = null;
 let viewportTimer = null;
 
@@ -412,6 +414,11 @@ const rebuild = async ({ shouldFit = false, forceDagre = false } = {}) => {
     await safeFitView();
   } else {
     await applyViewportIfNeeded();
+  }
+  if (!initialized.value) {
+    await nextTick();
+    initialized.value = true;
+    emit('ready');
   }
 };
 

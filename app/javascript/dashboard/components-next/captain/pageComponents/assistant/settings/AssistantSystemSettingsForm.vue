@@ -14,7 +14,8 @@ import {
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useAccount } from 'dashboard/composables/useAccount';
 
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import Editor from 'dashboard/components-next/Editor/Editor.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsToggleSection.vue';
@@ -23,6 +24,7 @@ import HandoffRoutingRow from './HandoffRoutingRow.vue';
 import AssistantNameText from 'dashboard/components-next/AssistantNameText.vue';
 
 const props = defineProps({
+  persist: { type: Function, default: null },
   assistant: {
     type: Object,
     default: () => ({}),
@@ -134,7 +136,7 @@ const handleSystemMessagesUpdate = async () => {
   const isValid = await Promise.all(
     fieldsToValidate().map(field => v$.value[field].$validate())
   ).then(results => results.every(Boolean));
-  if (!isValid) return;
+  if (!isValid) return false;
   if (
     routingKinds.some(kind => {
       const row = state.handoffRouting[kind];
@@ -146,7 +148,7 @@ const handleSystemMessagesUpdate = async () => {
       );
     })
   )
-    return;
+    return false;
 
   const payload = {
     config: {
@@ -162,13 +164,26 @@ const handleSystemMessagesUpdate = async () => {
   if (!isCaptainV2Enabled.value)
     payload.config.instructions = state.instructions;
 
+  if (props.persist) return props.persist(payload);
   emit('submit', payload);
+  return false;
 };
+
+const formSave = useFormSave({
+  read: () => state,
+  restore: saved => Object.assign(state, saved),
+  persist: handleSystemMessagesUpdate,
+  errorMessage: () => t('CAPTAIN.ASSISTANTS.EDIT.ERROR_MESSAGE'),
+  label: () => t('CAPTAIN.ASSISTANTS.SETTINGS.SYSTEM_SETTINGS.TITLE'),
+});
 
 watch(
   () => props.assistant,
   newAssistant => {
-    if (newAssistant) updateStateFromAssistant(newAssistant);
+    if (newAssistant && !formSave.hasChanges.value) {
+      updateStateFromAssistant(newAssistant);
+      formSave.accept();
+    }
   },
   { immediate: true }
 );
@@ -294,11 +309,13 @@ watch(
       class="z-0"
     />
 
-    <div>
-      <Button
-        :label="t('CAPTAIN.ASSISTANTS.FORM.UPDATE')"
-        @click="handleSystemMessagesUpdate"
-      />
-    </div>
+    <SaveBar
+      v-if="!formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </div>
 </template>

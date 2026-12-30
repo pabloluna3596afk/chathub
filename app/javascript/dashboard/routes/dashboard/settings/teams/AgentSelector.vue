@@ -9,6 +9,7 @@ import BaseTableCell from 'dashboard/components-next/table/BaseTableCell.vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
+  hideSubmit: { type: Boolean, default: false },
   agentList: {
     type: Array,
     default: () => [],
@@ -148,6 +149,7 @@ const headers = computed(() => [
       }}
     </p>
     <NextButton
+      v-if="!hideSubmit"
       type="submit"
       :label="submitButtonText"
       :disabled="disableSubmitButton"

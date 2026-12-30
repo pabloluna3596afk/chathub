@@ -8,10 +8,12 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import Editor from 'dashboard/components-next/Editor/Editor.vue';
 
 const props = defineProps({
+  persist: { type: Function, default: null },
   assistant: {
     type: Object,
     default: () => ({}),
@@ -70,9 +72,9 @@ const formErrors = computed(() => ({
 
 const updateStateFromAssistant = assistant => {
   const { config = {} } = assistant;
-  state.name = assistant.name;
-  state.description = assistant.description;
-  state.productName = config.product_name;
+  state.name = assistant.name || '';
+  state.description = assistant.description || '';
+  state.productName = config.product_name || '';
   state.features = {
     conversationFaqs: config.feature_faq || false,
     memories: config.feature_memory || false,
@@ -88,7 +90,7 @@ const handleBasicInfoUpdate = async () => {
     v$.value.description.$validate(),
     v$.value.productName.$validate(),
   ]).then(results => results.every(Boolean));
-  if (!result) return;
+  if (!result) return false;
 
   const payload = {
     name: state.name,
@@ -104,13 +106,26 @@ const handleBasicInfoUpdate = async () => {
     },
   };
 
+  if (props.persist) return props.persist(payload);
   emit('submit', payload);
+  return false;
 };
+
+const formSave = useFormSave({
+  read: () => state,
+  restore: saved => Object.assign(state, saved),
+  persist: handleBasicInfoUpdate,
+  errorMessage: () => t('CAPTAIN.ASSISTANTS.EDIT.ERROR_MESSAGE'),
+  label: () => t('CAPTAIN.ASSISTANTS.SETTINGS.BASIC_SETTINGS.TITLE'),
+});
 
 watch(
   () => props.assistant,
   newAssistant => {
-    if (newAssistant) updateStateFromAssistant(newAssistant);
+    if (newAssistant && !formSave.hasChanges.value) {
+      updateStateFromAssistant(newAssistant);
+      formSave.accept();
+    }
   },
   { immediate: true }
 );
@@ -194,11 +209,13 @@ watch(
       </div>
     </div>
 
-    <div>
-      <Button
-        :label="t('CAPTAIN.ASSISTANTS.FORM.UPDATE')"
-        @click="handleBasicInfoUpdate"
-      />
-    </div>
+    <SaveBar
+      v-if="!formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </div>
 </template>

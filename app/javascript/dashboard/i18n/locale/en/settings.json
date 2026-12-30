@@ -26,6 +26,7 @@
     "OPEN": "Open sidebar"
   },
   "PROFILE_SETTINGS": {
+    "SAVE_ERROR": "Could not save profile details and signature. Your changes are still here.",
     "LINK": "Profile settings",
     "TITLE": "Profile settings",
     "BTN_TEXT": "Save profile",

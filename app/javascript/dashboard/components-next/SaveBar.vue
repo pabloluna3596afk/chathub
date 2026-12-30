@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 
@@ -7,14 +8,21 @@ defineProps({
   disabled: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  failedSections: { type: String, default: '' },
+  allowNavigation: { type: Function, default: () => false },
 });
 
 defineEmits(['save', 'discard']);
+
+const guard = ref(null);
+defineExpose({ requestLeave: () => guard.value.requestLeave() });
 </script>
 
 <template>
   <UnsavedChangesGuard
+    ref="guard"
     :has-unsaved-changes="hasChanges"
+    :allow-navigation="allowNavigation"
     @discard="$emit('discard')"
   />
   <div
@@ -52,8 +60,14 @@ defineEmits(['save', 'discard']);
           />
         </div>
       </div>
-      <p v-if="error" role="alert" class="m-0 max-w-lg text-sm text-n-ruby-11">
-        {{ error }}
+      <p
+        v-if="error || failedSections"
+        role="alert"
+        class="m-0 max-w-lg text-sm text-n-ruby-11"
+      >
+        {{
+          error || $t('GENERAL.SAVE_STATE.FAILED', { sections: failedSections })
+        }}
       </p>
     </div>
   </div>

@@ -1,5 +1,7 @@
 import { picoSearch } from 'shared/helpers/textSearch';
 
+export const INBOX_CODE_QUERY = { show: 'chat-code' };
+
 export const INBOX_TYPES = {
   WEB: 'Channel::WebWidget',
   FB: 'Channel::FacebookPage',

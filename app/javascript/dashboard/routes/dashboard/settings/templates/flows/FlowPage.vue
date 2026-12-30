@@ -2,12 +2,7 @@
 // The full page of a flow, under Settings → Templates & Flows: a new flow and a saved one open the same builder (nothing
 // is created until it is saved). Back goes to the Flows tab of the list.
 import { nextTick, ref, watch } from 'vue';
-import {
-  onBeforeRouteLeave,
-  onBeforeRouteUpdate,
-  useRoute,
-  useRouter,
-} from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 
 import { useAlert } from 'dashboard/composables';
@@ -22,15 +17,6 @@ const { t } = useI18n();
 const flow = ref(null);
 const newDialog = ref(null);
 const builder = ref(null);
-onBeforeRouteLeave(() => builder.value?.requestLeave() ?? true);
-onBeforeRouteUpdate(to => {
-  if (
-    to.name === 'settings_flow_edit' &&
-    String(to.params.flowId) === String(flow.value?.id)
-  )
-    return true;
-  return builder.value?.requestLeave() ?? true;
-});
 // A new builder is mounted for each flow that is loaded, not for the first save of a new one.
 const builderKey = ref(0);
 

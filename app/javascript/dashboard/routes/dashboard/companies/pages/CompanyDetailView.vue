@@ -13,6 +13,8 @@ import CompanyContactsSidebar from 'dashboard/components-next/Companies/CompanyD
 import CompanyHistorySidebar from 'dashboard/components-next/Companies/CompanyDetail/CompanyHistorySidebar.vue';
 import CompanyNotesSidebar from 'dashboard/components-next/Companies/CompanyDetail/CompanyNotesSidebar.vue';
 import CompanyProfileCard from 'dashboard/components-next/Companies/CompanyDetail/CompanyProfileCard.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { providePageSave } from 'dashboard/composables/usePageSave';
 import ConfirmCompanyDeleteDialog from 'dashboard/components-next/Companies/CompanyDetail/ConfirmCompanyDeleteDialog.vue';
 import { useCompaniesStore } from 'dashboard/stores/companies';
 
@@ -20,6 +22,7 @@ const route = useRoute();
 const router = useRouter();
 const companiesStore = useCompaniesStore();
 const { t } = useI18n();
+const pageSave = providePageSave();
 
 const confirmDeleteDialogRef = ref(null);
 const selectedCandidate = ref(null);
@@ -255,6 +258,13 @@ onBeforeUnmount(() => {
       </Policy>
     </div>
 
+    <SaveBar
+      :has-changes="pageSave.hasChanges.value"
+      :saving="pageSave.saving.value"
+      :failed-sections="pageSave.error.value"
+      @save="pageSave.save"
+      @discard="pageSave.discard"
+    />
     <template #sidebarHeader>
       <div class="px-6 pt-6 pb-3">
         <TabBar

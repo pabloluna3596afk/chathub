@@ -278,6 +278,8 @@
     "CONNECTING": "Conectando con WhatsApp…",
     "CONNECTED": "WhatsApp conectado",
     "OTHER_CONNECTED": "Bandeja conectada",
+    "WEBSITE_CREATED": "Bandeja creada. Falta poner el chat en tu sitio.",
+    "VIEW_CODE": "Ver código del chat",
     "AGENT_ASSIGNED": "Te asignamos como agente. Después podrás invitar a tu equipo desde Ajustes.",
     "CONTINUE": "Continuar",
     "SKIP": "Configurar más adelante",
@@ -387,7 +389,7 @@
   "ONBOARDING_LAYOUT": {
     "STEPS": {
       "BUSINESS": "Negocio",
-      "WHATSAPP": "WhatsApp",
+      "WHATSAPP": "Canal",
       "ASSISTANT": "Asistente",
       "PLAN": "Plan"
     },

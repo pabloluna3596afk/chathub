@@ -99,6 +99,15 @@ const sampleFlow = (extra = {}) => ({
   ...extra,
 });
 
+const saveButton = wrapper =>
+  wrapper.find('[data-save-bar]').exists()
+    ? wrapper.get('[data-save-bar] button:last-child')
+    : wrapper.get('[data-testid="flow-editor-save"]');
+const saveState = wrapper =>
+  wrapper.find('[data-save-bar]').exists()
+    ? wrapper.get('[data-save-bar] [role="status"]').text()
+    : '';
+
 const mountPage = async (flow = sampleFlow(), api = makeApi()) => {
   const wrapper = mount(FlowBuilderPage, {
     props: { flow, api },
@@ -242,10 +251,12 @@ describe('FlowBuilderPage', () => {
 
   it('renders Guardar as the primary blue action', async () => {
     const { wrapper } = await mountPage();
+    expect(wrapper.find('[data-save-bar]').exists()).toBe(false);
+    await wrapper
+      .get('[data-testid="flow-editor-name"] input')
+      .setValue('Changed');
 
-    expect(wrapper.get('[data-testid="flow-editor-save"]').classes()).toContain(
-      'bg-ctl-primary'
-    );
+    expect(saveButton(wrapper).classes()).toContain('bg-ctl-primary');
   });
 
   it('shows local testing beside Save and keeps JSON in advanced tools', async () => {
@@ -288,9 +299,7 @@ describe('FlowBuilderPage', () => {
     expect(wrapper.findComponent(FlowPhoneCanvas).vm.$.uid).toBe(canvasUid);
     expect(wrapper.findComponent(FlowBlockEditor).vm.$.uid).toBe(editorUid);
     expect(canvasBlocks(wrapper)[0].attributes('data-selected')).toBe('true');
-    expect(wrapper.get('[data-testid="flow-save-state"]').text()).toBe(
-      'WHATSAPP_FLOWS.EDITOR.UNSAVED'
-    );
+    expect(saveState(wrapper)).toBe('GENERAL.SAVE_STATE.UNSAVED');
     expect(
       JSON.stringify(wrapper.findComponent(FlowPhoneCanvas).props('definition'))
     ).toBe(original);
@@ -301,9 +310,7 @@ describe('FlowBuilderPage', () => {
     await wrapper.get('form').trigger('submit');
     expect(wrapper.find('[data-testid="flow-simulator"]').exists()).toBe(false);
     expect(wrapper.findComponent(FlowPhoneCanvas).vm.$.uid).toBe(canvasUid);
-    expect(wrapper.get('[data-testid="flow-save-state"]').text()).toBe(
-      'WHATSAPP_FLOWS.EDITOR.UNSAVED'
-    );
+    expect(saveState(wrapper)).toBe('GENERAL.SAVE_STATE.UNSAVED');
     expect(api.validate).toHaveBeenCalledTimes(calls);
     expect(api.create).not.toHaveBeenCalled();
     expect(api.update).not.toHaveBeenCalled();
@@ -312,21 +319,20 @@ describe('FlowBuilderPage', () => {
 
   it('shows Saved only for a saved snapshot and Unsaved changes until a successful save', async () => {
     const { wrapper, api } = await mountPage();
-    const subtitle = () =>
-      wrapper.get('[data-testid="flow-save-state"]').text();
-    expect(subtitle()).toBe('WHATSAPP_FLOWS.EDITOR.SAVE_STATE');
+    const subtitle = () => saveState(wrapper);
+    expect(subtitle()).toBe('');
     await wrapper
       .get('[data-testid="flow-editor-name"] input')
       .setValue('New name');
-    expect(subtitle()).toBe('WHATSAPP_FLOWS.EDITOR.UNSAVED');
-    expect(wrapper.get('[data-testid="flow-editor-save"]').exists()).toBe(true);
+    expect(subtitle()).toBe('GENERAL.SAVE_STATE.UNSAVED');
+    expect(saveButton(wrapper).exists()).toBe(true);
     api.update.mockRejectedValueOnce(new Error('Failed'));
-    await wrapper.get('[data-testid="flow-editor-save"]').trigger('click');
+    await saveButton(wrapper).trigger('click');
     await flushPromises();
-    expect(subtitle()).toBe('WHATSAPP_FLOWS.EDITOR.UNSAVED');
-    await wrapper.get('[data-testid="flow-editor-save"]').trigger('click');
+    expect(subtitle()).toBe('GENERAL.SAVE_STATE.UNSAVED');
+    await saveButton(wrapper).trigger('click');
     await flushPromises();
-    expect(subtitle()).toBe('WHATSAPP_FLOWS.EDITOR.SAVE_STATE');
+    expect(subtitle()).toBe('');
     wrapper.unmount();
     const fresh = await mountPage(sampleFlow({ id: null }));
     expect(fresh.wrapper.get('[data-testid="flow-save-state"]').text()).toBe(
@@ -347,24 +353,20 @@ describe('FlowBuilderPage', () => {
     await wrapper
       .get('[data-testid="flow-editor-name"] input')
       .setValue('Submitted');
-    await wrapper.get('[data-testid="flow-editor-save"]').trigger('click');
+    await saveButton(wrapper).trigger('click');
     await wrapper
       .get('[data-testid="flow-editor-name"] input')
       .setValue('Edited while saving');
     complete({ data: { id: 7 } });
     await flushPromises();
     expect(api.update.mock.calls[0][1].name).toBe('Submitted');
-    expect(wrapper.get('[data-testid="flow-save-state"]').text()).toBe(
-      'WHATSAPP_FLOWS.EDITOR.UNSAVED'
-    );
+    expect(saveState(wrapper)).toBe('GENERAL.SAVE_STATE.UNSAVED');
     const event = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     const leave = wrapper.vm.requestLeave();
     await flushPromises();
-    await wrapper
-      .get('[data-testid="flow-leave-dialog"] [data-testid="stub-confirm"]')
-      .trigger('click');
+    await wrapper.get('[data-testid="stub-confirm"]').trigger('click');
     await expect(leave).resolves.toBe(true);
     wrapper.unmount();
   });
@@ -382,7 +384,7 @@ describe('FlowBuilderPage', () => {
       .get('[data-testid="flow-editor-name"] input')
       .setValue('Updated form');
     api.publicationStatus.mockReturnValue(new Promise(() => {}));
-    await wrapper.get('[data-testid="flow-editor-save"]').trigger('click');
+    await saveButton(wrapper).trigger('click');
     await flushPromises();
     await wrapper.get('[data-testid="flow-editor-status"]').trigger('click');
     expect(
@@ -730,9 +732,7 @@ describe('FlowBuilderPage', () => {
       expect(canvasBlocks(wrapper).at(-1).attributes('data-selected')).toBe(
         'true'
       );
-      expect(wrapper.get('[data-testid="flow-save-state"]').text()).toBe(
-        'WHATSAPP_FLOWS.EDITOR.UNSAVED'
-      );
+      expect(saveState(wrapper)).toBe('GENERAL.SAVE_STATE.UNSAVED');
       wrapper.unmount();
     });
     it('preserves the selected inspector when another field is removed and supports cancelling deletion', async () => {
@@ -891,7 +891,7 @@ describe('FlowBuilderPage', () => {
   });
 
   describe('header', () => {
-    it('keeps Save visible, groups secondary actions and uses a compact category multiselect', async () => {
+    it('hides Save without changes, groups secondary actions and uses a compact category multiselect', async () => {
       const { wrapper } = await mountPage();
 
       expect(wrapper.find('[data-testid="flow-json-toggle"]').exists()).toBe(
@@ -909,7 +909,7 @@ describe('FlowBuilderPage', () => {
       ).toBe('WHATSAPP_FLOWS.EDITOR.SHOW_JSON');
       expect(wrapper.find('[data-testid="flow-json"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="flow-editor-save"]').exists()).toBe(
-        true
+        false
       );
       expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
       expect(wrapper.findAll('select')).toHaveLength(0);
@@ -933,7 +933,6 @@ describe('FlowBuilderPage', () => {
         'flow-editor-status',
         'flow-actions',
         'flow-preview-try',
-        'flow-editor-save',
       ];
       const html = wrapper.html();
       const positions = ids.map(id => html.indexOf(`data-testid="${id}"`));
@@ -1022,7 +1021,10 @@ describe('FlowBuilderPage', () => {
       expect(wrapper.find('[data-testid="flow-screen-errors"]').exists()).toBe(
         false
       );
-      await wrapper.get('[data-testid="flow-editor-save"]').trigger('click');
+      await wrapper
+        .get('[data-testid="flow-editor-name"] input')
+        .setValue('Edited');
+      await saveButton(wrapper).trigger('click');
       await flushPromises();
       expect(wrapper.get('[data-testid="flow-editor-state"]').text()).toContain(
         'ERRORS_COUNT'
@@ -1051,7 +1053,7 @@ describe('FlowBuilderPage', () => {
   const categorySelect = wrapper =>
     wrapper.findComponent('[data-testid="flow-category-select"]');
   const save = async wrapper => {
-    await wrapper.get('[data-testid="flow-editor-save"]').trigger('click');
+    await saveButton(wrapper).trigger('click');
     await flushPromises();
   };
   const chooser = wrapper => wrapper.find('[data-testid="flow-starting"]');
@@ -1135,9 +1137,7 @@ describe('FlowBuilderPage', () => {
       expect(wrapper.find('[data-testid="flow-starting-error"]').exists()).toBe(
         false
       );
-      expect(
-        wrapper.get('[data-testid="flow-editor-save"]').attributes('disabled')
-      ).toBeUndefined();
+      expect(saveButton(wrapper).attributes('disabled')).toBeUndefined();
     });
 
     it('clears each mark once that field is filled', async () => {
@@ -1184,16 +1184,21 @@ describe('FlowBuilderPage', () => {
       );
     });
 
-    it('saves a saved flow without changes (the button is never disabled for that)', async () => {
+    it('does not offer Save without changes or send an unnecessary request', async () => {
       const { wrapper, api } = await mountPage();
 
-      await save(wrapper);
-
-      expect(api.update).toHaveBeenCalledWith(7, expect.any(Object));
+      expect(wrapper.find('[data-save-bar]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="flow-editor-save"]').exists()).toBe(
+        false
+      );
+      expect(api.update).not.toHaveBeenCalled();
     });
 
     it('defaults an empty category array to OTHER on save', async () => {
       const { wrapper, api } = await mountPage(sampleFlow({ categories: [] }));
+      await wrapper
+        .get('[data-testid="flow-editor-name"] input')
+        .setValue('Edited');
 
       await save(wrapper);
 
@@ -1308,7 +1313,7 @@ describe('FlowBuilderPage', () => {
       // a new flow has no WABAs to show until it is saved
       expect(api.publicationStatus).not.toHaveBeenCalled();
 
-      await wrapper.get('[data-testid="flow-editor-save"]').trigger('click');
+      await saveButton(wrapper).trigger('click');
       await flushPromises();
       const publish = () => wrapper.get('[data-testid="flow-publish-open"]');
       expect(publish().attributes('disabled')).toBeUndefined();
@@ -1329,7 +1334,7 @@ describe('FlowBuilderPage', () => {
       ).toBeDefined();
 
       // saving brings it back
-      await wrapper.get('[data-testid="flow-editor-save"]').trigger('click');
+      await saveButton(wrapper).trigger('click');
       await flushPromises();
       expect(publish().attributes('disabled')).toBeUndefined();
       expect(publish().attributes('title')).toBeFalsy();

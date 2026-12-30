@@ -15,6 +15,8 @@ import SuggestedRules from 'dashboard/components-next/captain/assistant/Suggeste
 import AddNewRulesInput from 'dashboard/components-next/captain/assistant/AddNewRulesInput.vue';
 import AddNewRulesDialog from 'dashboard/components-next/captain/assistant/AddNewRulesDialog.vue';
 import RuleCard from 'dashboard/components-next/captain/assistant/RuleCard.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { usePageSaveSection } from 'dashboard/composables/usePageSave';
 import BulkSelectBar from 'dashboard/components-next/captain/assistant/BulkSelectBar.vue';
 import { getSuggestedRules } from '../suggestedRules';
 
@@ -39,11 +41,13 @@ const newDialogRule = ref('');
 
 // Keep the list the editor was opened with, even if another consumer refreshes the store.
 const originalRules = ref(null);
+const serverRules = ref([]);
 watch(
   [assistantId, () => assistant.value?.response_guidelines],
   ([id, rules], [previousId] = []) => {
     if (id !== previousId || originalRules.value === null) {
       originalRules.value = rules ? [...rules] : null;
+      serverRules.value = [...(rules || [])];
     }
   },
   { immediate: true }
@@ -113,39 +117,57 @@ const saveGuidelines = async list => {
     id: targetAssistantId,
     assistant: {
       response_guidelines: list,
-      expected_response_guidelines: [...guidelinesContent.value],
+      expected_response_guidelines: [...serverRules.value],
     },
   });
-  if (assistantId.value === targetAssistantId) originalRules.value = [...list];
-};
-
-const addGuideline = async content => {
-  if (isSaving.value) return false;
-  isSaving.value = true;
-  saveError.value = '';
-  try {
-    const updated = [...guidelinesContent.value, content];
-    await saveGuidelines(updated);
-    useAlert(t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.ADD.SUCCESS'));
-    return true;
-  } catch (error) {
-    saveError.value =
-      error.message ||
-      t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.ADD.ERROR');
-    return false;
-  } finally {
-    isSaving.value = false;
+  if (assistantId.value === targetAssistantId) {
+    originalRules.value = [...list];
+    serverRules.value = [...list];
   }
 };
 
-const editGuideline = async ({ id, content }) => {
-  if (isSaving.value) return false;
+const addGuideline = async content => {
+  originalRules.value = [...guidelinesContent.value, content];
+  return true;
+};
+const editGuideline = ({ id, content }) => {
+  originalRules.value = guidelinesContent.value.map((rule, index) =>
+    index === id ? content : rule
+  );
+  return true;
+};
+const bulkDeleteGuidelines = async () => {
+  originalRules.value = guidelinesContent.value.filter(
+    (_, index) => !deleteIds.value.includes(index)
+  );
+  bulkSelectedIds.value = new Set();
+  deleteDialog.value.close();
+  return true;
+};
+const addAllExample = async () => {
+  originalRules.value = [
+    ...guidelinesContent.value,
+    ...guidelinesExample.value.map(item => item.content),
+  ];
+  closeSuggestedRules();
+  return true;
+};
+const hasChanges = computed(
+  () =>
+    JSON.stringify(guidelinesContent.value) !==
+    JSON.stringify(serverRules.value)
+);
+const discard = () => {
+  originalRules.value = [...serverRules.value];
+  saveError.value = '';
+  bulkSelectedIds.value = new Set();
+};
+const saveSection = async () => {
+  if (guidelinesContent.value.some(rule => !rule.trim())) return false;
   isSaving.value = true;
   saveError.value = '';
   try {
-    const updated = [...guidelinesContent.value];
-    updated[id] = content;
-    await saveGuidelines(updated);
+    await saveGuidelines([...guidelinesContent.value]);
     useAlert(t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.UPDATE.SUCCESS'));
     return true;
   } catch (error) {
@@ -157,53 +179,12 @@ const editGuideline = async ({ id, content }) => {
     isSaving.value = false;
   }
 };
-
-const bulkDeleteGuidelines = async () => {
-  if (isSaving.value) return false;
-  isSaving.value = true;
-  saveError.value = '';
-  try {
-    if (deleteIds.value.length === 0) return false;
-    const updated = guidelinesContent.value.filter(
-      (_, idx) => !deleteIds.value.includes(idx)
-    );
-    await saveGuidelines(updated);
-    bulkSelectedIds.value = new Set();
-    deleteDialog.value.close();
-    useAlert(t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.DELETE.SUCCESS'));
-    return true;
-  } catch (error) {
-    saveError.value =
-      error.message ||
-      t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.DELETE.ERROR');
-    return false;
-  } finally {
-    isSaving.value = false;
-  }
-};
-
-const addAllExample = async () => {
-  if (isSaving.value) return false;
-  isSaving.value = true;
-  saveError.value = '';
-  try {
-    const exampleContents = guidelinesExample.value.map(
-      example => example.content
-    );
-    const newGuidelines = [...guidelinesContent.value, ...exampleContents];
-    await saveGuidelines(newGuidelines);
-    closeSuggestedRules();
-    useAlert(t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.ADD.SUCCESS'));
-    return true;
-  } catch (error) {
-    saveError.value =
-      error.message ||
-      t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.ADD.ERROR');
-    return false;
-  } finally {
-    isSaving.value = false;
-  }
-};
+const managed = usePageSaveSection({
+  hasChanges,
+  save: saveSection,
+  discard,
+  label: () => t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.TITLE'),
+});
 </script>
 
 <template>
@@ -313,12 +294,14 @@ const addAllExample = async () => {
           v-for="guideline in filteredGuidelines"
           :id="guideline.id"
           :key="guideline.id"
+          deferred
           :content="guideline.content"
           :is-selected="bulkSelectedIds.has(guideline.id)"
           :selectable="hoveredCard === guideline.id || bulkSelectedIds.size > 0"
           @select="handleRuleSelect"
           @hover="isHovered => handleRuleHover(isHovered, guideline.id)"
           @edit="editGuideline"
+          @draft="editGuideline"
           @delete="id => requestDelete([id])"
         />
       </div>
@@ -348,6 +331,14 @@ const addAllExample = async () => {
       "
       :is-loading="isSaving"
       @confirm="bulkDeleteGuidelines"
+    />
+    <SaveBar
+      v-if="!managed"
+      :has-changes="hasChanges"
+      :saving="isSaving"
+      :error="saveError"
+      @save="saveSection"
+      @discard="discard"
     />
   </SettingsPageLayout>
 </template>

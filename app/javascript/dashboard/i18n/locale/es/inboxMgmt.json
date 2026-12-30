@@ -1671,7 +1671,7 @@
         },
         "WIDGET_VIEW_OPTION": {
           "PREVIEW": "Previsualizar",
-          "SCRIPT": "Script"
+          "SCRIPT": "Código del chat"
         },
         "WIDGET_BUBBLE_POSITION": {
           "LEFT": "Izquierda",
@@ -1704,6 +1704,7 @@
         "AGENT_MESSAGE": "Hola"
       },
       "BRANDING_TEXT": "Desarrollado por ChatHub",
+      "SCRIPT_HELP": "Pega este código antes de </body> en todas las páginas de tu sitio, o envíalo a quien lo mantiene.",
       "SCRIPT_SETTINGS": "\n      window.chatwootSettings = {options};"
     },
     "EMAIL_PROVIDERS": {

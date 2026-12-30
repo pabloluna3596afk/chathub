@@ -13,6 +13,8 @@ import FlowHeader from './FlowHeader.vue';
 import FlowFooter from './FlowFooter.vue';
 import FlowOverview from './FlowOverview.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -32,6 +34,8 @@ const exitDialogRef = ref(null);
 const overviewDialogRef = ref(null);
 const layoutPositions = ref({});
 const canvasViewport = ref({ x: 0, y: 0, zoom: 1 });
+const canvasReady = ref(false);
+const canvasKey = ref(0);
 
 const name = ref('');
 const description = ref('');
@@ -48,6 +52,42 @@ const exitPolicy = ref({
   on_fail: { status: 'open', assignee_mode: 'unassigned', private_note: true },
   on_human_break: { status: 'open', assignee_mode: 'keep', private_note: true },
 });
+
+const snapshot = () =>
+  JSON.stringify({
+    name: name.value,
+    description: description.value,
+    category: category.value,
+    active: active.value,
+    steps: steps.value,
+    exitPolicy: exitPolicy.value,
+    positions: layoutPositions.value,
+  });
+const savedSnapshot = ref('');
+const saveError = ref('');
+const hasChanges = computed(
+  () =>
+    !loading.value && canvasReady.value && snapshot() !== savedSnapshot.value
+);
+const onCanvasReady = () => {
+  if (!canvasReady.value) {
+    savedSnapshot.value = snapshot();
+    canvasReady.value = true;
+  }
+};
+const discard = () => {
+  const saved = JSON.parse(savedSnapshot.value);
+  name.value = saved.name;
+  description.value = saved.description;
+  category.value = saved.category;
+  active.value = saved.active;
+  steps.value = saved.steps;
+  exitPolicy.value = saved.exitPolicy;
+  layoutPositions.value = saved.positions;
+  canvasKey.value += 1;
+  selectedStepId.value = steps.value[0]?.id || null;
+  saveError.value = '';
+};
 
 const flowActionTypes = computed(() =>
   FLOW_ACTION_TYPES.map(type => ({
@@ -452,6 +492,7 @@ const loadFlow = async () => {
     };
     if (!steps.value.length) addStep();
     else selectedStepId.value = steps.value[0].id;
+    savedSnapshot.value = snapshot();
   } finally {
     loading.value = false;
   }
@@ -463,6 +504,8 @@ const save = async () => {
     return;
   }
   saving.value = true;
+  saveError.value = '';
+  const submittedSnapshot = snapshot();
   const payload = {
     name: name.value.trim(),
     description: description.value,
@@ -482,10 +525,11 @@ const save = async () => {
         ...payload,
       });
       useAlert(t('FLOWS.EDIT.API.SUCCESS_MESSAGE'));
-      router.push({ name: 'flows_index' });
+      savedSnapshot.value = submittedSnapshot;
     }
   } catch (e) {
-    useAlert(t('FLOWS.EDIT.API.ERROR_MESSAGE'));
+    saveError.value = t('FLOWS.EDIT.API.ERROR_MESSAGE');
+    useAlert(saveError.value);
   } finally {
     saving.value = false;
   }
@@ -508,12 +552,14 @@ onMounted(async () => {
 
 <template>
   <div class="flex flex-col h-full w-full min-h-0">
+    <UnsavedChangesGuard v-if="isNew" :has-unsaved-changes="hasChanges" />
     <woot-loading-state v-if="loading" :message="t('FLOWS.EDIT.LOADING')" />
     <template v-else>
       <FlowHeader
         :name="name"
         :description="description"
         :category="category"
+        :creating="isNew"
         :saving="saving || uiFlags.isCreating || uiFlags.isUpdating"
         @update:name="name = $event"
         @update:description="description = $event"
@@ -543,10 +589,12 @@ onMounted(async () => {
         </div>
         <div class="flex-1 min-w-0 min-h-[50vh] lg:min-h-0">
           <FlowCanvas
+            :key="canvasKey"
             :steps="steps"
             :selected-step-id="selectedStepId"
             :layout-positions="layoutPositions"
             :viewport="canvasViewport"
+            @ready="onCanvasReady"
             @select-step="selectedStepId = $event"
             @add-step="addStep"
             @remove-step="removeStep"
@@ -556,6 +604,15 @@ onMounted(async () => {
           />
         </div>
       </div>
+
+      <SaveBar
+        v-if="!isNew"
+        :has-changes="hasChanges"
+        :saving="saving"
+        :error="saveError"
+        @save="save"
+        @discard="discard"
+      />
 
       <Dialog
         ref="overviewDialogRef"

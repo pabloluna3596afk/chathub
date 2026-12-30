@@ -91,6 +91,7 @@ const onImageUpload = uploading => {
   pendingImageUploads.value += uploading ? 1 : -1;
 };
 const save = async () => {
+  v$.value.$touch();
   if (!canSave.value) return;
   isSaving.value = true;
   const submittedSnapshot = snapshot.value;
@@ -141,29 +142,30 @@ onMounted(() => store.dispatch('inboxes/get'));
       @submit.prevent="save"
     >
       <h3
-        class="m-0 shrink-0 border-b border-n-weak px-5 py-4 pe-14 text-heading-2 text-n-slate-12"
+        class="m-0 shrink-0 border-b border-n-weak px-3.5 py-3.5 pe-14 text-heading-2 text-n-slate-12"
       >
         {{ title }}
       </h3>
       <div
         v-overlay-scrollbar
-        class="flex min-h-0 flex-col gap-5 overflow-y-auto p-5 lg:flex-row"
+        class="flex min-h-0 flex-col gap-3.5 overflow-y-auto p-3.5 lg:flex-row"
       >
-        <div class="flex min-w-0 flex-1 flex-col gap-4">
+        <div class="flex min-w-0 flex-1 flex-col gap-3">
           <div class="grid gap-3 sm:grid-cols-2">
             <label
               class="!m-0 min-w-0 !text-sm"
               :class="{ error: v$.shortCode.$error }"
             >
-              <span class="flex h-6 items-center">{{
+              <span class="block">{{
                 t('CANNED_MGMT.ADD.FORM.SHORT_CODE.LABEL')
               }}</span>
               <input
-                v-model="v$.shortCode.$model"
+                v-model="shortCode"
                 type="text"
-                class="!mb-0 !mt-2 !h-10"
+                class="!mb-0 !mt-1.5 !h-8"
                 :aria-invalid="v$.shortCode.$dirty && v$.shortCode.$invalid"
                 aria-describedby="canned-short-code-help"
+                @blur="v$.shortCode.$touch"
               />
               <span
                 id="canned-short-code-help"
@@ -251,7 +253,7 @@ onMounted(() => store.dispatch('inboxes/get'));
         />
       </div>
       <div
-        class="flex shrink-0 justify-end gap-2 border-t border-n-weak px-5 py-3"
+        class="flex shrink-0 justify-end gap-2 border-t border-n-weak px-3.5 py-3.5"
       >
         <Button
           type="button"
