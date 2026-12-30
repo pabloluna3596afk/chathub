@@ -28,12 +28,14 @@ class Api::V1::Accounts::TaskTemplatesController < Api::V1::Accounts::BaseContro
   end
 
   def task_template_params
-    params.require(:task_template).permit(
-      :key, :title, :description, :default_team_id, :default_priority,
-      :default_due_offset_hours, :active, :position,
-      metadata_schema: [:key, :label, :type],
-      checklist_template: [:label, :done]
-    )
+    attributes = params.expect(task_template: [
+                                 :key, :title, :description, :default_team_id, :default_priority,
+                                 :default_due_offset_hours, :active, :position,
+                                 { metadata_schema: [:key, :label, :type],
+                                   checklist_template: [:label, :done] }
+                               ])
+    Current.account.teams.find(attributes[:default_team_id]) if attributes[:default_team_id]
+    attributes
   end
 
   def check_authorization

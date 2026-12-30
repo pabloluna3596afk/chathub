@@ -11,11 +11,19 @@ class Base::SendOnChannelService
   pattr_initialize [:message!]
 
   def perform
+    lock = Redis::RenewableLock.new(key: "message:delivery:#{message.id}")
+    raise Redis::RenewableLock::Busy unless lock.acquire
+
+    message.reload
     validate_target_channel
     return unless outgoing_message?
     return if invalid_message?
 
+    lock.assert_owned!
+    ensure_previous_attachment_delivered!
     perform_reply
+  ensure
+    lock&.release
   end
 
   private
@@ -23,6 +31,14 @@ class Base::SendOnChannelService
   delegate :conversation, to: :message
   delegate :contact, :contact_inbox, :inbox, to: :conversation
   delegate :channel, to: :inbox
+
+  def ensure_previous_attachment_delivered!
+    previous_id = message.additional_attributes[Messages::MessageBuilder::PREVIOUS_ATTACHMENT_MESSAGE_ID]
+    return if previous_id.blank?
+
+    previous = conversation.messages.find(previous_id)
+    raise Redis::RenewableLock::Busy unless previous.source_id.present? || previous.failed?
+  end
 
   def channel_class
     raise 'Overwrite this method in child class'

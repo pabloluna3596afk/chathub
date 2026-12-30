@@ -9,6 +9,31 @@ RSpec.describe DataExports::ContactsJob do
 
   before { account.enable_features!('customer_data_export') }
 
+  %w[csv xlsx].each do |format|
+    it "preserves multilingual text and formula protection in the published #{format}" do
+      original = Encoding.default_internal
+      Encoding.default_internal = Encoding::UTF_8
+      text = '=Nutrición Muñoz 😀 日本'
+      options[:export_format] = format
+      create(:contact, :with_email, account: account, name: text)
+      described_class.perform_now(export, export.active_run_id)
+      expect(export.reload).to be_completed
+      data = export.export_file.download
+      if format == 'csv'
+        rows = CSV.parse(data.force_encoding('UTF-8').delete_prefix("\uFEFF"), headers: true)
+        expect(rows['name']).to eq(["'#{text}"])
+      else
+        Zip::File.open_buffer(data) do |zip|
+          sheet = Nokogiri::XML(zip.read('xl/worksheets/sheet1.xml')).remove_namespaces!
+          expect(sheet.at_xpath('//sheetData/row[2]/c[2]').text).to eq("'#{text}")
+          expect(sheet.xpath('//f')).to be_empty
+        end
+      end
+    ensure
+      Encoding.default_internal = original
+    end
+  end
+
   it 'exports only the account’s contacts and publishes a safe CSV without replacing the legacy attachment' do
     contact = create(:contact, account: account, name: '=1+1', document_number: '001234567890123456', phone_number: '+593999123456')
     create(:label, account: account, title: 'vip')

@@ -74,11 +74,11 @@ RSpec.describe NotificationFinder do
     expect(accessible_ids).to contain_exactly(assigned_conversation.id)
   end
 
-  it 'does not filter the unread count by the custom role' do
+  it 'filters the unread count by the custom role' do
     [assigned_conversation, reassigned_conversation, unassigned_conversation].each do |conversation|
       create(:notification, account: account, user: agent, primary_actor: conversation)
     end
 
-    expect(notification_finder.unread_count).to eq(3)
+    expect(notification_finder.unread_count).to eq(1)
   end
 end
