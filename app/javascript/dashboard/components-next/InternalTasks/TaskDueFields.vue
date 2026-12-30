@@ -58,6 +58,7 @@ const update = () => {
         compact
         editable
         :min="todayKey(new Date(), timezone)"
+        :timezone="timezone"
         :label="t('INTERNAL_TASKS.FORM.DATE')"
         @update:model-value="update"
       />

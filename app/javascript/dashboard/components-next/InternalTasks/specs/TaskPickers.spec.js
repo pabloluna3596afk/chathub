@@ -85,6 +85,7 @@ describe('task shared pickers', () => {
         props: { timezone, modelValue: '2026-12-29T05:01:00Z' },
       });
       expect(wrapper.findComponent(DateField).props('modelValue')).toBe(date);
+      expect(wrapper.findComponent(DateField).props('timezone')).toBe(timezone);
       expect(wrapper.findComponent(TimeField).props('modelValue')).toBe(time);
       wrapper.findComponent(TimeField).vm.$emit('update:modelValue', nextTime);
       const [value] = wrapper.emitted('update:modelValue').at(-1);
