@@ -60,4 +60,21 @@ RSpec.describe 'Enterprise contact permission consumers', type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(visible.email)
   end
+
+  it 'does not disclose contacts through survey reports to a report-only role' do
+    role = create(:custom_role, account: account, permissions: ['report_manage'])
+    account.account_users.find_by!(user: agent).update!(custom_role: role)
+    survey = create(:csat_survey_response, account: account, contact: hidden)
+    get "/api/v1/accounts/#{account.id}/csat_survey_responses", headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include(hidden.email)
+    expect(response.parsed_body['payload']).to be_empty
+    patch "/api/v1/accounts/#{account.id}/csat_survey_responses/#{survey.id}", headers: headers,
+                                                                           params: { csat_review_notes: 'Changed' }, as: :json
+    expect(response).to have_http_status(:not_found)
+    account.enable_features!('customer_data_export')
+    get "/api/v1/accounts/#{account.id}/csat_survey_responses/download", headers: headers,
+                                                                     params: { since: 1.day.ago.to_i.to_s, until: Time.current.to_i.to_s }
+    expect(response).to have_http_status(:unauthorized)
+  end
 end
