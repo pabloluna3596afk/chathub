@@ -1,5 +1,12 @@
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+
 export const NOTIFICATION_TYPES = [
   { label: 'INBOX.TYPES_NEXT.INTERNAL_TASK_DUE', value: 'internal_task_due' },
+  {
+    label: 'SALES_PIPELINE.STALE_PROFILE',
+    value: 'opportunity_stale',
+    featureFlag: FEATURE_FLAGS.SALES_PIPELINE,
+  },
   {
     label: 'PROACTIVE_ALERTS.PROFILE.WINDOW',
     value: 'whatsapp_window_closing',

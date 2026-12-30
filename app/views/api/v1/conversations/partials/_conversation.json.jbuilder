@@ -91,7 +91,7 @@ if message_summary
   json.last_non_activity_message message_summary.fetch(:last_non_activity_message)
 else
   json.unread_count conversation.message_summary.unread_count
-  json.last_non_activity_message conversation.message_summary.last_non_activity_message.try(:push_event_data)
+  json.last_non_activity_message conversation.message_summary.last_non_activity_message.try(:dashboard_event_data)
 end
 json.whatsapp_reaction(message_summary ? message_summary[:whatsapp_reaction] : Conversations::WhatsappReactionPreview.load([conversation])[conversation.id])
 json.last_activity_at conversation.last_activity_at.to_i

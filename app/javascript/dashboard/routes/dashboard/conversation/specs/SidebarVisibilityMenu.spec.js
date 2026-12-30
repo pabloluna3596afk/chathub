@@ -1,7 +1,8 @@
 import { config, mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
-import { nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+import enSales from 'dashboard/i18n/locale/en/en.json';
 import SidebarVisibilityMenu from '../SidebarVisibilityMenu.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Draggable from 'vuedraggable';
@@ -13,16 +14,26 @@ import en from 'dashboard/i18n/locale/en/conversation.json';
 import es from 'dashboard/i18n/locale/es/conversation.json';
 
 vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({ isCloudFeatureEnabled: () => false }),
+  useAccount: () => ({ accountId: ref(1), isCloudFeatureEnabled: () => false }),
 }));
 
 let wrapper;
 let store;
 const mountMenu = async (settings = {}, locale = 'en') => {
   store = createStore({
-    state: { settings },
+    state: {
+      settings: {
+        conversation_sidebar_items_order:
+          DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER,
+        ...settings,
+      },
+      salesEnabled: false,
+      salesActivated: false,
+    },
     getters: {
       getUISettings: state => state.settings,
+      'accounts/isFeatureEnabledonAccount': state => () => state.salesEnabled,
+      'opportunities/isActivated': state => state.salesActivated,
       'integrations/getIntegration': () => () => ({ enabled: false }),
       'attributes/getAttributesByModel': () => type =>
         type === 'conversation_attribute'
@@ -43,7 +54,7 @@ const mountMenu = async (settings = {}, locale = 'en') => {
     createI18n({
       legacy: false,
       locale,
-      messages: { en, es },
+      messages: { en: { ...en, ...enSales }, es },
       missingWarn: false,
       fallbackWarn: false,
     }),
@@ -175,7 +186,12 @@ describe('SidebarVisibilityMenu', () => {
       store.state.settings.conversation_sidebar_items_order
         .slice(9)
         .map(item => item.name)
-    ).toEqual(['linear_issues', 'calendar_events', 'shopify_orders']);
+    ).toEqual([
+      'sales_opportunity',
+      'linear_issues',
+      'calendar_events',
+      'shopify_orders',
+    ]);
     const categories = wrapper.findAllComponents(Draggable)[1];
     categories.props('list').reverse();
     categories.vm.$emit('end');
@@ -183,6 +199,20 @@ describe('SidebarVisibilityMenu', () => {
       store.state.settings.conversation_sidebar_category_order
         .conversation_attribute
     ).toEqual(['shipping', 'billing', 'system']);
+  });
+
+  it('offers the sale preference only for an activated account with its flag enabled', async () => {
+    await mountMenu();
+    expect(wrapper.text()).not.toContain('Sale');
+    store.state.salesEnabled = true;
+    await wrapper.get('button').trigger('click');
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.text()).not.toContain('Sale');
+    store.state.salesActivated = true;
+    await wrapper.get('button').trigger('click');
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.text()).toContain('Sale');
+    expect(wrapper.text()).not.toContain('sales_opportunity');
   });
 
   it.each(['en', 'es'])(

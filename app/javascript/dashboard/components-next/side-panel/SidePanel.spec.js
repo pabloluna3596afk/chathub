@@ -90,10 +90,55 @@ it('uses the full mobile viewport only when requested', async () => {
   wrapper.unmount();
 });
 
-it.each(['close button', 'Escape', 'backdrop'])(
-  'waits for approval before closing via %s',
-  async exit => {
+it('keeps the board usable in non-modal mode and closes the menu before the panel', async () => {
+  HTMLDialogElement.prototype.show = vi.fn(function show() {
+    this.setAttribute('open', '');
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function close() {
+    this.removeAttribute('open');
+  });
+  const wrapper = mount(SidePanel, {
+    props: { title: 'Sale', modal: false },
+    global: { stubs: { teleport: true, transition: true } },
+  });
+  await wrapper.vm.open();
+  expect(wrapper.get('dialog').element.show).toHaveBeenCalledOnce();
+  expect(document.body.style.overflow).not.toBe('hidden');
+  const menu = document.createElement('div');
+  menu.setAttribute('data-menu-popover', '');
+  document.body.appendChild(menu);
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+  expect(wrapper.emitted('close')).toBeUndefined();
+  menu.remove();
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+  await flushPromises();
+  expect(wrapper.emitted('close')).toHaveLength(1);
+  wrapper.unmount();
+});
+
+it.each(
+  [true, false].flatMap(modal =>
+    ['close button', 'Escape', 'backdrop'].map(exit => ({ modal, exit }))
+  )
+)(
+  'waits for approval before closing via $exit with modal=$modal',
+  async ({ modal, exit }) => {
     HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
+      this.setAttribute('open', '');
+    });
+    HTMLDialogElement.prototype.show = vi.fn(function show() {
       this.setAttribute('open', '');
     });
     HTMLDialogElement.prototype.close = vi.fn(function close() {
@@ -101,13 +146,23 @@ it.each(['close button', 'Escape', 'backdrop'])(
     });
     const beforeClose = vi.fn().mockResolvedValue(false);
     const wrapper = mount(SidePanel, {
-      props: { title: 'Edit', beforeClose },
+      props: { title: 'Edit', beforeClose, modal },
       global: { stubs: { teleport: true } },
     });
     await wrapper.vm.open();
     const dismiss = async () => {
       if (exit === 'close button') await wrapper.get('button').trigger('click');
-      if (exit === 'Escape') await wrapper.get('dialog').trigger('cancel');
+      if (exit === 'Escape') {
+        if (modal) await wrapper.get('dialog').trigger('cancel');
+        else
+          document.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: 'Escape',
+              bubbles: true,
+              cancelable: true,
+            })
+          );
+      }
       if (exit === 'backdrop')
         await wrapper.get('dialog').trigger('click', { clientX: -1 });
       await flushPromises();

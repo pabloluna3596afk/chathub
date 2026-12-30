@@ -23,6 +23,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  previewLines: { type: Number, default: 2 },
 });
 
 const { getPlainText } = useMessageFormatter();
@@ -122,8 +123,15 @@ const isMessageSticker = computed(() => {
     <span
       data-message-preview
       class="min-w-0 text-body-main"
-      :class="multiLine ? 'line-clamp-2' : 'truncate'"
+      :class="
+        multiLine
+          ? previewLines === 3
+            ? 'line-clamp-3'
+            : 'line-clamp-2'
+          : 'truncate'
+      "
     >
+      <slot name="prefix" />
       <template v-if="showMessageType && multiLine">
         <Icon
           v-if="isMessagePrivate"

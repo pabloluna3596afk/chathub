@@ -483,3 +483,9 @@
   enabled: false
   premium: true
   column: feature_flags_ext_1
+- name: sales_pipeline
+  display_name: Sales Pipeline
+  enabled: false
+  column: feature_flags_ext_1
+  category: contacts
+  description: Sales pipeline with stages, opportunities and a board.

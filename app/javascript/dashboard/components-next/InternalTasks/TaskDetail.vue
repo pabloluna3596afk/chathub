@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import RecordDetails from 'dashboard/components-next/RecordDetails.vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -210,9 +211,7 @@ const saveDate = () => {
           </template>
         </MenuPopover>
       </div>
-      <dl
-        class="m-0 grid auto-rows-[2rem] grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-1.5 gap-y-3 text-ctl"
-      >
+      <RecordDetails>
         <dt class="text-n-slate-11">{{ t('INTERNAL_TASKS.EDITOR.STATE') }}</dt>
         <dd class="m-0">
           <TaskStatusPicker
@@ -318,7 +317,7 @@ const saveDate = () => {
             task.conversation.contactName
           }}</span>
         </dd>
-      </dl>
+      </RecordDetails>
       <div
         v-if="task.status === 'blocked'"
         class="border-0 border-s-2 border-solid border-n-weak ps-3"

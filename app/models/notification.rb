@@ -46,7 +46,8 @@ class Notification < ApplicationRecord
     sla_missed_resolution: 8,
     conversation_unanswered: 101,
     whatsapp_window_closing: 102,
-    internal_task_due: 103
+    internal_task_due: 103,
+    opportunity_stale: 104
   }.freeze
 
   enum :notification_type, NOTIFICATION_TYPES
@@ -57,7 +58,7 @@ class Notification < ApplicationRecord
   after_destroy_commit :dispatch_destroy_event
   after_update_commit :dispatch_update_event
 
-  PRIMARY_ACTORS = ['Conversation'].freeze
+  PRIMARY_ACTORS = %w[Conversation Opportunity].freeze
 
   def push_event_data
     # Secondary actor could be nil for cases like system assigning conversation

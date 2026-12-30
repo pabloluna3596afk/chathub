@@ -18,18 +18,17 @@ import { CHAT_SKIN } from 'dashboard/helper/chatSkin';
 
 const props = defineProps({
   hideMeta: { type: Boolean, default: false },
-  captainDetailsAtStart: { type: Boolean, default: false },
   contentClass: { type: [String, Array, Object], default: '' },
   media: { type: Boolean, default: false },
   hideActionsOverlay: { type: Boolean, default: false },
 });
 
 const {
+  id,
   content,
   attachments,
   messageActions,
-  sender,
-  senderType,
+  captainDecisionAvailable,
   contentAttributes,
   contentType,
   variant,
@@ -40,9 +39,7 @@ const {
 const { icon: sourceIcon } = useMessageSource(contentAttributes);
 const showCaptain = computed(() =>
   hasCaptainDetails({
-    sender: sender?.value,
-    senderType: senderType?.value,
-    contentAttributes: contentAttributes?.value,
+    captainDecisionAvailable: captainDecisionAvailable?.value,
   })
 );
 const SHORT_MESSAGE_LENGTH = 3;
@@ -251,10 +248,7 @@ const metaClass = computed(() => [
         <slot name="caption" />
       </div>
       <template v-if="shouldShowMeta">
-        <CaptainGenerationDetails
-          v-if="showCaptain && !props.captainDetailsAtStart"
-          :message-id="id"
-        >
+        <CaptainGenerationDetails v-if="showCaptain" :message-id="id">
           <template #meta="{ trigger }">
             <MessageMeta
               :show-timestamp="!shouldGroupWithNext"

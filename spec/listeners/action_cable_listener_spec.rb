@@ -40,6 +40,26 @@ describe ActionCableListener do
     end
   end
 
+  describe 'opportunity broadcasts' do
+    let(:stage) { create(:pipeline_stage, account: account) }
+    let(:contact) { create(:contact, account: account) }
+    let(:opportunity) { create(:opportunity, account: account, contact: contact, pipeline_stage: stage) }
+
+    it 'queues only the identifiers of the opportunity' do
+      account.enable_features!('sales_pipeline')
+      event = Events::Base.new(:'opportunity.created', Time.zone.now, opportunity: opportunity, account: account)
+
+      expect { listener.opportunity_created(event) }
+        .to have_enqueued_job(Opportunities::BroadcastJob).with('opportunity.created', account.id, opportunity.id)
+    end
+
+    it 'does not emit opportunity events while the feature flag is off' do
+      event = Events::Base.new(:'opportunity.updated', Time.zone.now, opportunity: opportunity, account: account)
+
+      expect { listener.opportunity_updated(event) }.not_to have_enqueued_job(Opportunities::BroadcastJob)
+    end
+  end
+
   describe '#account_cache_invalidated' do
     let!(:event) do
       Events::Base.new(
@@ -82,7 +102,7 @@ describe ActionCableListener do
       expect(ActionCableBroadcastJob).to have_received(:perform_later).once.with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
         'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(account_id: account.id)
       )
@@ -133,7 +153,7 @@ describe ActionCableListener do
       expect(ActionCableBroadcastJob).to have_received(:perform_later).once.with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
         'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(account_id: account.id)
       )
@@ -176,7 +196,7 @@ describe ActionCableListener do
       message.update!(content_attributes: { translations: { en: 'Hello' }, items: [{ title: 'Option' }] })
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token), 'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(content_attributes: message.public_content_attributes, account_id: account.id)
       )
@@ -210,7 +230,7 @@ describe ActionCableListener do
 
     it 'filters current and previous translation metadata for the contact only' do
       expect(conversation.inbox.reload.inbox_members.count).to eq(1)
-      agent_payload = message.push_event_data.merge(previous_changes: previous_changes, account_id: account.id)
+      agent_payload = message.dashboard_event_data.merge(previous_changes: previous_changes, account_id: account.id)
       contact_previous_changes = {
         content_attributes: [
           message.public_content_attributes(previous_attributes), message.public_content_attributes(current_attributes)
