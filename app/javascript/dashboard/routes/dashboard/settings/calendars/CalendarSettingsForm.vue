@@ -165,7 +165,7 @@ defineExpose({
           v-model="person.user_id"
           chat-menu
           compact-rows
-          show-thumbnails
+          has-thumbnail
           :options="
             agents.map(agent => ({
               value: agent.id,
