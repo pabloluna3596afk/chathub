@@ -239,6 +239,7 @@ const keydown = async event => {
       />
       <span
         :id="`${id}-list`"
+        v-overlay-scrollbar
         role="listbox"
         :aria-label="label"
         class="block max-h-40 overflow-y-auto overscroll-contain"

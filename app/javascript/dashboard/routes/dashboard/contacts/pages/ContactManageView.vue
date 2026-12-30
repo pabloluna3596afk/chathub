@@ -123,6 +123,7 @@ onMounted(() => {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="flex flex-col justify-between flex-1 w-full min-w-0 h-full m-0 overflow-auto bg-n-surface-1"
   >
     <ContactsDetailsLayout

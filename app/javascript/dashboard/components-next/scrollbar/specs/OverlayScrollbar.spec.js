@@ -15,7 +15,7 @@ describe('OverlayScrollbar', () => {
     });
     try {
       await flushPromises();
-      const thumb = wrapper.get('rect');
+      const thumb = wrapper.get('[data-overlay-scrollbar]');
       thumb.element.setPointerCapture = vi.fn();
       expect(thumb.attributes('width')).toBe('6');
       expect(thumb.classes()).toContain('opacity-0');
@@ -77,7 +77,7 @@ describe('OverlayScrollbar', () => {
       target.scrollTop = 150;
       target.dispatchEvent(new Event('scroll'));
       await flushPromises();
-      const thumb = wrapper.get('rect');
+      const thumb = wrapper.get('[data-overlay-scrollbar]');
       expect(Number(thumb.attributes('y')) - target.scrollTop).toBe(37.5);
     } finally {
       wrapper.unmount();

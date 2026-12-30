@@ -16,6 +16,7 @@ defineExpose({
 <template>
   <aside
     v-if="desktop"
+    v-overlay-scrollbar
     class="h-full min-w-0 min-h-0 overflow-y-auto p-3 rounded-xl border border-n-weak bg-n-solid-1"
     :aria-label="title"
   >

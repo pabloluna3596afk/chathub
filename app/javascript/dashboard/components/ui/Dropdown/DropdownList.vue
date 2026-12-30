@@ -78,6 +78,7 @@ const shouldShowEmptyState = computed(() => {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="absolute z-20 w-40 bg-n-solid-2 border-0 outline outline-1 outline-n-weak shadow rounded-xl max-h-[400px]"
     @click.stop
   >

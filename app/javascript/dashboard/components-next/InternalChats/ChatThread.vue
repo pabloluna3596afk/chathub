@@ -288,6 +288,7 @@ defineExpose({ scrollToBottom });
         />
         <div
           v-if="isMembersOpen"
+          v-overlay-scrollbar
           class="absolute right-0 top-full z-20 mt-1 max-h-80 w-72 overflow-y-auto rounded-xl border border-n-weak bg-n-surface-1 p-2 shadow-lg"
           role="dialog"
           :aria-label="t('INTERNAL_CHATS.INFO_TITLE')"
@@ -334,6 +335,7 @@ defineExpose({ scrollToBottom });
     <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div
         ref="threadEl"
+        v-overlay-scrollbar
         role="log"
         aria-live="polite"
         class="min-h-0 flex-1 overflow-y-auto px-3 py-4"

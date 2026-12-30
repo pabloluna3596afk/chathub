@@ -144,6 +144,7 @@ const saveDate = () => {
 
 <template>
   <aside
+    v-overlay-scrollbar
     class="relative flex h-full min-h-0 w-full shrink-0 flex-col overflow-y-auto border-0 border-s border-solid border-n-weak bg-n-surface-1 p-3.5"
     :class="{ 'md:w-[25rem] lg:w-[27rem]': !isOnExpandedLayout }"
     :aria-label="t('INTERNAL_TASKS.INBOX.TASK_DETAIL')"

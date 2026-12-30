@@ -93,6 +93,7 @@ const dialogRef = ref(null);
 const dialogContentRef = ref(null);
 const footerRef = ref(null);
 const isOpen = ref(false);
+const scrollBody = computed(() => props.bodyScroll || props.overflowYAuto);
 
 // ComboBox menus teleport here so they stay in the dialog top-layer
 // and are not clipped by the scrollable body.
@@ -123,15 +124,14 @@ const positionClass = computed(() =>
 
 const dialogOverflowClass = computed(() => {
   // Keep overflow visible so teleported ComboBox menus aren't clipped by <dialog>.
-  if (props.bodyScroll) return 'max-h-[90dvh] overflow-visible';
-  if (props.overflowYAuto) return 'max-h-[90dvh] overflow-y-auto';
+  if (scrollBody.value) return 'max-h-[90dvh] overflow-visible';
   return 'overflow-visible';
 });
 
 const formClass = computed(() => {
   const spacing = props.compact ? 'gap-3.5 p-3.5' : 'gap-6 p-6';
   // Avoid `transform` with bodyScroll so fixed teleported menus aren't trapped.
-  if (props.bodyScroll) {
+  if (scrollBody.value) {
     const scrollSpacing = props.compact
       ? 'gap-3.5 p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:pb-3.5'
       : 'gap-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6';
@@ -230,11 +230,11 @@ defineExpose({ open, close });
           </div>
           <!-- Explicit max-height so the scrollbar appears when fields overflow -->
           <OverlayScrollArea
-            v-if="isOpen && bodyScroll"
+            v-if="isOpen && scrollBody"
             data-dialog-scroll-body
-            class="-mx-1 max-h-[calc(90dvh-11rem)]"
+            class="-mx-3.5 max-h-[calc(90dvh-11rem)]"
             :class="{ '-my-0.5': compact }"
-            :content-class="compact ? 'px-1 py-0.5' : 'px-1'"
+            :content-class="compact ? 'px-3.5 py-0.5' : 'px-3.5'"
           >
             <slot />
           </OverlayScrollArea>
@@ -242,7 +242,7 @@ defineExpose({ open, close });
           <div
             ref="footerRef"
             class="shrink-0 empty:hidden"
-            :class="{ 'pt-4 border-t border-n-weak': bodyScroll && !compact }"
+            :class="{ 'pt-4 border-t border-n-weak': scrollBody && !compact }"
           >
             <slot name="footer">
               <div

@@ -217,7 +217,7 @@ const handleCreateAssistant = () => {
         <slot name="subHeader" />
       </div>
     </header>
-    <main class="flex-1 px-6 overflow-y-auto">
+    <main v-overlay-scrollbar class="flex-1 px-6 overflow-y-auto">
       <div class="w-full h-full py-4 mx-auto" :class="containerClass">
         <CaptainPausedNotice v-if="!showPaywall" />
         <slot v-if="!showPaywall" name="controls" />

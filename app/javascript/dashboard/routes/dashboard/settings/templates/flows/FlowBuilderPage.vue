@@ -935,6 +935,7 @@ defineExpose({ save, requestLeave });
       </FlowEditorPanel>
 
       <div
+        v-overlay-scrollbar
         class="flex min-w-0 min-h-0 flex-col gap-3 rounded-xl bg-n-alpha-1 p-3 min-[1200px]:overflow-y-auto"
         data-testid="flow-canvas-scroll"
       >

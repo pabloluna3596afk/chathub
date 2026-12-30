@@ -237,6 +237,7 @@ const handleToggleWidget = () => {
 
       <div
         v-else
+        v-overlay-scrollbar
         class="flex-1 p-3 rounded-lg [&_code]:!bg-n-slate-2 bg-n-slate-2 min-w-0 overflow-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:whitespace-pre-wrap"
       >
         <Code

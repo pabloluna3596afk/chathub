@@ -86,7 +86,7 @@ export default {
 </script>
 
 <template>
-  <div class="flex flex-col h-auto overflow-auto">
+  <div v-overlay-scrollbar class="flex flex-col h-auto overflow-auto">
     <woot-modal-header :header-title="pageTitle" />
     <form class="flex flex-col w-full gap-4 mx-0" @submit.prevent="editLabel">
       <NextInput

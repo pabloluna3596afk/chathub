@@ -581,6 +581,7 @@ onMounted(load);
       >
         <aside
           v-if="!reader"
+          v-overlay-scrollbar
           class="hidden min-w-0 max-h-[calc(100dvh-12rem)] gap-0 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-1.5 [@media(min-width:68.75rem)]:grid [@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16 [scrollbar-gutter:stable]"
           :aria-label="t('PANEL_BLOCKS.CARDS')"
         >
@@ -681,6 +682,7 @@ onMounted(load);
         </aside>
         <aside
           v-if="!reader"
+          v-overlay-scrollbar
           class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 [@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16 [@media(min-width:68.75rem)]:max-h-[calc(100dvh-10rem)] [@media(min-width:68.75rem)]:overflow-y-auto [scrollbar-gutter:stable]"
           :aria-label="
             t(

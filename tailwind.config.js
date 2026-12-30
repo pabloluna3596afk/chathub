@@ -37,6 +37,7 @@ const tailwindConfig = {
     './app/javascript/survey/**/*.vue',
     './app/javascript/dashboard/components-next/**/*.vue',
     './app/javascript/dashboard/helper/**/*.js',
+    './app/javascript/dashboard/directives/**/*.js',
     './app/javascript/dashboard/composables/**/*.js',
     './app/javascript/dashboard/modules/**/*.js',
     './app/javascript/dashboard/components-next/**/*.js',

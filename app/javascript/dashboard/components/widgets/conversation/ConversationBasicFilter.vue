@@ -242,6 +242,7 @@ useEmitter(CMD_SWITCH_STATUS, handleStatusChange);
       />
     </template>
     <ul
+      v-overlay-scrollbar
       :class="CHAT_ACTION_MENU_CLASS"
       class="grid gap-0 list-none m-0 max-h-[min(42rem,75dvh)] overflow-y-auto"
     >

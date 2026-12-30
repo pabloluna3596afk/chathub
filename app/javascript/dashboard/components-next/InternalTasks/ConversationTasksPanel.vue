@@ -72,7 +72,11 @@ defineExpose({ openForm });
       </p>
     </div>
 
-    <div v-else class="flex max-h-[20rem] flex-col overflow-y-auto px-2 pb-1">
+    <div
+      v-else
+      v-overlay-scrollbar
+      class="flex max-h-[20rem] flex-col overflow-y-auto px-2 pb-1"
+    >
       <ConversationTaskItem
         v-for="task in tasks"
         :key="task.id"

@@ -29,6 +29,7 @@ const { fixedPosition } = useDropdownPosition(trigger, menuRef, true, {
   <TeleportWithDirection :to="teleportTarget">
     <div
       ref="panelRef"
+      v-overlay-scrollbar
       data-dropdown-menu
       data-floating-panel
       class="overflow-y-auto border-0 p-0 bg-transparent"

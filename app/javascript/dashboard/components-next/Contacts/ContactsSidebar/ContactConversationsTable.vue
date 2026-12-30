@@ -226,6 +226,7 @@ const onRowKeydown = (event, conversation) => {
       <ContactConversationColumnMenu />
     </div>
     <div
+      v-overlay-scrollbar
       class="relative z-0 flex min-h-0 w-full flex-1 flex-col overflow-auto rounded-xl border border-n-weak"
     >
       <table

@@ -43,6 +43,7 @@ useKeyboardEvents({
   >
     <div
       v-if="show"
+      v-overlay-scrollbar
       class="fixed inset-y-0 ltr:right-0 rtl:left-0 z-50 flex flex-col w-[30rem] max-w-full h-full bg-n-surface-2 ltr:border-l rtl:border-r border-n-weak shadow-lg overflow-auto"
     >
       <div class="flex items-center justify-between px-8 pt-8 pb-2">

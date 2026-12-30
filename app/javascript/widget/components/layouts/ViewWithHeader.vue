@@ -105,6 +105,7 @@ export default {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="w-full h-full bg-n-slate-2 dark:bg-n-solid-1"
     :class="{ 'overflow-auto': isOnHomeView }"
     @keydown.esc="closeWindow"

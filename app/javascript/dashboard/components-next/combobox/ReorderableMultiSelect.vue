@@ -161,6 +161,7 @@ const onDragEnd = () => {
       >
         <div
           v-if="loading && selectedIds.length && !isOpen"
+          v-overlay-scrollbar
           class="flex flex-col gap-1 overflow-y-auto max-h-[216px]"
           aria-busy="true"
         >
@@ -191,6 +192,7 @@ const onDragEnd = () => {
 
         <div
           v-else-if="selectedRows.length"
+          v-overlay-scrollbar
           class="flex flex-col gap-1 overflow-y-auto max-h-[216px]"
         >
           <div

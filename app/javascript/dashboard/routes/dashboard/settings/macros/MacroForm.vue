@@ -140,6 +140,7 @@ export default {
 <template>
   <div class="flex flex-col w-full h-auto lg:flex-row lg:h-full">
     <div
+      v-overlay-scrollbar
       class="flex-1 w-full h-full max-h-full ltr:pl-12 ltr:pr-6 rtl:pl-6 rtl:pr-12 py-4 overflow-y-auto lg:w-auto macro-gradient-radial dark:macro-dark-gradient-radial macro-gradient-radial-size"
     >
       <div :inert="readOnly" :class="{ 'opacity-75': readOnly }">

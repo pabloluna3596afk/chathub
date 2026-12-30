@@ -125,7 +125,10 @@ const otherProviders = [
 </script>
 
 <template>
-  <div class="col-span-6 w-full h-full min-h-0 overflow-y-auto p-6">
+  <div
+    v-overlay-scrollbar
+    class="col-span-6 w-full h-full min-h-0 overflow-y-auto p-6"
+  >
     <div v-if="isManualSetup">
       <Banner
         v-if="

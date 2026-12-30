@@ -245,7 +245,10 @@ const hasListItems = computed(
       />
     </template>
     <template #content>
-      <div class="flex flex-col gap-3 px-2 pb-2 overflow-y-auto min-h-0">
+      <div
+        v-overlay-scrollbar
+        class="flex flex-col gap-3 px-2 pb-2 overflow-y-auto min-h-0"
+      >
         <div class="flex items-start justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <p class="text-sm font-medium text-n-slate-12">

@@ -1,3 +1,4 @@
+import overlayScrollbar from '../dashboard/directives/overlayScrollbar';
 import '@chatwoot/viz/style.css';
 import { createApp, h } from 'vue';
 import VueDOMPurifyHTML from 'vue-dompurify-html';
@@ -15,6 +16,7 @@ const renderComponent = (componentName, props) => {
     render: () => h(ComponentMapping[componentName], { componentData: props }),
   });
 
+  app.directive('overlay-scrollbar', overlayScrollbar);
   app.use(VueDOMPurifyHTML);
   app.mount('#app');
 };

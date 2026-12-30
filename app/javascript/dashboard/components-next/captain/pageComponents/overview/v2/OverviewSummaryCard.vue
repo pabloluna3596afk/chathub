@@ -113,7 +113,7 @@ const { nameRichFrom } = useAssistantName(() => props.assistant);
             </button>
           </div>
         </div>
-        <div class="h-[3.9375rem] overflow-y-auto">
+        <div v-overlay-scrollbar class="h-[3.9375rem] overflow-y-auto">
           <div
             v-if="summaryLoading"
             class="flex flex-col gap-2"

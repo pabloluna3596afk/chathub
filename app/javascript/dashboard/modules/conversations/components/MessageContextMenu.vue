@@ -304,6 +304,7 @@ export default {
     >
       <div
         :id="menuId"
+        v-overlay-scrollbar
         role="menu"
         class="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         :class="CHAT_ACTION_MENU_CLASS"

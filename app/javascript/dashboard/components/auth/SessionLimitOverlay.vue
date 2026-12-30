@@ -68,6 +68,7 @@ const handleRevokeAll = () => {
     </AuthHeading>
 
     <div
+      v-overlay-scrollbar
       class="max-h-80 overflow-y-auto rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised"
     >
       <div

@@ -5,6 +5,7 @@ import {
   useMutationObserver,
   useResizeObserver,
   useScroll,
+  useEventListener,
 } from '@vueuse/core';
 
 const props = defineProps({ target: { type: Object, default: null } });
@@ -15,7 +16,7 @@ const geometry = ref({ top: 0, height: 0, content: 0, x: 0 });
 const hovered = ref(false);
 const drag = ref(null);
 const target = computed(() => props.target);
-const { y, isScrolling } = useScroll(target);
+const { y, isScrolling } = useScroll(target, { idle: 800 });
 const { height, width } = useElementSize(target);
 const measure = () => {
   if (!target.value || !svg.value) return;
@@ -33,7 +34,8 @@ const measure = () => {
 };
 watch([target, height, width, y], () => nextTick(measure), { flush: 'post' });
 onMounted(measure);
-useResizeObserver(svg, measure);
+useResizeObserver([svg, () => target.value?.firstElementChild], measure);
+useEventListener(window, 'resize', measure);
 useMutationObserver(target, measure, {
   childList: true,
   subtree: true,
@@ -44,7 +46,9 @@ const thumbHeight = computed(() =>
     geometry.value.height,
     Math.max(
       MIN_THUMB_HEIGHT,
-      geometry.value.height ** 2 / geometry.value.content
+      geometry.value.content > 0
+        ? geometry.value.height ** 2 / geometry.value.content
+        : 0
     )
   )
 );
@@ -56,15 +60,25 @@ const thumbTop = computed(
     (range.value > 0 ? (y.value / range.value) * travel.value : 0)
 );
 const startDrag = event => {
+  if (event.button !== 0 || range.value <= 0 || travel.value <= 0) return;
   event.preventDefault();
   drag.value = { pointer: event.clientY, scroll: target.value.scrollTop };
   event.currentTarget.setPointerCapture(event.pointerId);
 };
 const moveDrag = event => {
-  if (!drag.value) return;
+  if (!drag.value || travel.value <= 0) return;
   target.value.scrollTop =
     drag.value.scroll +
     ((event.clientY - drag.value.pointer) / travel.value) * range.value;
+};
+const jumpTo = event => {
+  if (event.button !== 0 || travel.value <= 0) return;
+  event.preventDefault();
+  const top = event.clientY - svg.value.getBoundingClientRect().top;
+  target.value.scrollTop =
+    ((top - geometry.value.top - thumbHeight.value / 2) / travel.value) *
+    range.value;
+  startDrag(event);
 };
 </script>
 
@@ -73,8 +87,24 @@ const moveDrag = event => {
     ref="svg"
     aria-hidden="true"
     focusable="false"
-    class="absolute inset-0 pointer-events-none h-full w-full overflow-visible"
+    class="absolute inset-0 z-10 pointer-events-none h-full w-full overflow-visible"
   >
+    <rect
+      v-if="range > 0"
+      data-overlay-scrollbar-track
+      :x="geometry.x"
+      :y="geometry.top"
+      :width="SCROLLBAR_WIDTH"
+      :height="geometry.height"
+      class="pointer-events-auto touch-none fill-transparent"
+      @pointerenter="hovered = true"
+      @pointerleave="hovered = false"
+      @pointerdown="jumpTo"
+      @pointermove="moveDrag"
+      @pointerup="drag = null"
+      @pointercancel="drag = null"
+      @lostpointercapture="drag = null"
+    />
     <rect
       v-if="range > 0"
       data-overlay-scrollbar
@@ -90,6 +120,7 @@ const moveDrag = event => {
       @pointerdown="startDrag"
       @pointermove="moveDrag"
       @pointerup="drag = null"
+      @pointercancel="drag = null"
       @lostpointercapture="drag = null"
     />
   </svg>

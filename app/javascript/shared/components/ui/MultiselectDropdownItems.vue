@@ -101,7 +101,10 @@ export default {
         :placeholder="inputPlaceholder"
       />
     </div>
-    <div class="flex items-start justify-start flex-auto overflow-auto mt-2">
+    <div
+      v-overlay-scrollbar
+      class="flex items-start justify-start flex-auto overflow-auto mt-2"
+    >
       <div class="w-full max-h-[10rem]">
         <WootDropdownMenu>
           <WootDropdownItem

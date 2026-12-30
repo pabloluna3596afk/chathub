@@ -65,6 +65,7 @@ watch(() => props.messages.length, scrollToBottom);
 <template>
   <div
     ref="messageContainer"
+    v-overlay-scrollbar
     class="flex-1 overflow-y-auto mb-4 px-6 space-y-6 max-md:min-h-0 max-md:min-w-0"
   >
     <div

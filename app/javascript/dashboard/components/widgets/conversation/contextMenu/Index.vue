@@ -419,7 +419,10 @@ export default {
             @keydown.stop
           />
         </div>
-        <div class="overflow-x-hidden overflow-y-auto max-h-[12.5rem]">
+        <div
+          v-overlay-scrollbar
+          class="overflow-x-hidden overflow-y-auto max-h-[12.5rem]"
+        >
           <MenuItem
             v-for="label in filteredLabels"
             :key="label.id"

@@ -1,3 +1,4 @@
+import overlayScrollbar from '../dashboard/directives/overlayScrollbar';
 import { createApp } from 'vue';
 import { createI18n } from 'vue-i18n';
 import VueDOMPurifyHTML from 'vue-dompurify-html';
@@ -7,6 +8,7 @@ import App from '../survey/App.vue';
 import { domPurifyConfig } from '../shared/helpers/HTMLSanitizer';
 
 const app = createApp(App);
+app.directive('overlay-scrollbar', overlayScrollbar);
 const i18n = createI18n({
   legacy: false,
   locale: 'en',

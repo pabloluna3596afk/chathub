@@ -104,7 +104,7 @@ export default {
       :response-source-name="componentData.responseSourceName"
       :response-source-path="componentData.responseSourcePath"
     />
-    <div class="flex-1 px-8 py-4 overflow-auto">
+    <div v-overlay-scrollbar class="flex-1 px-8 py-4 overflow-auto">
       <div
         v-for="message in messages"
         :id="`message-${message.id}`"

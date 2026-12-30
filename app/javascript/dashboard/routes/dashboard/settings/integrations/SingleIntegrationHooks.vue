@@ -21,6 +21,7 @@ const { replaceInstallationName } = useBranding();
 
 <template>
   <div
+    v-overlay-scrollbar
     class="outline outline-n-container outline-1 bg-n-card rounded-xl flex-grow overflow-auto p-4"
   >
     <div class="flex items-center justify-center">

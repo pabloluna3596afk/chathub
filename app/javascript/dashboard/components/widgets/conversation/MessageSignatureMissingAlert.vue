@@ -11,6 +11,7 @@ const openProfileSettings = () => {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="my-0 px-1 flex max-h-[8vh] items-baseline justify-between hover:bg-n-slate-1 border border-dashed border-n-weak rounded-sm overflow-auto"
   >
     <p class="w-fit !m-0">

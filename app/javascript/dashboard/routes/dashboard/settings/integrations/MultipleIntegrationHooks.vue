@@ -89,7 +89,7 @@ const rowActions = () => [
 </script>
 
 <template>
-  <div class="flex flex-col flex-1 gap-4 overflow-auto">
+  <div v-overlay-scrollbar class="flex flex-col flex-1 gap-4 overflow-auto">
     <BaseSettingsHeader
       v-model:search-query="searchQuery"
       :title="integration.name || ''"
