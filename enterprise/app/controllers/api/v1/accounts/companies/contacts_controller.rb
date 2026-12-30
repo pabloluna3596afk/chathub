@@ -50,9 +50,9 @@ class Api::V1::Accounts::Companies::ContactsController < Api::V1::Accounts::Comp
 
   def contact_search_scope
     visible_contacts
-           .where('contacts.company_id IS NULL OR contacts.company_id != ?', @company.id)
-           .text_search(params[:q])
-           .order(:name, :id)
+      .where('contacts.company_id IS NULL OR contacts.company_id != ?', @company.id)
+      .text_search(params[:q])
+      .order(:name, :id)
   end
 
   def membership_service

@@ -396,7 +396,7 @@ describe ActionCableListener do
 
     it 'sends message to account admins, inbox agents' do
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
-        ["account_#{account.id}"],
+        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
         'contact.deleted',
         contact_data
       )

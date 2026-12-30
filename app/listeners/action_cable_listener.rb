@@ -162,10 +162,6 @@ class ActionCableListener < BaseListener
     broadcast(account, inbox_user_tokens(conversation), event_name, conversation.push_event_data.merge(metadata))
   end
 
-  def account_token(account)
-    "account_#{account.id}"
-  end
-
   def broadcast_typing_event(event, event_name)
     conversation = event.data[:conversation]
     user = event.data[:user]
