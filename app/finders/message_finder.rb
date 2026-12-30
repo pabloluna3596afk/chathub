@@ -1,5 +1,8 @@
 class MessageFinder
   MESSAGE_ID_MAX = 2_147_483_647
+  SYNC_PAGE_SIZE = 100
+
+  attr_reader :next_after
 
   def initialize(conversation, params)
     @conversation = conversation
@@ -68,7 +71,9 @@ class MessageFinder
   end
 
   def messages_after(after_id)
-    messages.reorder('created_at asc').where('id > ?', after_id).limit(100)
+    page = messages.reorder(id: :asc).where('id > ?', after_id).limit(SYNC_PAGE_SIZE).to_a
+    @next_after = page.last.id if page.size == SYNC_PAGE_SIZE
+    page
   end
 
   def messages_before(before_id)

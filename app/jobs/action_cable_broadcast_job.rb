@@ -15,15 +15,22 @@ class ActionCableBroadcastJob < ApplicationJob
   # widget_members are web widget sessions. They get widget_data, or the widget payload of a refreshed conversation.
   def perform(members, event_name, data, widget_members: [], widget_data: nil, public_contact_payload: false) # rubocop:disable Metrics/ParameterLists
     return if members.blank? && widget_members.blank?
+    return unless notification_recipient_authorized?(event_name, data)
 
     conversation = latest_conversation(event_name, data)
-    broadcast_data = conversation ? refreshed_data(conversation, event_name, data) : data
+    broadcast_data = refreshed_data(conversation, event_name, data)
     broadcast_data = public_conversation_data(conversation, broadcast_data) if conversation && public_contact_payload
     broadcast_to_members(members, event_name, broadcast_data)
     broadcast_to_members(widget_members, event_name, conversation ? refreshed_widget_data(conversation, data) : widget_data)
   end
 
   private
+
+  def notification_recipient_authorized?(event_name, data)
+    return true unless [NOTIFICATION_CREATED, NOTIFICATION_UPDATED].include?(event_name)
+
+    Notification.find_by(id: data.dig(:notification, :id))&.recipient_authorized?
+  end
 
   # Ensures that only the latest available data is sent to prevent UI issues
   # caused by out-of-order events during high-traffic periods. This prevents
@@ -35,6 +42,8 @@ class ActionCableBroadcastJob < ApplicationJob
   end
 
   def refreshed_data(conversation, event_name, data)
+    return data unless conversation
+
     broadcast_data = conversation.push_event_data.merge(account_id: data[:account_id])
     if event_name == ASSIGNEE_CHANGED
       # Keep the original assignment together even when the conversation is

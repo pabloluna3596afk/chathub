@@ -1,5 +1,6 @@
 class DeviseOverrides::PasswordsController < Devise::PasswordsController
   include AuthHelper
+  include MfaAuthenticationHelper
 
   INVITATION_RESET_PASSWORD_WITHIN = 7.days
 
@@ -18,12 +19,9 @@ class DeviseOverrides::PasswordsController < Devise::PasswordsController
     reset_password_token = Devise.token_generator.digest(self, :reset_password_token, original_token)
     @recoverable = User.find_by(reset_password_token: reset_password_token)
     if @recoverable && reset_password_token_active?(@recoverable) && reset_password_and_confirmation(@recoverable)
-      if @recoverable.mfa_enabled? || @recoverable.mfa_enforcement_pending?
-        return render json: { message: I18n.t('messages.reset_password'), redirect_url: '/app/login' }
-      end
+      return render_mfa_sign_in_required if mfa_sign_in_required?(@recoverable)
 
       send_auth_headers(@recoverable)
-      track_user_session(@recoverable)
       render partial: 'devise/auth', formats: [:json], locals: { resource: @recoverable }
     else
       render json: { message: 'Invalid token', redirect_url: '/' }, status: :unprocessable_entity
@@ -49,12 +47,6 @@ class DeviseOverrides::PasswordsController < Devise::PasswordsController
     recoverable.save!
     recoverable.confirm unless recoverable.confirmed?
     true
-  end
-
-  def track_user_session(user)
-    UserSessionTrackingService.new(user: user, request: request, client_id: response.headers['client']).create_or_update!
-  rescue StandardError => e
-    Rails.logger.warn "Session tracking failed: #{e.message}"
   end
 
   def build_response(message, status)

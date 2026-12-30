@@ -13,6 +13,7 @@ RSpec.describe 'Session authentication responses', type: :request do
     post '/auth/sign_in', params: { email: user.email, password: 'Test@123456' }, as: :json
 
     expect(response).to have_http_status(:success)
+    expect(user.user_sessions.pluck(:client_id)).to eq([response.headers['client']])
     expect(response_data).to include('access_token' => user.access_token.token, 'pubsub_token' => user.pubsub_token)
     expect(Current.user).to be_nil
   end
@@ -40,6 +41,7 @@ RSpec.describe 'Session authentication responses', type: :request do
     post '/auth/sign_in', params: { email: user.email, sso_auth_token: user.generate_sso_auth_token }, as: :json
 
     expect(response).to have_http_status(:success)
+    expect(user.user_sessions.pluck(:client_id)).to eq([response.headers['client']])
     expect(response_data).to include('access_token' => user.access_token.token, 'pubsub_token' => user.pubsub_token)
     expect(Current.user).to be_nil
   end
@@ -54,6 +56,16 @@ RSpec.describe 'Session authentication responses', type: :request do
     expect(response.parsed_body).to include('mfa_setup_required' => true)
   end
 
+  it 'tracks a SAML sign-in exchanged through the shared SSO endpoint once' do
+    user.update!(provider: 'saml')
+
+    post '/auth/sign_in', params: { email: user.email, sso_auth_token: user.generate_sso_auth_token }, as: :json
+
+    expect(response).to have_http_status(:success)
+    expect(user.user_sessions.pluck(:client_id)).to eq([response.headers['client']])
+    expect(user.reload.tokens.keys).to eq([response.headers['client']])
+  end
+
   it 'keeps Google OAuth sign-in exempt from account MFA enforcement' do
     account.update!(enforce_mfa: true)
     user.update!(provider: 'google_oauth2')
@@ -62,6 +74,7 @@ RSpec.describe 'Session authentication responses', type: :request do
 
     expect(response).to have_http_status(:success)
     expect(response.parsed_body).not_to have_key('mfa_setup_required')
+    expect(user.user_sessions.pluck(:client_id)).to eq([response.headers['client']])
   end
 
   it 'does not return self credentials for an invalid password' do
@@ -106,6 +119,7 @@ RSpec.describe 'Session authentication responses', type: :request do
       post '/auth/sign_in', params: { mfa_token: token, otp_code: user.current_otp }, as: :json
 
       expect(response).to have_http_status(:success)
+      expect(user.user_sessions.pluck(:client_id)).to eq([response.headers['client']])
       expect(response_data).to include('access_token' => user.access_token.token, 'pubsub_token' => user.pubsub_token)
       expect(Current.user).to be_nil
     end
@@ -118,6 +132,7 @@ RSpec.describe 'Session authentication responses', type: :request do
       post '/auth/sign_in', params: { mfa_token: token, backup_code: backup_codes.first }, as: :json
 
       expect(response).to have_http_status(:success)
+      expect(user.user_sessions.pluck(:client_id)).to eq([response.headers['client']])
       expect(response_data).to include('access_token' => user.access_token.token, 'pubsub_token' => user.pubsub_token)
       expect(Current.user).to be_nil
     end
@@ -129,6 +144,7 @@ RSpec.describe 'Session authentication responses', type: :request do
       post '/auth/sign_in', params: { mfa_setup_token: token, otp_code: user.current_otp }, as: :json
 
       expect(response).to have_http_status(:success)
+      expect(user.user_sessions.pluck(:client_id)).to eq([response.headers['client']])
       expect(response_data).to include('access_token' => user.access_token.token, 'pubsub_token' => user.pubsub_token)
       expect(response.parsed_body['backup_codes'].size).to eq(10)
       expect(Current.user).to be_nil

@@ -69,6 +69,12 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
 
   private
 
+  def send_mail_with_liquid(*args)
+    return unless action_name == 'proactive_alert' || Notification.recipient_authorized?(conversation: @conversation, user: @agent)
+
+    super
+  end
+
   def liquid_locals
     super.merge({ notification_settings_url: "#{app_account_url(@conversation.account_id)}/profile/settings",
                   alert_message: @alert_message, alert_link: @alert_link })
