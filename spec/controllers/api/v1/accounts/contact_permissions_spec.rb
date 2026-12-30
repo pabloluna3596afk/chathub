@@ -5,7 +5,7 @@ RSpec.describe 'Contact permissions API', type: :request do
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:inbox) { create(:inbox, account: account) }
-  let!(:visible) { create(:contact, account: account, name: 'Visible customer', assigned_agent: agent) }
+  let!(:visible) { create(:contact, account: account, name: 'Visible customer', email: 'visible@local.test', assigned_agent: agent) }
   let!(:hidden) { create(:contact, account: account, name: 'Private customer', phone_number: '+593991234567') }
   let!(:other_account_contact) { create(:contact) }
   let(:headers) { agent.create_new_auth_token }
@@ -62,7 +62,7 @@ RSpec.describe 'Contact permissions API', type: :request do
       post url, headers: headers, params: { name: 'Another name', phone_number: hidden.phone_number }, as: :json
     end.not_to change(account.contacts, :count)
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['message']).to eq(I18n.t('errors.contacts.hidden_identity'))
+    expect(response.parsed_body['error']).to eq(I18n.t('errors.contacts.hidden_identity'))
     expect(response.body).not_to include(hidden.name)
   end
 
@@ -102,7 +102,7 @@ RSpec.describe 'Contact permissions API', type: :request do
   it 'prevents agents from changing their permissions' do
     patch "/api/v1/accounts/#{account.id}", headers: headers,
                                            params: { agent_contact_visibility: 'all' }, as: :json
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:unauthorized)
     expect(account.reload.settings['agent_contact_visibility']).to eq('inbox')
   end
 

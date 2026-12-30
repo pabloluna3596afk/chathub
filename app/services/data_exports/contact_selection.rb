@@ -1,12 +1,20 @@
 class DataExports::ContactSelection
-  OPTION_KEYS = %w[column_names payload label export_format contact_visibility_signature].freeze
+  OPTION_KEYS = %w[column_names payload label export_format].freeze
+
+  VISIBILITY_OPTION_KEYS = %w[contact_visibility_signature contact_selection_max_id].freeze
+
+  def self.for_export(export)
+    new(account: export.account, user: export.initiated_by, options: export.export_options.except(*VISIBILITY_OPTION_KEYS),
+        upper_id: export.export_options['contact_selection_max_id'])
+  end
 
   attr_reader :options
 
-  def initialize(account:, user:, options:)
+  def initialize(account:, user:, options:, upper_id: nil)
     @account = account
     @user = user
     @options = options.with_indifferent_access
+    @upper_id = upper_id
   end
 
   def validate!
@@ -25,15 +33,19 @@ class DataExports::ContactSelection
   end
 
   def contacts
-    return Contacts::FilterService.new(@account, @user, options).perform.fetch(:contacts) if options[:payload].present?
-
-    scope = Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform
-                                           .resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
-    options[:label].present? ? scope.tagged_with(options[:label], any: true) : scope
+    scope = if options[:payload].present?
+              Contacts::FilterService.new(@account, @user, options).perform.fetch(:contacts)
+            else
+              visible = Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform
+                                                        .resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
+              options[:label].present? ? visible.tagged_with(options[:label], any: true) : visible
+            end
+    @upper_id ? scope.where(id: ..@upper_id) : scope
   end
 
-  def visibility_signature
-    ids = contacts.reorder(nil).reselect(:id).distinct.to_sql
+  def visibility_signature(upper_id: @upper_id)
+    scope = upper_id ? contacts.where(id: ..upper_id) : contacts
+    ids = scope.reorder(nil).reselect(:id).distinct.to_sql
     sql = "SELECT MD5(COALESCE(STRING_AGG(id::text, ',' ORDER BY id), '')) FROM (#{ids}) contact_export_scope"
     ApplicationRecord.connection.select_value(sql)
   end

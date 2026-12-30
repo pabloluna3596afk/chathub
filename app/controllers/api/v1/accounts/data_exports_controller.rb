@@ -54,7 +54,7 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
   end
 
   def rerun
-    options = @data_export.export_options.except('schema_version', 'required_features')
+    options = @data_export.export_options.except('schema_version', 'required_features', *DataExports::ContactSelection::VISIBILITY_OPTION_KEYS)
     options = options.merge('data_type' => 'conversations') if @data_export.data_type == 'conversations'
     entry = creation_service(options, @data_export.data_type).perform(replacing: @data_export)
     render json: serialized(entry), status: :accepted

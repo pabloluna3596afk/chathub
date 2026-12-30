@@ -628,6 +628,7 @@ class Integrations::GoogleCalendar::EventService
 
   def authorized_people!(params, record: nil)
     authorize_conversation!(record&.conversation)
+    find_contact(record.contact_id) if record&.contact_id && record.conversation_id.nil?
     conversation = find_conversation(params[:conversation_id])
     authorize_conversation!(conversation)
     contact = find_contact(params[:contact_id])

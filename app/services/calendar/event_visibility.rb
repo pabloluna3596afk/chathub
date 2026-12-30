@@ -17,6 +17,7 @@ class Calendar::EventVisibility
 
   def readable?(record)
     return true unless @user.is_a?(User)
+
     if record&.conversation.blank?
       return true unless record&.contact_id
 

@@ -1,10 +1,10 @@
 require 'rails_helper'
 
-RSpec.describe 'Contact permission consumers' do
+RSpec.describe Contacts::PermissionFilterService, 'permission consumers' do
   let(:account) { create(:account, settings: { agent_contact_visibility: 'inbox', agent_contact_export: true }) }
   let(:agent) { create(:user, account: account, role: :agent) }
-  let!(:visible) { create(:contact, account: account, assigned_agent: agent) }
-  let!(:hidden) { create(:contact, account: account) }
+  let!(:visible) { create(:contact, account: account, email: 'visible@local.test', assigned_agent: agent) }
+  let!(:hidden) { create(:contact, account: account, email: 'hidden@local.test') }
 
   it 'filters explicit and select-all bulk selections with the same rule' do
     explicit = Contacts::BulkSelectionResolver.new(account: account, user: agent, params: { ids: [visible.id, hidden.id] })
@@ -24,7 +24,7 @@ RSpec.describe 'Contact permission consumers' do
   it 'revokes a saved download when the member loses a previously exported contact' do
     account.enable_features!('customer_data_export')
     selection = DataExports::ContactSelection.new(account: account, user: agent, options: {})
-    export = create(:data_export, account: account, initiated_by: agent,
+    export = account.data_exports.create!(name: 'Contacts', initiated_by: agent,
                                   export_options: { column_names: ['name'], contact_visibility_signature: selection.visibility_signature })
     expect(export.requester_authorized?).to be(true)
     visible.update!(assigned_agent: nil)

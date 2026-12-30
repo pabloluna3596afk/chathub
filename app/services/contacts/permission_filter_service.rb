@@ -12,6 +12,10 @@ class Contacts::PermissionFilterService
     return contacts if visibility == 'all'
     return contacts.none unless visibility == 'inbox'
 
+    accessible_contacts
+  end
+
+  def accessible_contacts
     inboxes = user.inboxes.where(account_id: account.id).select(:id)
     channels = ContactInbox.where(inbox_id: inboxes).select(:contact_id)
     conversations = account.conversations.where(inbox_id: inboxes).select(:contact_id)

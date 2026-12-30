@@ -54,7 +54,6 @@ class Contacts::DuplicateCandidatesService
       account_user: user.is_a?(AgentBot) ? nil : account.account_users.find_by!(user_id: user.id)
     }
   end
-
 end
 
 Contacts::DuplicateCandidatesService.prepend_mod_with('Contacts::DuplicateCandidatesService')

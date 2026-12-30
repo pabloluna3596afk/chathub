@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Enterprise contact visibility' do
+RSpec.describe Contacts::PermissionFilterService, 'Enterprise contact visibility' do
   let(:account) { create(:account, settings: { agent_contact_visibility: 'all', agent_contact_export: true }) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:role) { create(:custom_role, account: account, permissions: permissions) }

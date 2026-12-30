@@ -76,10 +76,10 @@ class Contact < ApplicationRecord
   after_create_commit :dispatch_create_event, :ip_lookup
   after_update_commit :dispatch_update_event
   after_update_commit :enqueue_contact_formula_recompute, if: :saved_change_to_custom_attributes?
-  before_destroy :capture_contact_event_recipients, prepend: true
   after_destroy_commit :dispatch_destroy_event
   before_save :sync_contact_attributes
   before_save :clear_shopify_customer, if: -> { will_save_change_to_email? || will_save_change_to_phone_number? }
+  before_destroy :capture_contact_event_recipients, prepend: true
 
   enum :contact_type, { visitor: 0, lead: 1, customer: 2 }
 

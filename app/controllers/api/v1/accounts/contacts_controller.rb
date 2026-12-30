@@ -116,6 +116,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
       @contact.assigned_agent_id = permitted_assigned_agent_id
       @contact.save!
       @contact_inbox = build_contact_inbox
+      visible_contacts.find(@contact.id)
       process_avatar_from_url
     end
   end

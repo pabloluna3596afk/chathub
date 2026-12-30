@@ -96,7 +96,7 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
 
   def check_authorization_for_contact_action
     authorize(Contact, delete_contact_action? ? :destroy? : :update?)
-    return unless params[:ids].present?
+    return if params[:ids].blank?
 
     visible_contacts.find(params[:ids])
   end

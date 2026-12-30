@@ -29,7 +29,9 @@ class DataExports::CreationService
     case @type
     when 'contacts'
       selection = DataExports::ContactSelection.new(account: @account, user: @initiated_by, options: @options).validate!
-      selection.options.merge(column_names: selection.columns.uniq, contact_visibility_signature: selection.visibility_signature)
+      upper_id = selection.contacts.maximum(:id) || 0
+      selection.options.merge(column_names: selection.columns.uniq, contact_selection_max_id: upper_id,
+                              contact_visibility_signature: selection.visibility_signature(upper_id: upper_id))
     when 'conversations'
       options = DataExports::Conversations::Options.new(account: @account, options: @options).validate!
       DataExports::Conversations::Selection.new(account: @account, user: @initiated_by, filters: options.filters,
