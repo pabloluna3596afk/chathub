@@ -66,12 +66,18 @@ class DashboardController < ActionController::Base
 
     @portal = Portal.find_by(custom_domain: domain)
     return unless @portal
+
+    if @portal.archived? || @portal.account.suspended?
+      no_store
+      return head :not_found
+    end
+
     return redirect_to("/hc/#{@portal.slug}") if @portal.password_protected?
 
     @locale = @portal.default_locale
     request.variant = :documentation if @portal.layout == 'documentation'
     load_home_data
-    render 'public/api/v1/portals/show', layout: 'portal', portal: @portal and return
+    render 'public/api/v1/portals/show', layout: 'portal', portal: @portal
   end
 
   def app_config
