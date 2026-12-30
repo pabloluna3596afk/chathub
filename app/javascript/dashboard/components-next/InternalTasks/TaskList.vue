@@ -67,7 +67,7 @@ const tab = computed({
   },
   set: index => {
     const key = TAB_KEYS[index];
-    updateUISettings({ internal_tasks_tab: key });
+    updateUISettings({ internal_tasks_tab: key }, { waitForServer: true });
     router.replace({ query: { ...route.query, tab: key } });
   },
 });

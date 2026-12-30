@@ -29,7 +29,7 @@ const showBoard = computed({
       : uiSettings.value.internal_tasks_view) === 'board',
   set: value => {
     const view = value ? 'board' : 'list';
-    updateUISettings({ internal_tasks_view: view });
+    updateUISettings({ internal_tasks_view: view }, { waitForServer: true });
     router.replace({ query: { ...route.query, view } });
   },
 });
