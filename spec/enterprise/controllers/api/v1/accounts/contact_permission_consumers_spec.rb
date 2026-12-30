@@ -68,7 +68,7 @@ RSpec.describe 'Enterprise contact permission consumers', type: :request do
     get "/api/v1/accounts/#{account.id}/csat_survey_responses", headers: headers
     expect(response).to have_http_status(:ok)
     expect(response.body).not_to include(hidden.email)
-    expect(response.parsed_body['payload']).to be_empty
+    expect(response.parsed_body).to be_empty
     patch "/api/v1/accounts/#{account.id}/csat_survey_responses/#{survey.id}", headers: headers,
                                                                            params: { csat_review_notes: 'Changed' }, as: :json
     expect(response).to have_http_status(:not_found)

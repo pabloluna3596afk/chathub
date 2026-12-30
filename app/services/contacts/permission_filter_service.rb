@@ -33,6 +33,7 @@ class Contacts::PermissionFilterService
 
     readable? && account.settings.fetch('agent_contact_export', false)
   end
+
   private
 
   def accessible_contacts
@@ -41,7 +42,6 @@ class Contacts::PermissionFilterService
     conversations = account.conversations.where(inbox_id: inboxes).select(:contact_id)
     contacts.where(id: channels).or(contacts.where(id: conversations)).or(contacts.where(assigned_agent_id: user.id))
   end
-
 end
 
 Contacts::PermissionFilterService.prepend_mod_with('Contacts::PermissionFilterService')

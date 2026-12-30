@@ -5,8 +5,8 @@ FactoryBot.define do
     rating { 1 }
     feedback_message { Faker::Movie.quote }
     account
-    conversation
-    message
-    contact
+    contact { association :contact, account: account }
+    conversation { association :conversation, account: account, contact: contact }
+    message { association :message, account: account, conversation: conversation, inbox: conversation.inbox }
   end
 end

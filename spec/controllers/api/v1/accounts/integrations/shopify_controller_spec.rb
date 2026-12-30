@@ -383,7 +383,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
         get orders_path, params: { conversation_id: conversation.display_id, contact_id: other_contact.id }, headers: agent.create_new_auth_token,
                          as: :json
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:not_found)
         expect(WebMock).not_to have_requested(:post, graphql_url)
       end
 
