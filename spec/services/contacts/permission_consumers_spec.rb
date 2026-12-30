@@ -63,4 +63,13 @@ RSpec.describe Contacts::PermissionFilterService, 'permission consumers' do
     Contacts::BroadcastJob.perform_now(Events::Types::CONTACT_UPDATED, account.id, hidden.id)
     expect(ActionCableBroadcastJob).to have_received(:perform_now).with([], Events::Types::CONTACT_UPDATED, anything)
   end
+
+  it 'hides sales without an accessible conversation when their contact is hidden' do
+    stage = create(:pipeline_stage, account: account)
+    sale = create(:opportunity, account: account, contact: hidden, pipeline_stage: stage)
+    scope = Opportunities::PermissionFilterService.new(account.opportunities, agent, account).perform
+    expect(scope).not_to include(sale)
+    hidden.update!(assigned_agent: agent)
+    expect(scope).to include(sale)
+  end
 end
