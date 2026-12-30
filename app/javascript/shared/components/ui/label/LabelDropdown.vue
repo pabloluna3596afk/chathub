@@ -121,6 +121,7 @@ export default {
       <SearchInput
         ref="searchbar"
         v-model="search"
+        :clear-on-escape="false"
         autofocus
         :placeholder="$t('CONTACT_PANEL.LABELS.LABEL_SELECT.PLACEHOLDER')"
       />

@@ -67,6 +67,7 @@ const columns = computed(() => {
   if (isHookTypeInbox.value)
     result.push({
       key: 'inbox',
+      sortKey: 'inbox',
       label: t('INTEGRATION_APPS.LIST.INBOX'),
       value: inboxName,
     });
@@ -118,6 +119,7 @@ const rowActions = () => [
     <div class="w-full">
       <CompactTable
         v-if="hasConnectedHooks"
+        local-sort
         :label="integration.name"
         :columns="columns"
         :rows="filteredHooks"

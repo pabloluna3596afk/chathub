@@ -15,6 +15,10 @@ class LabelsAPI extends CacheEnabledApiClient {
   getConversationCounts() {
     return axios.get(`${this.url}/conversation_counts`);
   }
+
+  getDeletionPreview(ids) {
+    return axios.post(`${this.url}/deletion_preview`, { ids });
+  }
 }
 
 export default new LabelsAPI();

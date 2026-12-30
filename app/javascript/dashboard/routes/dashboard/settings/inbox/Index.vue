@@ -8,7 +8,6 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import {
   useMapGetter,
   useStoreGetters,
@@ -17,7 +16,12 @@ import {
 import ChannelName from './components/ChannelName.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
-import { getInboxIdentifier, searchInboxes } from 'dashboard/helper/inbox';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import {
+  getInboxIdentifier,
+  getInboxChannelName,
+  searchInboxes,
+} from 'dashboard/helper/inbox';
 
 const getters = useStoreGetters();
 const router = useRouter();
@@ -27,7 +31,6 @@ const { isAdmin } = useAdmin();
 
 const showDeletePopup = ref(false);
 const selectedInbox = ref({});
-const searchQuery = ref('');
 
 const inboxes = useMapGetter('inboxes/getInboxes');
 
@@ -44,11 +47,7 @@ const inboxesList = computed(() => {
     .sort((a, b) => a.name.localeCompare(b.name));
 });
 
-const filteredInboxesList = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return inboxesList.value;
-  return searchInboxes(inboxesList.value, query);
-});
+const searchRecords = searchInboxes;
 
 const uiFlags = computed(() => getters['inboxes/getUIFlags'].value);
 
@@ -92,10 +91,46 @@ const openDelete = inbox => {
   selectedInbox.value = inbox;
 };
 
+const channelName = row =>
+  getInboxChannelName(row, t, getters['globalConfig/get'].value.apiChannelName);
 const columns = computed(() => [
-  { key: 'name', label: t('INBOX_MGMT.LIST.NAME'), class: 'w-2/5' },
-  { key: 'channel', label: t('INBOX_MGMT.LIST.CHANNEL'), class: 'w-1/5' },
-  { key: 'channel_identifier', label: t('INBOX_MGMT.LIST.IDENTIFIER') },
+  {
+    priority: 'essential',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    key: 'name',
+    sortKey: 'name',
+    label: t('INBOX_MGMT.LIST.NAME'),
+  },
+  {
+    priority: 'essential',
+    minWidth: 10,
+    maxWidth: 16,
+    subtitle: true,
+    key: 'channel',
+    sortKey: 'channel',
+    value: channelName,
+    cardValueVisible: row => Boolean(row.channel_identifier),
+    filter: {
+      value: channelName,
+      options: [...new Set(inboxesList.value.map(channelName))].map(value => ({
+        value,
+        label: value,
+      })),
+    },
+    label: t('INBOX_MGMT.LIST.CHANNEL'),
+  },
+  {
+    priority: 'useful',
+    minWidth: 12,
+    maxWidth: 22,
+    name: true,
+    subtitle: true,
+    key: 'channel_identifier',
+    sortKey: 'channel_identifier',
+    label: t('INBOX_MGMT.LIST.IDENTIFIER'),
+  },
 ]);
 
 const openSettings = inbox =>
@@ -135,17 +170,9 @@ onMounted(() => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('INBOX_MGMT.HEADER')"
         :description="$t('INBOX_MGMT.DESCRIPTION')"
         :link-text="$t('INBOX_MGMT.LEARN_MORE')"
-        :search-placeholder="$t('INBOX_MGMT.SEARCH_PLACEHOLDER')"
-        :count="filteredInboxesList.length"
-        :total-label="
-          inboxesList.length
-            ? $t('INBOX_MGMT.COUNT', { n: inboxesList.length })
-            : ''
-        "
         feature-name="inboxes"
       >
         <template #actions>
@@ -164,16 +191,13 @@ onMounted(() => {
       />
     </template>
     <template #body>
-      <ListNoResults
-        v-if="!filteredInboxesList.length && searchQuery.trim()"
-        :query="searchQuery"
-        @clear="searchQuery = ''"
-      />
-      <CompactTable
-        v-else
+      <ListTable
+        :search="searchRecords"
+        :search-placeholder="$t('INBOX_MGMT.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('INBOX_MGMT.COUNT', { n: count })"
         :label="$t('INBOX_MGMT.HEADER')"
         :columns="columns"
-        :rows="filteredInboxesList"
+        :rows="inboxesList"
         :clickable="isAdmin"
         :row-actions="getInboxActions"
         @row-click="openSettings"
@@ -217,7 +241,7 @@ onMounted(() => {
             :voice-enabled="inbox.voice_enabled"
           />
         </template>
-      </CompactTable>
+      </ListTable>
     </template>
 
     <woot-confirm-delete-modal

@@ -203,6 +203,7 @@ const selectCompactOption = value => {
       <div v-if="!disableSearch" class="relative">
         <SearchInput
           v-model="searchTerm"
+          :clear-on-escape="false"
           autofocus
           :placeholder="searchPlaceholder || t('COMBOBOX.SEARCH_PLACEHOLDER')"
           @input="emit('search', $event.target.value)"

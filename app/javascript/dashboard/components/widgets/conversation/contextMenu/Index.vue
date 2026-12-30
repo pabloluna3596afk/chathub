@@ -408,6 +408,7 @@ export default {
           </span>
           <SearchInput
             v-model="labelSearchQuery"
+            :clear-on-escape="false"
             size="sm"
             :class="
               polished
@@ -416,7 +417,10 @@ export default {
             "
             :placeholder="$t('CONVERSATION.CARD_CONTEXT_MENU.SEARCH_LABELS')"
             @click.stop
-            @keydown.stop
+            @keydown="
+              event => event.key !== 'Escape' && event.stopPropagation()
+            "
+            @keydown.esc.stop.prevent="$emit('close')"
           />
         </div>
         <div

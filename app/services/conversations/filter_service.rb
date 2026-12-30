@@ -42,7 +42,7 @@ class Conversations::FilterService < FilterService
     [
       @conversations.assigned_to(@user).count,
       @conversations.queue_unassigned.count,
-      @conversations.with_human_assignee.count,
+      @conversations.assigned.count,
       @conversations.count
     ]
   end

@@ -69,15 +69,29 @@ const columnSizeStyle = column => {
             isRelaxed ? 'py-4 px-4' : 'py-2 px-3',
             stickyCellClass(header.column, true),
           ]"
-          @click="header.column.getCanSort() && header.column.toggleSorting()"
+          :aria-sort="
+            header.column.getCanSort()
+              ? header.column.getIsSorted() === 'asc'
+                ? 'ascending'
+                : header.column.getIsSorted() === 'desc'
+                  ? 'descending'
+                  : 'none'
+              : undefined
+          "
         >
-          <div v-if="!header.isPlaceholder" class="flex items-center gap-1.5">
+          <component
+            :is="header.column.getCanSort() ? 'button' : 'div'"
+            v-if="!header.isPlaceholder"
+            :type="header.column.getCanSort() ? 'button' : undefined"
+            class="group/sort flex items-center gap-1.5 rounded-md text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            @click="header.column.getCanSort() && header.column.toggleSorting()"
+          >
             <FlexRender
               :render="header.column.columnDef.header"
               :props="header.getContext()"
             />
             <SortButton v-if="header.column.getCanSort()" :header="header" />
-          </div>
+          </component>
         </th>
       </tr>
     </thead>

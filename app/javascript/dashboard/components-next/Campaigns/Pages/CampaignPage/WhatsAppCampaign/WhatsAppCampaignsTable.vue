@@ -11,7 +11,8 @@ import {
 } from 'dashboard/helper/campaignDeliveryRate';
 import { canShowWhatsAppCampaignAnalytics } from 'dashboard/helper/whatsappCampaignAnalytics';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   campaigns: {
@@ -24,19 +25,11 @@ const props = defineProps({
   },
   showInbox: { type: Boolean, default: true },
   isUpdating: { type: Boolean, default: false },
-  activeSort: { type: String, default: 'scheduled_at' },
-  activeOrdering: { type: String, default: '-' },
+  inboxes: { type: Array, default: () => [] },
 });
+const emit = defineEmits(['showDetail', 'edit', 'delete', 'analytics']);
 
-const emit = defineEmits([
-  'showDetail',
-  'edit',
-  'delete',
-  'analytics',
-  'update:sort',
-  'sortVisibilityChange',
-  'hiddenSortChange',
-]);
+const state = defineModel('state', { type: Object, default: null });
 
 const EMPTY = null;
 
@@ -93,6 +86,7 @@ const deliveredLabel = stats => {
 };
 
 const columnValues = {
+  status: row => statusLabel(row.campaign_status),
   inbox: row => row.inbox?.name,
   scheduled_at: row => formatDate(row.scheduled_at),
   delivered: row =>
@@ -100,6 +94,24 @@ const columnValues = {
       ? deliveredLabel(row.execution_stats)
       : EMPTY,
 };
+const columnFilters = computed(() => ({
+  status: {
+    icon: 'i-lucide-circle-check',
+    value: row => row.campaign_status,
+    options: Object.keys(STATUS_LABEL_KEYS).map(value => ({
+      value,
+      label: statusLabel(value),
+    })),
+  },
+  inbox: {
+    icon: 'i-lucide-inbox',
+    value: row => row.inbox?.id,
+    options: props.inboxes.map(inbox => ({
+      value: inbox.id,
+      label: inbox.name,
+    })),
+  },
+}));
 const columns = computed(() =>
   WHATSAPP_CAMPAIGN_COLUMNS.filter(
     column => column.key !== 'inbox' || props.showInbox
@@ -107,8 +119,13 @@ const columns = computed(() =>
     ...column,
     label: t(column.label),
     value: columnValues[column.key],
+    filter: columnFilters.value[column.key],
   }))
 );
+const searchCampaigns = (records, query) =>
+  records.filter(campaign => includesText(campaign.title, query));
+const campaignCount = count =>
+  t('CAMPAIGN.WHATSAPP.LIST.COUNT', count, { count });
 
 const showAnalytics = campaign =>
   canShowWhatsAppCampaignAnalytics(campaign, isEnterprise);
@@ -156,7 +173,12 @@ const handleRowClick = campaign => {
 </script>
 
 <template>
-  <CompactTable
+  <ListTable
+    v-model:state="state"
+    remote-sort
+    :search="searchCampaigns"
+    :search-placeholder="t('CAMPAIGN.WHATSAPP.LIST.FILTERS.SEARCH_PLACEHOLDER')"
+    :count-label="campaignCount"
     :columns="columns"
     :rows="props.campaigns"
     :label="t('CAMPAIGN.WHATSAPP.HEADER_TITLE')"
@@ -164,14 +186,9 @@ const handleRowClick = campaign => {
     :row-actions="rowActions"
     :empty-message="emptyMessage"
     :is-updating="isUpdating"
-    :active-sort="activeSort"
-    :active-ordering="activeOrdering"
     clickable
     @row-click="handleRowClick"
     @action="handleAction"
-    @update:sort="emit('update:sort', $event)"
-    @sort-visibility-change="emit('sortVisibilityChange', $event)"
-    @hidden-sort-change="emit('hiddenSortChange', $event)"
   >
     <template #cell-status="{ row }">
       <span
@@ -196,5 +213,5 @@ const handleRowClick = campaign => {
         {{ statusLabel(row.campaign_status) }}
       </div>
     </template>
-  </CompactTable>
+  </ListTable>
 </template>

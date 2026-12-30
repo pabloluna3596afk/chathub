@@ -1,10 +1,12 @@
 <script setup>
-import { onBeforeMount, computed, ref, reactive, watch } from 'vue';
+import { onBeforeMount, computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { debounce } from '@chatwoot/utils';
+import { initialTableState } from 'dashboard/components-next/compact-table/useListTable';
+import ContactListHeaderWrapper from 'dashboard/components-next/Contacts/ContactsHeader/ContactListHeaderWrapper.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import {
   useContactOwner,
@@ -12,16 +14,15 @@ import {
 } from 'dashboard/composables/useContactOwner';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import filterQueryGenerator from 'dashboard/helper/filterQueryGenerator';
-import {
-  ALLOWED_CONTACTS_PER_PAGE,
-  normalizeContactsPerPage,
-} from 'dashboard/helper/contactTableColumns';
+import { normalizeContactsPerPage } from 'dashboard/helper/contactTableColumns';
 
 import ContactsListLayout from 'dashboard/components-next/Contacts/ContactsListLayout.vue';
 import ContactEmptyState from 'dashboard/components-next/Contacts/EmptyState/ContactEmptyState.vue';
 import ContactsList from 'dashboard/components-next/Contacts/Pages/ContactsList.vue';
 import ContactsBulkActionBar from '../components/ContactsBulkActionBar.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
+import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import BulkActionsAPI from 'dashboard/api/bulkActions';
 
 // Only order backed by index_contacts_on_account_id_and_last_activity_at
@@ -44,13 +45,7 @@ const segments = useMapGetter('customViews/getContactCustomViews');
 const appliedFilters = useMapGetter('contacts/getAppliedContactFilters');
 const meta = useMapGetter('contacts/getMeta');
 
-const searchQuery = computed(() => route.query?.search);
-const searchValue = ref(searchQuery.value || '');
-const pageNumber = computed(() => Number(route.query?.page) || 1);
-// For infinite scroll in search, track page internally
-const searchPageNumber = ref(1);
-const isLoadingMore = ref(false);
-
+const contactListHeaderWrapper = ref(null);
 const parseSortSettings = (sortString = '') => {
   const sortValue =
     !contactOwnerEnabled.value &&
@@ -65,17 +60,30 @@ const parseSortSettings = (sortString = '') => {
 };
 
 const { contacts_sort_by: contactSortBy = '' } = uiSettings.value ?? {};
-const { sort: initialSort, order: initialOrder } =
-  parseSortSettings(contactSortBy);
-
-const sortState = reactive({
-  activeSort: initialSort,
-  activeOrdering: initialOrder,
-});
-
-const itemsPerPage = computed(() =>
-  normalizeContactsPerPage(uiSettings.value?.contacts_per_page)
+const { sort: initialSort, order: initialOrder } = parseSortSettings(
+  route.query.sort || contactSortBy
 );
+
+const tableState = ref({
+  ...initialTableState(),
+  query: route.query.search || '',
+  page: Number(route.query.page) || 1,
+  sort: initialSort,
+  order: initialOrder,
+  perPage: normalizeContactsPerPage(
+    route.query.perPage || uiSettings.value?.contacts_per_page
+  ),
+});
+const itemsPerPage = computed(() => tableState.value.perPage);
+
+const searchQuery = computed(() => tableState.value.query || undefined);
+const searchValue = computed({
+  get: () => tableState.value.query,
+  set: query => {
+    tableState.value.query = query;
+  },
+});
+const pageNumber = computed(() => tableState.value.page);
 
 const activeLabel = computed(() => route.params.label);
 const activeSegmentId = computed(() => route.params.segmentId);
@@ -84,9 +92,7 @@ const isFetchingList = computed(
     uiFlags.value.isFetching ||
     (!!activeSegmentId.value && customViewsUiFlags.value.isFetching)
 );
-const currentPage = computed(() => Number(meta.value?.currentPage));
-const totalItems = computed(() => meta.value?.count);
-const hasMore = computed(() => meta.value?.hasMore ?? false);
+const totalItems = computed(() => meta.value?.totalCount ?? meta.value?.count);
 
 const selectedContactIds = ref([]);
 const selectAllMatching = ref(false);
@@ -137,11 +143,6 @@ const filterPayload = computed(() => {
   }
   return filterQueryGenerator(appliedFilters.value);
 });
-// Search narrowed by filters comes in pages with an exact count, like the filtered list.
-const isSearchView = computed(
-  () => !!searchQuery.value && !filterPayload.value
-);
-
 const showEmptyStateLayout = computed(() => {
   return (
     !searchQuery.value &&
@@ -150,15 +151,6 @@ const showEmptyStateLayout = computed(() => {
     !hasAppliedFilters.value
   );
 });
-const showEmptyText = computed(() => {
-  return (
-    (searchQuery.value ||
-      hasAppliedFilters.value ||
-      !isContactIndexView.value) &&
-    !hasContacts.value
-  );
-});
-
 const headerTitle = computed(() => {
   if (searchQuery.value) return t('CONTACTS_LAYOUT.HEADER.SEARCH_TITLE');
   if (isActiveView.value) return t('CONTACTS_LAYOUT.HEADER.ACTIVE_TITLE');
@@ -241,10 +233,17 @@ const toggleContactSelection = ({ id, value }) => {
   }
 };
 
+const buildSortAttr = () =>
+  !contactOwnerEnabled.value && tableState.value.sort === 'assigned_agent'
+    ? DEFAULT_SORT
+    : `${tableState.value.order}${tableState.value.sort}`;
+
 const updatePageParam = (page, search = '') => {
   const query = {
     ...route.query,
     page: page.toString(),
+    sort: buildSortAttr(),
+    perPage: String(itemsPerPage.value),
     ...(search ? { search } : {}),
   };
 
@@ -253,13 +252,9 @@ const updatePageParam = (page, search = '') => {
   }
 
   searchValue.value = search;
+  tableState.value.page = page;
   router.replace({ query });
 };
-
-const buildSortAttr = () =>
-  !contactOwnerEnabled.value && sortState.activeSort === 'assigned_agent'
-    ? DEFAULT_SORT
-    : `${sortState.activeOrdering}${sortState.activeSort}`;
 
 const getCommonFetchParams = (page = 1) => ({
   page,
@@ -318,59 +313,33 @@ const fetchActiveContacts = async (page = 1, options = {}) => {
   });
 };
 
-const searchContacts = debounce(
-  async (value, page = 1, append = false, options = {}) => {
-    const { clearSelection: shouldClearSelection = true } = options;
+const searchContacts = debounce(async (value, page = 1, options = {}) => {
+  const { clearSelection: shouldClearSelection = true } = options;
 
-    if (!append) {
-      searchPageNumber.value = 1;
+  if (shouldClearSelection) clearSelection();
+  searchValue.value = value;
 
-      if (shouldClearSelection) {
-        clearSelection();
-      }
-    }
-    searchValue.value = value;
-
-    if (filterPayload.value) {
-      await fetchSavedOrAppliedFilteredContact(filterPayload.value, page, {
-        clearSelection: false,
-        search: value,
-      });
-      return;
-    }
-
-    if (!value) {
-      updatePageParam(page);
-      await fetchContacts(page, { clearSelection: false });
-      return;
-    }
-
-    updatePageParam(page, value);
-    await store.dispatch('contacts/search', {
-      ...getCommonFetchParams(page),
+  if (filterPayload.value) {
+    await fetchSavedOrAppliedFilteredContact(filterPayload.value, page, {
+      clearSelection: false,
       search: value,
-      append,
     });
-    searchPageNumber.value = page;
-  },
-  DEBOUNCE_DELAY
-);
+    return;
+  }
 
-const loadMoreSearchResults = async () => {
-  if (!hasMore.value || isLoadingMore.value) return;
+  if (!value) {
+    updatePageParam(page);
+    await fetchContacts(page, { clearSelection: false });
+    return;
+  }
 
-  isLoadingMore.value = true;
-  const nextPage = searchPageNumber.value + 1;
-
+  updatePageParam(page, value);
   await store.dispatch('contacts/search', {
-    ...getCommonFetchParams(nextPage),
-    search: searchValue.value,
-    append: true,
+    ...getCommonFetchParams(page),
+    search: value,
+    append: false,
   });
-
-  searchPageNumber.value = nextPage;
-  isLoadingMore.value = false;
-};
+}, DEBOUNCE_DELAY);
 
 const fetchContactsBasedOnContext = async (page, options = {}) => {
   const { clearSelection: shouldClearSelection = true } = options;
@@ -378,7 +347,7 @@ const fetchContactsBasedOnContext = async (page, options = {}) => {
     clearSelection();
   }
   if (searchQuery.value) {
-    await searchContacts(searchQuery.value, page, false, {
+    await searchContacts(searchQuery.value, page, {
       clearSelection: shouldClearSelection,
     });
     return;
@@ -413,9 +382,6 @@ const clearFilters = async () => {
   }
   await fetchContacts();
 };
-
-const onPageChange = page =>
-  fetchContactsBasedOnContext(page, { clearSelection: false });
 
 const scheduleContactsRefetchAfterBulk = () => {
   fetchContactsBasedOnContext(pageNumber.value);
@@ -539,40 +505,21 @@ const deleteContacts = async () => {
   }
 };
 
-const handleSort = async ({ sort, order }) => {
-  Object.assign(sortState, { activeSort: sort, activeOrdering: order });
-
-  await updateUISettings({
-    contacts_sort_by: buildSortAttr(),
-  });
-
-  if (searchQuery.value) {
-    await searchContacts(searchValue.value, pageNumber.value, false, {
-      clearSelection: false,
-    });
-    return;
-  }
-
-  if (isActiveView.value) {
-    await fetchActiveContacts();
-    return;
-  }
-
-  await (activeSegmentId.value || hasAppliedFilters.value
-    ? fetchSavedOrAppliedFilteredContact(
-        activeSegmentId.value
-          ? activeSegment.value?.query
-          : filterQueryGenerator(appliedFilters.value)
-      )
-    : fetchContacts());
+const clearTableFilters = () => {
+  tableState.value.query = '';
+  fetchContacts(1, { clearSelection: false });
 };
 
-const handlePerPageChange = async perPage => {
-  const next = normalizeContactsPerPage(perPage);
-  if (next === itemsPerPage.value) return;
-
-  await updateUISettings({ contacts_per_page: next });
-  await fetchContactsBasedOnContext(1, { clearSelection: false });
+const handleTableState = next => {
+  const previous = tableState.value;
+  tableState.value = next;
+  if (next.sort !== previous.sort || next.order !== previous.order) {
+    updateUISettings({ contacts_sort_by: buildSortAttr() });
+  }
+  if (next.perPage !== previous.perPage) {
+    updateUISettings({ contacts_per_page: next.perPage });
+  }
+  fetchContactsBasedOnContext(next.page, { clearSelection: false });
 };
 
 const createContact = async contact => {
@@ -586,7 +533,7 @@ const onContactCreated = () => {
 
 watch(contactOwnerEnabled, () => {
   const { sort, order } = parseSortSettings(uiSettings.value?.contacts_sort_by);
-  Object.assign(sortState, { activeSort: sort, activeOrdering: order });
+  Object.assign(tableState.value, { sort, order });
   fetchContactsBasedOnContext(pageNumber.value);
 });
 
@@ -597,40 +544,41 @@ watch(hasSelection, value => {
 });
 
 watch(
-  () => uiSettings.value?.contacts_sort_by,
-  newSortBy => {
-    if (newSortBy) {
-      const { sort, order } = parseSortSettings(newSortBy);
-      sortState.activeSort = sort;
-      sortState.activeOrdering = order;
-    }
-  },
-  { immediate: true }
-);
-
-watch(
-  [activeLabel, activeSegment, isActiveView, searchQuery],
-  (values, previous) => {
-    const searchAlreadyHandled =
-      searchValue.value === (searchQuery.value || '');
-    searchValue.value = searchQuery.value || '';
-    // Search input dispatches its own request after updating the URL.
-    if (
-      searchQuery.value !== previous[3] &&
-      values.slice(0, 3).every((value, index) => value === previous[index]) &&
-      (searchQuery.value !== undefined || searchAlreadyHandled)
-    ) {
-      return;
-    }
-    fetchContactsBasedOnContext(pageNumber.value);
+  [activeLabel, activeSegment, isActiveView],
+  () => {
+    tableState.value.page = Number(route.query.page) || 1;
+    tableState.value.query = route.query.search || '';
+    fetchContactsBasedOnContext(tableState.value.page);
   },
   { deep: true }
+);
+watch(
+  () => route.query,
+  query => {
+    const { sort, order } = parseSortSettings(query.sort || buildSortAttr());
+    const next = {
+      ...tableState.value,
+      query: query.search || '',
+      page: Number(query.page) || 1,
+      perPage: normalizeContactsPerPage(query.perPage || itemsPerPage.value),
+      sort,
+      order,
+    };
+    if (
+      ['query', 'page', 'perPage', 'sort', 'order'].some(
+        key => next[key] !== tableState.value[key]
+      )
+    ) {
+      tableState.value = next;
+      fetchContactsBasedOnContext(next.page, { clearSelection: false });
+    }
+  }
 );
 
 onBeforeMount(async () => {
   if (!activeSegmentId.value) {
     if (searchQuery.value) {
-      await searchContacts(searchQuery.value, pageNumber.value, false, {
+      await searchContacts(searchQuery.value, pageNumber.value, {
         clearSelection: false,
       });
       return;
@@ -639,7 +587,7 @@ onBeforeMount(async () => {
       await fetchActiveContacts(pageNumber.value);
       return;
     }
-    await fetchContacts(pageNumber.value);
+    await fetchContactsBasedOnContext(pageNumber.value);
   } else if (activeSegment.value && activeSegmentId.value) {
     await fetchSavedOrAppliedFilteredContact(
       activeSegment.value.query,
@@ -654,33 +602,24 @@ onBeforeMount(async () => {
     class="flex flex-col flex-1 h-full min-h-0 m-0 overflow-hidden bg-n-surface-1"
   >
     <ContactsListLayout
-      :search-value="searchValue"
       :header-title="headerTitle"
-      :current-page="currentPage"
-      :total-items="totalItems"
-      :items-per-page="itemsPerPage"
-      :per-page-options="ALLOWED_CONTACTS_PER_PAGE"
-      :show-pagination-footer="hasContacts && !isSearchView"
-      :active-sort="sortState.activeSort"
-      :active-ordering="sortState.activeOrdering"
       :active-segment="activeSegment"
-      :segments-id="activeSegmentId"
       :is-fetching-list="isFetchingList"
       :has-applied-filters="hasAppliedFilters"
-      :use-infinite-scroll="isSearchView"
-      :has-more="hasMore"
-      :is-loading-more="isLoadingMore"
-      @update:current-page="onPageChange"
-      @update:items-per-page="handlePerPageChange"
-      @search="
-        value => searchContacts(value, 1, false, { clearSelection: false })
-      "
-      @update:sort="handleSort"
-      @apply-filter="fetchSavedOrAppliedFilteredContact"
       @clear-filters="clearFilters"
-      @load-more="loadMoreSearchResults"
-      @contact-created="onContactCreated"
+      @open-filter="contactListHeaderWrapper?.onToggleFilters()"
     >
+      <template #actions>
+        <ComposeConversation>
+          <template #trigger>
+            <Button
+              :label="t('CONTACTS_LAYOUT.HEADER.MESSAGE_BUTTON')"
+              intent="primary"
+              size="sm"
+            />
+          </template>
+        </ComposeConversation>
+      </template>
       <div class="relative flex min-h-0 flex-1 flex-col">
         <Banner
           v-if="blockedOwnerFilter"
@@ -694,18 +633,6 @@ onBeforeMount(async () => {
         >
           {{ t('CONTACT_OWNER.FILTER_DISABLED') }}
         </Banner>
-        <div
-          v-else-if="isFetchingList && !hasContacts"
-          class="flex min-h-0 flex-1 flex-col pt-1"
-        >
-          <ContactsList
-            is-loading
-            class="min-h-0 flex-1 flex flex-col"
-            :active-sort="sortState.activeSort"
-            :active-ordering="sortState.activeOrdering"
-          />
-        </div>
-
         <template v-else>
           <ContactsBulkActionBar
             v-if="hasSelection"
@@ -721,46 +648,59 @@ onBeforeMount(async () => {
             @remove-labels="removeLabels"
             @delete-selected="openBulkDeleteDialog"
           />
-          <ContactEmptyState
-            v-if="showEmptyStateLayout"
-            class="pt-14"
-            :title="t('CONTACTS_LAYOUT.EMPTY_STATE.TITLE')"
-            :subtitle="t('CONTACTS_LAYOUT.EMPTY_STATE.SUBTITLE')"
-            :button-label="t('CONTACTS_LAYOUT.EMPTY_STATE.BUTTON_LABEL')"
-            @create="createContact"
-          />
-
-          <div
-            v-else-if="showEmptyText && !isFetchingList"
-            class="flex items-center justify-center py-10"
+          <ContactsList
+            :state="tableState"
+            :contacts="contacts"
+            :selected-contact-ids="selectedContactIds"
+            :total="Number(totalItems || 0)"
+            :unfiltered-total="meta.unfilteredCount"
+            :context-filtered="
+              hasAppliedFilters &&
+              !activeSegmentId &&
+              !activeLabel &&
+              !isActiveView
+            "
+            :searchable="!activeSegmentId && !isActiveView"
+            :is-loading="isFetchingList && !hasContacts"
+            :is-updating="isFetchingList && hasContacts"
+            @clear="clearTableFilters"
+            @update:state="handleTableState"
+            @toggle-contact="toggleContactSelection"
           >
-            <span class="text-base text-n-slate-11">
-              {{ emptyStateMessage }}
-            </span>
-          </div>
-
-          <div v-else class="flex min-h-0 flex-1 flex-col gap-2 pt-1">
-            <ContactsList
-              class="min-h-0 flex-1 flex flex-col"
-              :contacts="contacts"
-              :selected-contact-ids="selectedContactIds"
-              :active-sort="sortState.activeSort"
-              :active-ordering="sortState.activeOrdering"
-              :is-updating="isFetchingList"
-              @toggle-contact="toggleContactSelection"
-              @update:sort="handleSort"
-            />
-            <Dialog
-              v-if="selectedCount"
-              ref="bulkDeleteDialogRef"
-              type="alert"
-              :title="bulkDeleteDialogTitle"
-              :description="bulkDeleteDialogDescription"
-              :confirm-button-label="bulkDeleteDialogConfirmLabel"
-              :is-loading="isBulkActionLoading"
-              @confirm="deleteContacts"
-            />
-          </div>
+            <template #toolbar>
+              <ContactListHeaderWrapper
+                ref="contactListHeaderWrapper"
+                :active-segment="activeSegment"
+                :segments-id="activeSegmentId"
+                :has-applied-filters="hasAppliedFilters"
+                :is-label-view="!!activeLabel"
+                :is-active-view="isActiveView"
+                @apply-filter="fetchSavedOrAppliedFilteredContact"
+                @clear-filters="clearFilters"
+                @contact-created="onContactCreated"
+              />
+            </template>
+            <template #empty>
+              <ContactEmptyState
+                v-if="showEmptyStateLayout"
+                :title="t('CONTACTS_LAYOUT.EMPTY_STATE.TITLE')"
+                :subtitle="t('CONTACTS_LAYOUT.EMPTY_STATE.SUBTITLE')"
+                :button-label="t('CONTACTS_LAYOUT.EMPTY_STATE.BUTTON_LABEL')"
+                @create="createContact"
+              />
+              <span v-else>{{ emptyStateMessage }}</span>
+            </template>
+          </ContactsList>
+          <Dialog
+            v-if="selectedCount"
+            ref="bulkDeleteDialogRef"
+            type="alert"
+            :title="bulkDeleteDialogTitle"
+            :description="bulkDeleteDialogDescription"
+            :confirm-button-label="bulkDeleteDialogConfirmLabel"
+            :is-loading="isBulkActionLoading"
+            @confirm="deleteContacts"
+          />
         </template>
       </div>
     </ContactsListLayout>

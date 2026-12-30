@@ -7,7 +7,8 @@
     "FIRST_PAGE": "First page",
     "PREVIOUS_PAGE": "Previous page",
     "NEXT_PAGE": "Next page",
-    "LAST_PAGE": "Last page"
+    "LAST_PAGE": "Last page",
+    "SHOWING_NAMED": "Showing {startItem} to {endItem} of {totalLabel}"
   },
   "LOAD_ERROR_NOTICE": {
     "RETRY": "Retry"

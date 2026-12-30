@@ -2,7 +2,6 @@
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useBranding } from 'shared/composables/useBranding';
-import { picoSearch } from '@chatwoot/pico-search';
 
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import NewWebhook from './NewWebHook.vue';
@@ -11,13 +10,11 @@ import WebhooksTable from './WebhooksTable.vue';
 import WebhookPaywall from './WebhookPaywall.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 
 export default {
   components: {
     SettingsLayout,
-    ListNoResults,
     SettingsHeaderAction,
     BaseSettingsHeader,
     NewWebhook,
@@ -36,7 +33,6 @@ export default {
       showEditPopup: false,
       showDeleteConfirmationPopup: false,
       selectedWebHook: {},
-      searchQuery: '',
     };
   },
   computed: {
@@ -58,11 +54,6 @@ export default {
     },
     integration() {
       return this.$store.getters['integrations/getIntegration']('webhook');
-    },
-    filteredRecords() {
-      const query = this.searchQuery.trim();
-      if (!query) return this.records;
-      return picoSearch(this.records, query, ['name', 'url']);
     },
   },
   watch: {
@@ -128,21 +119,9 @@ export default {
     <template #header>
       <BaseSettingsHeader
         v-if="integration.name"
-        v-model:search-query="searchQuery"
         :title="integration.name"
         :description="replaceInstallationName(integration.description)"
         :link-text="$t('INTEGRATION_SETTINGS.WEBHOOK.LEARN_MORE')"
-        :search-placeholder="
-          apiAndWebhooksEnabled
-            ? $t('INTEGRATION_SETTINGS.WEBHOOK.SEARCH_PLACEHOLDER')
-            : ''
-        "
-        :count="filteredRecords.length"
-        :total-label="
-          apiAndWebhooksEnabled && records.length
-            ? $t('INTEGRATION_SETTINGS.WEBHOOK.COUNT', { n: records.length })
-            : ''
-        "
         feature-name="webhook"
         :back-button-label="$t('INTEGRATION_SETTINGS.HEADER')"
       >
@@ -157,14 +136,9 @@ export default {
     <template #loading><WebhooksTable is-loading /></template>
     <template #body>
       <WebhookPaywall v-if="!apiAndWebhooksEnabled" />
-      <ListNoResults
-        v-else-if="!filteredRecords.length && searchQuery.trim()"
-        :query="searchQuery"
-        @clear="searchQuery = ''"
-      />
       <WebhooksTable
         v-else
-        :rows="filteredRecords"
+        :rows="records"
         @edit="openEditPopup"
         @delete="openDeletePopup"
       />

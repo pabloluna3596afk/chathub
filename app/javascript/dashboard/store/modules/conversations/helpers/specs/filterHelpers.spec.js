@@ -291,7 +291,7 @@ describe('filterHelpers', () => {
       expect(matchesFilters(conversation, filters)).toBe(false);
     });
 
-    it('should match conversation with not_equal_to operator when assignee is null', () => {
+    it('excludes a null assignee from not_equal_to, matching SQL NULL semantics', () => {
       const conversation = { meta: { assignee: null } };
       const filters = [
         {
@@ -301,7 +301,7 @@ describe('filterHelpers', () => {
           query_operator: 'and',
         },
       ];
-      expect(matchesFilters(conversation, filters)).toBe(true);
+      expect(matchesFilters(conversation, filters)).toBe(false);
     });
 
     it('should match conversation with is_not_present operator for assignee_id', () => {

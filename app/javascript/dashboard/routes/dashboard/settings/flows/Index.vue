@@ -5,13 +5,13 @@ import { useRouter } from 'vue-router';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
 import PanelIaStateLegend from 'dashboard/components-next/PanelIa/PanelIaStateLegend.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 
 const getters = useStoreGetters();
 const store = useStore();
@@ -19,16 +19,12 @@ const { t } = useI18n();
 
 const showDeleteConfirmationPopup = ref(false);
 const selectedFlow = ref({});
-const searchQuery = ref('');
 
 const records = computed(() => getters['flows/getFlows'].value);
 const uiFlags = computed(() => getters['flows/getUIFlags'].value);
 
-const filteredRecords = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return records.value;
-  return picoSearch(records.value, query, ['name', 'description', 'category']);
-});
+const searchRecords = (items, query) =>
+  picoSearch(items, query, ['name', 'description', 'category']);
 
 const deleteMessage = computed(() => ` ${selectedFlow.value.name}?`);
 
@@ -65,19 +61,58 @@ const flowDescription = row =>
   row.description || t('FLOWS.LIST.NO_DESCRIPTION');
 const flowCategory = row => row.category || t('FLOWS.LIST.NO_CATEGORY');
 const columns = computed(() => [
-  { key: 'name', label: t('FLOWS.LIST.TABLE_HEADER.NAME') },
   {
+    priority: 'essential',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    key: 'name',
+    sortKey: 'name',
+    label: t('FLOWS.LIST.TABLE_HEADER.NAME'),
+  },
+  {
+    priority: 'extra',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    subtitle: true,
     key: 'description',
     label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
     value: flowDescription,
   },
   {
+    priority: 'useful',
+    minWidth: 10,
+    maxWidth: 16,
+    name: true,
+    subtitle: true,
     key: 'category',
+    filter: {
+      value: row => row.category,
+      options: [
+        ...new Set(records.value.map(row => row.category).filter(Boolean)),
+      ].map(value => ({ value, label: value })),
+    },
+    sortKey: 'category',
     label: t('FLOWS.LIST.TABLE_HEADER.CATEGORY'),
     value: flowCategory,
-    class: 'w-36',
   },
-  { key: 'active', label: t('FLOWS.LIST.TABLE_HEADER.STATUS'), class: 'w-36' },
+  {
+    priority: 'essential',
+    minWidth: 10,
+    maxWidth: 16,
+    key: 'active',
+    label: t('FLOWS.LIST.TABLE_HEADER.STATUS'),
+    sortKey: 'active',
+    value: row => t(row.active ? 'FLOWS.LIST.ACTIVE' : 'FLOWS.LIST.INACTIVE'),
+    cardValueVisible: () => true,
+    filter: {
+      options: [
+        { value: true, label: t('FLOWS.LIST.ACTIVE') },
+        { value: false, label: t('FLOWS.LIST.INACTIVE') },
+      ],
+    },
+  },
 ]);
 const rowActions = () => [
   { action: 'edit', label: t('FLOWS.EDIT.TOOLTIP'), icon: 'i-lucide-pencil' },
@@ -115,15 +150,9 @@ const toggleActive = async (row, active) => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('FLOWS.HEADER')"
         :description="$t('FLOWS.DESCRIPTION')"
         :link-text="$t('FLOWS.LEARN_MORE')"
-        :search-placeholder="$t('FLOWS.SEARCH_PLACEHOLDER')"
-        :count="filteredRecords.length"
-        :total-label="
-          records.length ? $t('FLOWS.COUNT', { n: records.length }) : ''
-        "
         feature-name="flows_v1"
       >
         <template #actions>
@@ -138,16 +167,13 @@ const toggleActive = async (row, active) => {
       <CompactTable is-loading :label="$t('FLOWS.HEADER')" :columns="columns" />
     </template>
     <template #body>
-      <ListNoResults
-        v-if="!filteredRecords.length"
-        :query="searchQuery"
-        @clear="searchQuery = ''"
-      />
-      <CompactTable
-        v-else
+      <ListTable
+        :search="searchRecords"
+        :search-placeholder="$t('FLOWS.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('FLOWS.COUNT', { n: count })"
         :label="$t('FLOWS.HEADER')"
         :columns="columns"
-        :rows="filteredRecords"
+        :rows="records"
         :row-actions="rowActions"
         @action="handleAction"
       >
@@ -174,7 +200,7 @@ const toggleActive = async (row, active) => {
             @update:model-value="toggleActive(row, $event)"
           />
         </template>
-      </CompactTable>
+      </ListTable>
       <woot-delete-modal
         v-model:show="showDeleteConfirmationPopup"
         :on-close="closeDeletePopup"

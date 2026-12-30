@@ -4,6 +4,7 @@ import {
   getInboxClassByType,
   getInboxIconByType,
   getInboxIdentifier,
+  getInboxChannelName,
   getInboxVoiceIcon,
   getInboxWarningIconClass,
   getVoiceCallIcon,
@@ -11,6 +12,31 @@ import {
 } from '../inbox';
 
 describe('#Inbox Helpers', () => {
+  it.each([
+    [{ channel_type: INBOX_TYPES.API }, 'Custom API', 'Custom API'],
+    [{ channel_type: INBOX_TYPES.API }, '', 'INBOX_MGMT.CHANNELS.API'],
+    [{ channel_type: INBOX_TYPES.WEB }, '', 'INBOX_MGMT.CHANNELS.WEB_WIDGET'],
+    [
+      { channel_type: INBOX_TYPES.TWILIO, medium: 'whatsapp' },
+      '',
+      'INBOX_MGMT.CHANNELS.WHATSAPP',
+    ],
+    [
+      { channel_type: INBOX_TYPES.TWILIO, medium: 'sms' },
+      '',
+      'INBOX_MGMT.CHANNELS.TWILIO_SMS',
+    ],
+    [
+      { channel_type: INBOX_TYPES.TWILIO, voice_enabled: true },
+      '',
+      'INBOX_MGMT.CHANNELS.VOICE',
+    ],
+  ])(
+    'uses the same channel name in cells, search summaries and filters',
+    (inbox, customName, expected) => {
+      expect(getInboxChannelName(inbox, key => key, customName)).toBe(expected);
+    }
+  );
   describe('getInboxIdentifier', () => {
     it.each([
       [

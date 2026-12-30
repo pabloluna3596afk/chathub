@@ -48,6 +48,8 @@
  */
 import { coerceToDate } from '@chatwoot/utils';
 import jsonLogic from 'json-logic-js';
+import { getDisplayStatus } from 'dashboard/helper/conversationHelper';
+import { isHumanAssigneeMeta } from 'dashboard/helper/assigneeHelper';
 
 /**
  * Gets a value from a conversation based on the attribute key
@@ -63,6 +65,7 @@ import jsonLogic from 'json-logic-js';
 const getValueFromConversation = (conversation, attributeKey) => {
   switch (attributeKey) {
     case 'status':
+      return getDisplayStatus(conversation);
     case 'priority':
     case 'labels':
     case 'created_at':
@@ -295,11 +298,7 @@ const matchesConversationCondition = (conversation, filter) => {
   const isHumanAssigneeFilter =
     filter.attribute_key === 'assignee_id' &&
     ['equal_to', 'not_equal_to'].includes(filter.filter_operator);
-  const isAiAssignee =
-    conversation.meta?.assignee_type &&
-    conversation.meta.assignee_type !== 'User';
-
-  if (isHumanAssigneeFilter && isAiAssignee) {
+  if (isHumanAssigneeFilter && !isHumanAssigneeMeta(conversation.meta)) {
     return false;
   }
 
