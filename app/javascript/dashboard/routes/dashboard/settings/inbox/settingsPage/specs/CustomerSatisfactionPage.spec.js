@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { ref } from 'vue';
 import CustomerSatisfactionPage from '../CustomerSatisfactionPage.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 
 const { dispatch, alert } = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -40,7 +41,7 @@ const mountPage = (config = {}) =>
   });
 
 const responseWindow = wrapper => wrapper.find('#csat-response-window-days');
-const saveButton = wrapper => wrapper.find('button[type="submit"]');
+const saveButton = wrapper => wrapper.findComponent(SaveBar);
 
 describe('CustomerSatisfactionPage', () => {
   beforeEach(() => {
@@ -60,7 +61,7 @@ describe('CustomerSatisfactionPage', () => {
       'inboxes/updateInbox',
       expect.anything()
     );
-    await saveButton(wrapper).trigger('click');
+    await saveButton(wrapper).vm.$emit('save');
     await flushPromises();
     expect(dispatch).toHaveBeenCalledWith(
       'inboxes/updateInbox',
@@ -76,7 +77,7 @@ describe('CustomerSatisfactionPage', () => {
   it('saves the response window as a number alongside other CSAT settings', async () => {
     const wrapper = mountPage({ message: 'Please rate us' });
     await responseWindow(wrapper).setValue('1');
-    await saveButton(wrapper).trigger('click');
+    await saveButton(wrapper).vm.$emit('save');
     await flushPromises();
 
     expect(dispatch).toHaveBeenCalledWith(
@@ -96,7 +97,8 @@ describe('CustomerSatisfactionPage', () => {
     async value => {
       const wrapper = mountPage();
       await responseWindow(wrapper).setValue(value);
-      expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+      await saveButton(wrapper).vm.$emit('save');
+      await flushPromises();
       expect(wrapper.text()).toContain('INBOX_MGMT.CSAT.RESPONSE_WINDOW.ERROR');
       expect(dispatch).not.toHaveBeenCalledWith(
         'inboxes/updateInbox',

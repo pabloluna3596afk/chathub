@@ -48,14 +48,17 @@ describe.each(['en', 'es'])('FlowHeader in %s', locale => {
     expect(wrapper.emitted('update:name')).toEqual([['Nombre personalizado']]);
 
     const buttons = wrapper.findAllComponents(Button);
+    expect(buttons).toHaveLength(2);
     expect(buttons[0].attributes('aria-label')).toBe(
       i18n.global.t('FLOWS.EDIT.OVERVIEW_TOOLTIP')
     );
     await buttons[0].trigger('click');
     await buttons[1].trigger('click');
-    await buttons[2].trigger('click');
     expect(wrapper.emitted('open-overview')).toHaveLength(1);
     expect(wrapper.emitted('open-exit')).toHaveLength(1);
+    expect(wrapper.emitted('submit')).toBeUndefined();
+    await wrapper.setProps({ creating: true });
+    await wrapper.findAllComponents(Button)[2].trigger('click');
     expect(wrapper.emitted('submit')).toHaveLength(1);
     await wrapper.setProps({ saving: true });
     expect(wrapper.findAllComponents(Button)[2].props('isLoading')).toBe(true);

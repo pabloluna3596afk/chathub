@@ -1,7 +1,9 @@
 <script>
 import validations from './helpers/validations';
 import FormInput from 'dashboard/components-next/input/Input.vue';
-import { reactive, defineAsyncComponent } from 'vue';
+import { reactive, defineAsyncComponent, getCurrentInstance } from 'vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import { useVuelidate } from '@vuelidate/core';
 import { useI18n } from 'vue-i18n';
 
@@ -17,6 +19,7 @@ const EmojiIconPicker = defineAsyncComponent(
 
 export default {
   components: {
+    SaveBar,
     NextButton,
     Popover,
     FormInput,
@@ -25,6 +28,8 @@ export default {
     EmojiIconPicker,
   },
   props: {
+    editing: { type: Boolean, default: false },
+    afterSave: { type: Function, default: () => {} },
     onSubmit: {
       type: Function,
       default: () => {},
@@ -63,7 +68,16 @@ export default {
     const { t } = useI18n();
     const rules = validations(t);
     const v$ = useVuelidate(rules, state);
-    return { state, v$ };
+    const vm = getCurrentInstance().proxy;
+    const formSave = useFormSave({
+      read: () => state,
+      restore: saved => Object.assign(state, saved),
+      persist: () => vm.handleSubmit(),
+      label: () => t('TEAMS_SETTINGS.EDIT_FLOW.CREATE.TITLE'),
+      errorMessage: () => t('TEAMS_SETTINGS.TEAM_FORM.ERROR_MESSAGE'),
+      afterSave: () => props.afterSave(),
+    });
+    return { state, v$, formSave };
   },
   methods: {
     onSelectIcon({ type, value, color }) {
@@ -80,9 +94,9 @@ export default {
     handleSubmit() {
       this.v$.$touch();
       if (this.v$.$invalid) {
-        return;
+        return false;
       }
-      this.onSubmit({
+      return this.onSubmit({
         description: this.state.description,
         name: this.state.title,
         allow_auto_assign: this.state.allowAutoAssign,
@@ -96,7 +110,10 @@ export default {
 
 <template>
   <div class="flex-shrink-0 w-full">
-    <form class="mx-0 grid gap-4" @submit.prevent="handleSubmit">
+    <form
+      class="mx-0 grid gap-4"
+      @submit.prevent="editing ? formSave.save() : handleSubmit()"
+    >
       <div class="relative">
         <FormInput
           v-model="state.title"
@@ -168,7 +185,10 @@ export default {
           {{ $t('TEAMS_SETTINGS.FORM.AUTO_ASSIGN.LABEL') }}
         </label>
       </div>
-      <div class="flex flex-row justify-end gap-2 py-2 px-0 w-full">
+      <div
+        v-if="!editing"
+        class="flex flex-row justify-end gap-2 py-2 px-0 w-full"
+      >
         <div class="w-full">
           <NextButton
             type="submit"
@@ -179,5 +199,13 @@ export default {
         </div>
       </div>
     </form>
+    <SaveBar
+      v-if="editing && !formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </div>
 </template>

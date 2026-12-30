@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import en from 'dashboard/i18n/locale/en';
 import es from 'dashboard/i18n/locale/es';
 import Input from 'dashboard/components-next/input/Input.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import TeamForm from 'dashboard/routes/dashboard/settings/teams/TeamForm.vue';
 import AssistantBasicSettingsForm from './AssistantBasicSettingsForm.vue';
 import AssistantFollowupForm from './AssistantFollowupForm.vue';
@@ -124,7 +124,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
         props: { assistant },
       });
       wrapper.vm.state[field] = '';
-      wrapper.findComponent(Button).vm.$emit('click');
+      wrapper.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
 
       expect(wrapper.emitted('submit')).toBeUndefined();
@@ -149,7 +149,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
       description: 'B',
       productName: 'C',
     });
-    wrapper.findComponent(Button).vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(wrapper.emitted('submit')[0][0]).toMatchObject({
       name: 'A',
@@ -172,7 +172,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
         global: { stubs: { SettingsToggleSection: false } },
       });
       wrapper.findComponent(Input).vm.$emit('update:modelValue', value);
-      wrapper.findComponent(Button).vm.$emit('click');
+      wrapper.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
       expect(wrapper.findComponent(Input).props('message')).toBe(
         i18n.global.t(`GENERAL.VALIDATION.${key}`, params)
@@ -195,7 +195,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
       global: { stubs: { SettingsToggleSection: false } },
     });
     wrapper.findComponent(DurationSelect).vm.$emit('update:modelValue', value);
-    await wrapper.get('[data-testid="followup-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(wrapper.findComponent(DurationSelect).props('error')).toBe(
       i18n.global.t(`GENERAL.VALIDATION.${key}`, params)
@@ -209,7 +209,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
       props: { assistant: { config: { auto_resolve_after: 30 } } },
       global: { stubs: { SettingsToggleSection: false } },
     });
-    await wrapper.get('[data-testid="followup-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
 
     expect(wrapper.get('[data-testid="followup-after-error"]').text()).toBe(
@@ -230,7 +230,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
           assistant: { config: { max_replies_per_conversation: replies } },
         },
       });
-      wrapper.findComponent(Button).vm.$emit('click');
+      wrapper.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
       expect(wrapper.emitted('submit')[0][0].config).toMatchObject({
         max_replies_per_conversation: Number(replies),
@@ -252,7 +252,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
           },
         },
       });
-      await wrapper.get('[data-testid="followup-save"]').trigger('click');
+      await wrapper.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
       expect(wrapper.emitted('submit')[0][0].config.auto_resolve_after).toBe(
         minutes
@@ -311,7 +311,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
           },
         },
       });
-      wrapper.findComponent(Button).vm.$emit('click');
+      wrapper.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
       expect(wrapper.emitted('submit')).toHaveLength(1);
       ['handoffMessage', 'instructions'].forEach(field => {
@@ -332,7 +332,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
         },
       },
     });
-    await wrapper.get('[data-testid="followup-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(wrapper.emitted('submit')).toHaveLength(1);
     expect(wrapper.emitted('submit')[0][0].config.auto_resolve_after).toBe(5);
@@ -343,7 +343,7 @@ describe.each(['en', 'es'])('localized validation (%s)', locale => {
     const wrapper = shallowMount(AssistantBasicSettingsForm, {
       props: { assistant: { ...assistant, name: '' } },
     });
-    wrapper.findComponent(Button).vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     const input = wrapper.findComponent(Input);
     const firstMessage = input.props('message');

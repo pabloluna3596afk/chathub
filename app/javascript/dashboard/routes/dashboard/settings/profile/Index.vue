@@ -1,7 +1,10 @@
-<script>
-import { mapGetters } from 'vuex';
+<script setup>
 import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { computed, ref, watch, nextTick } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useStore, useMapGetter } from 'dashboard/composables/store';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import { useFontSize } from 'dashboard/composables/useFontSize';
 import { useBranding } from 'shared/composables/useBranding';
 import { clearCookiesOnLogout } from 'dashboard/store/utils/api.js';
@@ -29,211 +32,180 @@ import {
   CONVERSATION_PERMISSIONS,
 } from 'dashboard/constants/permissions.js';
 
-export default {
-  components: {
-    MessageSignature,
-    SectionLayout,
-    FontSize,
-    ChatCanvas,
-    UserLanguageSelect,
-    UserProfilePicture,
-    Policy,
-    UserBasicDetails,
-    RadioCard,
-    ChangePassword,
-    NotificationPreferences,
-    AudioNotifications,
-    AccessToken,
-    MfaSettingsCard,
-    ActiveSessions,
-    BaseSettingsHeader,
+const { t } = useI18n();
+const store = useStore();
+const { isEditorHotKeyEnabled, updateUISettings } = useUISettings();
+const { currentFontSize, updateFontSize } = useFontSize();
+const { replaceInstallationName } = useBranding();
+const currentUser = useMapGetter('getCurrentUser');
+const globalConfig = useMapGetter('globalConfig/get');
+const isOnChatwootCloud = useMapGetter('globalConfig/isOnChatwootCloud');
+const basicDetails = ref(null);
+const signatureEditor = ref(null);
+const avatarFile = ref('');
+const avatarUrl = ref('');
+const name = ref('');
+const displayName = ref('');
+const email = ref('');
+const messageSignature = ref('');
+const saving = ref(false);
+const saveError = ref('');
+const hasChanges = computed(() =>
+  Boolean(
+    avatarFile.value ||
+      basicDetails.value?.hasChanges ||
+      signatureEditor.value?.hasChanges
+  )
+);
+const notificationPermissions = [...ROLES, ...CONVERSATION_PERMISSIONS];
+watch(hasChanges, dirty => {
+  if (!dirty) saveError.value = '';
+});
+const audioNotificationPermissions = notificationPermissions;
+const hotKeys = computed(() => [
+  {
+    key: 'enter',
+    title: t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.CARD.ENTER_KEY.HEADING'),
+    description: t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.CARD.ENTER_KEY.CONTENT'),
+    lightImage: '/assets/images/dashboard/profile/hot-key-enter.svg',
+    darkImage: '/assets/images/dashboard/profile/hot-key-enter-dark.svg',
   },
-  setup() {
-    const { isEditorHotKeyEnabled, updateUISettings } = useUISettings();
-    const { currentFontSize, updateFontSize } = useFontSize();
-    const { replaceInstallationName } = useBranding();
-
-    return {
-      currentFontSize,
-      updateFontSize,
-      isEditorHotKeyEnabled,
-      updateUISettings,
-      replaceInstallationName,
-    };
+  {
+    key: 'cmd_enter',
+    title: t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.CARD.CMD_ENTER_KEY.HEADING'),
+    description: t(
+      'PROFILE_SETTINGS.FORM.SEND_MESSAGE.CARD.CMD_ENTER_KEY.CONTENT'
+    ),
+    lightImage: '/assets/images/dashboard/profile/hot-key-ctrl-enter.svg',
+    darkImage: '/assets/images/dashboard/profile/hot-key-ctrl-enter-dark.svg',
   },
-  data() {
-    return {
-      avatarFile: '',
-      avatarUrl: '',
-      name: '',
-      displayName: '',
-      email: '',
-      messageSignature: '',
-      hotKeys: [
-        {
-          key: 'enter',
-          title: this.$t(
-            'PROFILE_SETTINGS.FORM.SEND_MESSAGE.CARD.ENTER_KEY.HEADING'
-          ),
-          description: this.$t(
-            'PROFILE_SETTINGS.FORM.SEND_MESSAGE.CARD.ENTER_KEY.CONTENT'
-          ),
-          lightImage: '/assets/images/dashboard/profile/hot-key-enter.svg',
-          darkImage: '/assets/images/dashboard/profile/hot-key-enter-dark.svg',
-        },
-        {
-          key: 'cmd_enter',
-          title: this.$t(
-            'PROFILE_SETTINGS.FORM.SEND_MESSAGE.CARD.CMD_ENTER_KEY.HEADING'
-          ),
-          description: this.$t(
-            'PROFILE_SETTINGS.FORM.SEND_MESSAGE.CARD.CMD_ENTER_KEY.CONTENT'
-          ),
-          lightImage: '/assets/images/dashboard/profile/hot-key-ctrl-enter.svg',
-          darkImage:
-            '/assets/images/dashboard/profile/hot-key-ctrl-enter-dark.svg',
-        },
-      ],
-      notificationPermissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
-      audioNotificationPermissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
-    };
+]);
+const apiAndWebhooksEnabled = computed(
+  () =>
+    !isOnChatwootCloud.value ||
+    currentUser.value.accounts.some(account => account.api_and_webhooks)
+);
+const accessTokenDescription = computed(() =>
+  apiAndWebhooksEnabled.value
+    ? replaceInstallationName(t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.NOTE'))
+    : t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.PAID_PLAN_NOTE')
+);
+const isMfaEnabled = computed(() =>
+  parseBoolean(window.chatwootConfig?.isMfaEnabled)
+);
+
+const initializeUser = () => {
+  name.value = currentUser.value.name;
+  email.value = currentUser.value.email;
+  displayName.value = currentUser.value.display_name ?? '';
+  messageSignature.value = currentUser.value.message_signature ?? '';
+  avatarUrl.value = currentUser.value.avatar_url;
+};
+watch(
+  () => currentUser.value.id,
+  id => {
+    if (id) initializeUser();
   },
-  computed: {
-    ...mapGetters({
-      currentUser: 'getCurrentUser',
-      currentUserId: 'getCurrentUserID',
-      globalConfig: 'globalConfig/get',
-      isOnChatwootCloud: 'globalConfig/isOnChatwootCloud',
-    }),
-    apiAndWebhooksEnabled() {
-      if (!this.isOnChatwootCloud) return true;
-
-      return this.currentUser.accounts.some(
-        account => account.api_and_webhooks
-      );
-    },
-    accessTokenDescription() {
-      if (!this.apiAndWebhooksEnabled) {
-        return this.$t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.PAID_PLAN_NOTE');
-      }
-
-      return this.replaceInstallationName(
-        this.$t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.NOTE')
-      );
-    },
-    isMfaEnabled() {
-      return parseBoolean(window.chatwootConfig?.isMfaEnabled);
-    },
-  },
-  mounted() {
-    if (this.currentUserId) {
-      this.initializeUser();
-    }
-  },
-  methods: {
-    initializeUser() {
-      this.name = this.currentUser.name;
-      this.email = this.currentUser.email;
-      this.avatarUrl = this.currentUser.avatar_url;
-      this.displayName = this.currentUser.display_name;
-      this.messageSignature = this.currentUser.message_signature;
-    },
-    async dispatchUpdate(payload, successMessage, errorMessage) {
-      let alertMessage = '';
-      try {
-        await this.$store.dispatch('updateProfile', payload);
-        alertMessage = successMessage;
-
-        return true; // return the value so that the status can be known
-      } catch (error) {
-        alertMessage = parseAPIErrorResponse(error) || errorMessage;
-
-        return false; // return the value so that the status can be known
-      } finally {
-        useAlert(alertMessage);
-      }
-    },
-    async updateProfile(userAttributes) {
-      const { name, email, displayName, currentPassword } = userAttributes;
-      const hasEmailChanged = this.currentUser.email !== email;
-      this.name = name || this.name;
-      this.displayName = displayName || this.displayName;
-
-      const updatePayload = {
-        name: this.name,
-        email: email || this.email,
-        displayName: this.displayName,
-        avatar: this.avatarFile,
-        current_password: hasEmailChanged ? currentPassword : undefined,
-      };
-
-      const success = await this.dispatchUpdate(
-        updatePayload,
-        hasEmailChanged
-          ? this.$t('PROFILE_SETTINGS.AFTER_EMAIL_CHANGED')
-          : this.$t('PROFILE_SETTINGS.UPDATE_SUCCESS'),
-        this.$t('RESET_PASSWORD.API.ERROR_MESSAGE')
-      );
-
-      if (hasEmailChanged && success) clearCookiesOnLogout();
-    },
-    async updateSignature(signature) {
-      const payload = { message_signature: signature };
-      let successMessage = this.$t(
-        'PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.API_SUCCESS'
-      );
-      let errorMessage = this.$t(
-        'PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.API_ERROR'
-      );
-
-      await this.dispatchUpdate(payload, successMessage, errorMessage);
-    },
-    updateProfilePicture({ file, url }) {
-      this.avatarFile = file;
-      this.avatarUrl = url;
-    },
-    async deleteProfilePicture() {
-      try {
-        await this.$store.dispatch('deleteAvatar');
-        this.avatarUrl = '';
-        this.avatarFile = '';
-        useAlert(this.$t('PROFILE_SETTINGS.AVATAR_DELETE_SUCCESS'));
-      } catch (error) {
-        useAlert(this.$t('PROFILE_SETTINGS.AVATAR_DELETE_FAILED'));
-      }
-    },
-    toggleHotKey(key) {
-      this.hotKeys = this.hotKeys.map(hotKey =>
-        hotKey.key === key ? { ...hotKey, active: !hotKey.active } : hotKey
-      );
-      this.updateUISettings({ editor_message_key: key });
-      useAlert(this.$t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UPDATE_SUCCESS'));
-    },
-    async onCopyToken(value) {
-      if (!this.apiAndWebhooksEnabled) return;
-
-      await copyTextToClipboard(value);
-      useAlert(this.$t('COMPONENTS.CODE.COPY_SUCCESSFUL'));
-    },
-    async resetAccessToken() {
-      if (!this.apiAndWebhooksEnabled) return;
-
-      const success = await this.$store.dispatch('resetAccessToken');
-      if (success) {
-        useAlert(this.$t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.RESET_SUCCESS'));
-      } else {
-        useAlert(this.$t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.RESET_ERROR'));
-      }
-    },
-  },
+  { immediate: true }
+);
+const discard = async () => {
+  initializeUser();
+  avatarFile.value = '';
+  saveError.value = '';
+  await nextTick();
+  basicDetails.value.reset();
+  signatureEditor.value.reset();
+};
+const save = async () => {
+  if (saving.value || !hasChanges.value) return;
+  if (!(await basicDetails.value.validate())) return;
+  const { currentPassword, ...details } = basicDetails.value.values;
+  const hasEmailChanged =
+    details.email.trim().toLowerCase() !== email.value.toLowerCase();
+  const payload = {
+    ...details,
+    message_signature: signatureEditor.value.hasChanges
+      ? signatureEditor.value.prepare()
+      : undefined,
+    avatar: avatarFile.value,
+    current_password: hasEmailChanged ? currentPassword : undefined,
+  };
+  saving.value = true;
+  saveError.value = '';
+  try {
+    await store.dispatch('updateProfile', payload);
+    initializeUser();
+    avatarFile.value = '';
+    await nextTick();
+    basicDetails.value.reset();
+    signatureEditor.value.reset();
+    useAlert(
+      hasEmailChanged
+        ? t('PROFILE_SETTINGS.AFTER_EMAIL_CHANGED')
+        : t('PROFILE_SETTINGS.UPDATE_SUCCESS')
+    );
+    if (hasEmailChanged) clearCookiesOnLogout();
+  } catch (error) {
+    saveError.value =
+      parseAPIErrorResponse(error) || t('PROFILE_SETTINGS.SAVE_ERROR');
+  } finally {
+    saving.value = false;
+  }
+};
+const updateProfilePicture = ({ file, url }) => {
+  avatarFile.value = file;
+  avatarUrl.value = url;
+};
+const deleteProfilePicture = async () => {
+  try {
+    await store.dispatch('deleteAvatar');
+    avatarUrl.value = '';
+    avatarFile.value = '';
+    useAlert(t('PROFILE_SETTINGS.AVATAR_DELETE_SUCCESS'));
+  } catch {
+    useAlert(t('PROFILE_SETTINGS.AVATAR_DELETE_FAILED'));
+  }
+};
+const toggleHotKey = async key => {
+  const saved = await updateUISettings(
+    { editor_message_key: key },
+    { waitForServer: true }
+  );
+  useAlert(
+    saved
+      ? t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UPDATE_SUCCESS')
+      : t('PROFILE_SETTINGS.FORM.API.UPDATE_ERROR')
+  );
+};
+const onCopyToken = async value => {
+  if (!apiAndWebhooksEnabled.value) return;
+  await copyTextToClipboard(value);
+  useAlert(t('COMPONENTS.CODE.COPY_SUCCESSFUL'));
+};
+const resetAccessToken = async () => {
+  if (!apiAndWebhooksEnabled.value) return;
+  const success = await store.dispatch('resetAccessToken');
+  useAlert(
+    success
+      ? t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.RESET_SUCCESS')
+      : t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.RESET_ERROR')
+  );
 };
 </script>
 
 <template>
-  <div class="grid max-w-2xl ltr:mr-auto rtl:ml-auto">
-    <BaseSettingsHeader :title="$t('PROFILE_SETTINGS.TITLE')" description="" />
+  <div class="grid min-h-full max-w-2xl ltr:mr-auto rtl:ml-auto">
+    <BaseSettingsHeader
+      :title="$t('PROFILE_SETTINGS.TITLE')"
+      description=""
+      class="py-3.5"
+    />
     <SectionLayout title="" description="" class="!pt-0">
-      <div class="flex flex-col gap-6">
+      <fieldset
+        :disabled="saving"
+        :inert="saving"
+        class="flex min-w-0 flex-col gap-6"
+      >
         <UserProfilePicture
           :src="avatarUrl"
           :name="name"
@@ -241,13 +213,15 @@ export default {
           @delete="deleteProfilePicture"
         />
         <UserBasicDetails
+          ref="basicDetails"
+          embedded
           :name="name"
           :display-name="displayName"
           :email="email"
           :email-enabled="!globalConfig.disableUserProfileUpdate"
-          @update-user="updateProfile"
+          @update-user="save"
         />
-      </div>
+      </fieldset>
     </SectionLayout>
     <SectionLayout
       with-border
@@ -295,10 +269,14 @@ export default {
       :title="$t('PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.TITLE')"
       :description="$t('PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.NOTE')"
     >
-      <MessageSignature
-        :message-signature="messageSignature"
-        @update-signature="updateSignature"
-      />
+      <fieldset :disabled="saving" :inert="saving" class="min-w-0">
+        <MessageSignature
+          ref="signatureEditor"
+          embedded
+          :message-signature="messageSignature"
+          @save="save"
+        />
+      </fieldset>
     </SectionLayout>
     <SectionLayout
       with-border
@@ -386,5 +364,12 @@ export default {
         @on-reset="resetAccessToken"
       />
     </SectionLayout>
+    <SaveBar
+      :has-changes="hasChanges"
+      :saving="saving"
+      :error="saveError"
+      @save="save"
+      @discard="discard"
+    />
   </div>
 </template>

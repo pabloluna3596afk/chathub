@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, watch, onBeforeUnmount, useTemplateRef } from 'vue';
-import { useTimeoutFn } from '@vueuse/core';
+import { ref, computed, watch, useTemplateRef } from 'vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import { onBeforeRouteLeave } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -16,6 +17,7 @@ import ArticleDiffPanel from 'dashboard/components-next/HelpCenter/Pages/Article
 import ArticleVersionHistoryPanel from './ArticleVersionHistoryPanel.vue';
 
 const props = defineProps({
+  persist: { type: Function, default: null },
   article: {
     type: Object,
     default: () => ({}),
@@ -88,36 +90,77 @@ onBeforeRouteLeave(() => {
   return false;
 });
 
-// Autosave 500ms after the last edit. It sends both title and content so an
-// edit to one never drops a recent edit to the other. `stop` cancels a queued
-// save; `isPending` tells the header to wait before allowing a publish.
-const {
-  isPending: isSaving,
-  start: debouncedSave,
-  stop: cancelSave,
-} = useTimeoutFn(
-  () =>
-    emit('saveArticle', {
+const editorResets = ref(0);
+const agents = useMapGetter('agents/getAgents');
+const categories = useMapGetter('categories/allCategories');
+const attributesFromArticle = () => ({
+  author_id: props.article?.author?.id ?? null,
+  category_id: props.article?.category?.id ?? null,
+  slug: props.article?.slug ?? '',
+  meta: {
+    title: props.article?.meta?.title || '',
+    description: props.article?.meta?.description || '',
+    tags: [...(props.article?.meta?.tags || [])],
+  },
+});
+const attributes = ref(attributesFromArticle());
+const persistDraft = async () => {
+  if (!localTitle.value.trim() || props.isRestoring) return false;
+  if (hasPendingUploads()) {
+    useAlert(t('HELP_CENTER.EDIT_ARTICLE_PAGE.HEADER.UPLOAD_IN_PROGRESS'));
+    return false;
+  }
+  if (props.persist)
+    return props.persist({
       title: localTitle.value,
       content: localContent.value,
-    }),
-  500,
-  { immediate: false }
-);
-
-// Definitive reseeds bump the id so the editor reloads instead of guessing echoes.
-const editorResets = ref(0);
-
+      ...JSON.parse(JSON.stringify(attributes.value)),
+    });
+  return false;
+};
+const formSave = useFormSave({
+  read: () => ({
+    title: localTitle.value,
+    content: localContent.value,
+    attributes: attributes.value,
+  }),
+  restore: saved => {
+    localTitle.value = saved.title;
+    localContent.value = saved.content;
+    attributes.value = saved.attributes;
+    editorResets.value += 1;
+  },
+  persist: persistDraft,
+  errorMessage: () => t('HELP_CENTER.EDIT_ARTICLE_PAGE.API.ERROR'),
+});
+const isSaving = formSave.saving;
 const syncLocalState = () => {
-  cancelSave();
   localTitle.value = effectiveTitle();
   localContent.value = effectiveContent();
+  attributes.value = attributesFromArticle();
   editorResets.value += 1;
+  formSave.accept();
 };
-
 const editorSessionId = computed(
   () => `${props.article?.id || 'new'}-${editorResets.value}`
 );
+const controlsArticle = computed(() => ({
+  ...props.article,
+  ...attributes.value,
+  title: localTitle.value,
+  draftTitle: localTitle.value,
+  author:
+    agents.value.find(agent => agent.id === attributes.value.author_id) ||
+    props.article.author,
+  category:
+    categories.value.find(
+      category => category.id === attributes.value.category_id
+    ) || props.article.category,
+}));
+const stageAttributes = values => {
+  if (isNewArticle.value) emit('saveArticle', values);
+  else Object.assign(attributes.value, values);
+};
 
 // Reseed on article switch or once a draft is published/discarded; close the
 // diff panel in the latter case since there's nothing left to compare.
@@ -130,15 +173,11 @@ watch(
 );
 
 const scheduleSave = () => {
-  if (props.isRestoring) return;
-  if (isNewArticle.value) {
+  if (!props.isRestoring && isNewArticle.value)
     emit('saveArticle', {
       title: localTitle.value,
       content: localContent.value,
     });
-    return;
-  }
-  debouncedSave();
 };
 
 // A create blocked by uploads re-runs on the next content change once they
@@ -154,16 +193,6 @@ const retryPendingCreate = () => {
     content: localContent.value,
   });
 };
-
-// Flush a queued save on unmount so leaving the editor doesn't drop the last edit.
-onBeforeUnmount(() => {
-  if (isNewArticle.value || !isSaving.value) return;
-  cancelSave();
-  emit('saveArticle', {
-    title: localTitle.value,
-    content: localContent.value,
-  });
-});
 
 const articleTitle = computed({
   get: () => localTitle.value,
@@ -233,7 +262,11 @@ const handleCreateArticle = event => {
 </script>
 
 <template>
-  <HelpCenterLayout :show-header-title="false" :show-pagination-footer="false">
+  <HelpCenterLayout
+    :show-header-title="false"
+    :show-pagination-footer="false"
+    :scroll-header="!isNewArticle"
+  >
     <template #header-actions>
       <ArticleEditorHeader
         :is-updating="isUpdating"
@@ -241,7 +274,7 @@ const handleCreateArticle = event => {
         :status="article.status"
         :article-id="article.id"
         :pending-changes="hasPendingChanges"
-        :is-saving="isSaving || isRestoring"
+        :is-saving="isSaving || formSave.hasChanges.value || isRestoring"
         :has-pending-uploads="hasPendingUploads"
         @go-back="onClickGoBack"
         @preview-article="previewArticle"
@@ -274,8 +307,10 @@ const handleCreateArticle = event => {
           @blur="handleCreateArticle"
         />
         <ArticleEditorControls
-          :article="article"
-          @save-article="values => emit('saveArticle', values)"
+          :key="editorSessionId"
+          :deferred="!isNewArticle"
+          :article="controlsArticle"
+          @save-article="stageAttributes"
           @set-author="setAuthorId"
           @set-category="setCategoryId"
           @preview-article="previewArticle"
@@ -293,6 +328,14 @@ const handleCreateArticle = event => {
         :enabled-menu-options="ARTICLE_EDITOR_MENU_OPTIONS"
         :uploads-blocked-message="uploadsBlockedMessage"
         :autofocus="!isNewArticle"
+      />
+      <SaveBar
+        v-if="!isNewArticle"
+        :has-changes="formSave.hasChanges.value"
+        :saving="formSave.saving.value"
+        :error="formSave.error.value"
+        @save="formSave.save"
+        @discard="formSave.discard"
       />
     </template>
   </HelpCenterLayout>

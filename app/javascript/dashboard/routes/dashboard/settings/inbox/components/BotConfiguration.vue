@@ -4,10 +4,13 @@ import { useAlert } from 'dashboard/composables';
 import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFieldSection.vue';
 import LoadingState from 'dashboard/components/widgets/LoadingState.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useOptionsFormSave } from 'dashboard/composables/useOptionsFormSave';
 import SelectInput from 'dashboard/components-next/select/Select.vue';
 
 export default {
   components: {
+    SaveBar,
     LoadingState,
     SettingsFieldSection,
     NextButton,
@@ -18,6 +21,16 @@ export default {
       type: Object,
       default: () => ({}),
     },
+  },
+  setup() {
+    return {
+      formSave: useOptionsFormSave({
+        fields: ['selectedAgentBotId'],
+        method: 'updateActiveAgentBot',
+        label: 'AGENT_BOTS.BOT_CONFIGURATION.TITLE',
+        errorMessage: 'AGENT_BOTS.BOT_CONFIGURATION.ERROR_MESSAGE',
+      }),
+    };
   },
   data() {
     return {
@@ -40,7 +53,9 @@ export default {
   },
   watch: {
     activeAgentBot() {
+      if (this.formSave.hasChanges.value) return;
       this.selectedAgentBotId = this.activeAgentBot.id;
+      this.formSave.accept();
     },
   },
   mounted() {
@@ -60,8 +75,10 @@ export default {
           botId: this.selectedAgentBotId ? this.selectedAgentBotId : undefined,
         });
         useAlert(this.$t('AGENT_BOTS.BOT_CONFIGURATION.SUCCESS_MESSAGE'));
+        return true;
       } catch (error) {
         useAlert(this.$t('AGENT_BOTS.BOT_CONFIGURATION.ERROR_MESSAGE'));
+        return false;
       }
     },
     async disconnectBot() {
@@ -86,7 +103,7 @@ export default {
 <template>
   <div class="mx-6 max-w-4xl">
     <LoadingState v-if="uiFlags.isFetching || uiFlags.isFetchingAgentBot" />
-    <form v-else @submit.prevent="updateActiveAgentBot">
+    <form v-else @submit.prevent="formSave.save">
       <SettingsFieldSection
         :label="$t('AGENT_BOTS.BOT_CONFIGURATION.TITLE')"
         :help-text="$t('AGENT_BOTS.BOT_CONFIGURATION.DESC')"
@@ -102,11 +119,6 @@ export default {
             <div class="col-span-1 lg:col-span-2 invisible" />
             <div class="col-span-1 lg:col-span-6 flex gap-2 mx-1">
               <NextButton
-                type="submit"
-                :label="$t('AGENT_BOTS.BOT_CONFIGURATION.SUBMIT')"
-                :is-loading="uiFlags.isSettingAgentBot"
-              />
-              <NextButton
                 type="button"
                 :disabled="!selectedAgentBotId"
                 :is-loading="uiFlags.isDisconnecting"
@@ -121,5 +133,13 @@ export default {
         </template>
       </SettingsFieldSection>
     </form>
+    <SaveBar
+      v-if="!formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </div>
 </template>

@@ -2033,7 +2033,7 @@
             "TITLE": "Example safety limits",
             "ADD": "Add all",
             "ADD_SINGLE": "Add this",
-            "SAVE": "Add and save (↵)",
+            "SAVE": "Add (↵)",
             "PLACEHOLDER": "Type in another safety limit..."
           },
           "NEW": {
@@ -2078,7 +2078,7 @@
             "TITLE": "Example response guidelines",
             "ADD": "Add all",
             "ADD_SINGLE": "Add this",
-            "SAVE": "Add and save (↵)",
+            "SAVE": "Add (↵)",
             "PLACEHOLDER": "Type in another response guideline..."
           },
           "NEW": {

@@ -5,6 +5,7 @@ import spanish from 'dashboard/i18n/locale/es/integrations.json';
 import { useStore } from 'dashboard/composables/store';
 import CaptainInboxes from 'dashboard/api/captain/inboxes';
 import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import FilterSelect from 'dashboard/components-next/filter/inputs/FilterSelect.vue';
 import AudienceGroup from './AudienceGroup.vue';
@@ -80,7 +81,7 @@ describe('inbox audience', () => {
     expect(wrapper.findComponent(TextArea).attributes('aria-label')).toBe(
       label
     );
-    await action(wrapper, 'Save').vm.$emit('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(dispatch).toHaveBeenCalledWith(
       'captainInboxes/setAudience',
@@ -113,7 +114,7 @@ describe('inbox audience', () => {
       .findComponent(TextArea)
       .vm.$emit('update:modelValue', ' @client \r\n\n@spam\n@client\n');
     await nextTick();
-    action(wrapper, 'Save').vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(dispatch).toHaveBeenCalledWith('captainInboxes/setAudience', {
       assistantId: 7,
@@ -134,7 +135,7 @@ describe('inbox audience', () => {
     wrapper.findComponent(FilterSelect).vm.$emit('update:modelValue', 'none');
     await nextTick();
     expect(wrapper.findComponent(TextArea).exists()).toBe(false);
-    action(wrapper, 'Save').vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(dispatch.mock.calls[0][1].audienceRules).toEqual({
       contact_scope: 'new',
@@ -150,8 +151,8 @@ describe('inbox audience', () => {
     wrapper.findComponent(TextArea).vm.$emit('update:modelValue', value);
     await nextTick();
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
-    expect(action(wrapper, 'Save').attributes('disabled')).toBeDefined();
-    action(wrapper, 'Save').vm.$emit('click');
+    expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(true);
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     expect(dispatch).not.toHaveBeenCalled();
   });
 
@@ -159,9 +160,8 @@ describe('inbox audience', () => {
     const wrapper = mountCard();
     await open(wrapper);
     wrapper.findComponent(TextArea).vm.$emit('update:modelValue', 'changed');
-    action(wrapper, 'Cancel').vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('discard');
     await nextTick();
-    await open(wrapper);
     expect(wrapper.findComponent(TextArea).props('modelValue')).toBe(
       '@client\n@spam'
     );
@@ -174,7 +174,7 @@ describe('inbox audience', () => {
     });
     const wrapper = mountCard();
     await open(wrapper);
-    action(wrapper, 'Save').vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toBe('Invalid audience');
     expect(wrapper.get('button').attributes('aria-expanded')).toBe('true');
@@ -185,7 +185,7 @@ describe('inbox audience', () => {
     async audienceMode => {
       const wrapper = mountCard({ audience_mode: audienceMode });
       await open(wrapper);
-      action(wrapper, 'Save').vm.$emit('click');
+      wrapper.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
       expect(dispatch.mock.calls[0][1]).toMatchObject({
         audienceMode,
@@ -208,11 +208,11 @@ describe('inbox audience', () => {
     await nextTick();
     const group = wrapper.findComponent(AudienceGroup);
     group.vm.validate = vi.fn(() => false);
-    action(wrapper, 'Save').vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(dispatch).not.toHaveBeenCalled();
     group.vm.validate = vi.fn(() => true);
-    action(wrapper, 'Save').vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(dispatch.mock.calls[0][1].audienceRules.tree).toEqual({
       operator: 'and',
@@ -230,12 +230,12 @@ describe('inbox audience', () => {
     );
     const wrapper = mountCard();
     await open(wrapper);
-    const save = action(wrapper, 'Save');
-    save.vm.$emit('click');
+    const save = wrapper.findComponent(SaveBar);
+    save.vm.$emit('save');
     await nextTick();
-    save.vm.$emit('click');
+    save.vm.$emit('save');
     expect(dispatch).toHaveBeenCalledTimes(1);
-    expect(save.attributes('disabled')).toBeDefined();
+    expect(save.props('saving')).toBe(true);
     finish();
     await flushPromises();
   });

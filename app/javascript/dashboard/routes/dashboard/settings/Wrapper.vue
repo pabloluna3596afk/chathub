@@ -8,6 +8,7 @@ const props = defineProps({
   headerTitle: { type: String, default: '' },
   icon: { type: String, default: '' },
   keepAlive: { type: Boolean, default: true },
+  routeViewKey: { type: String, default: '' },
   showBackButton: { type: Boolean, default: false },
   backUrl: { type: [String, Object], default: '' },
   fullWidth: { type: Boolean, default: false },
@@ -54,9 +55,13 @@ const viewClass = computed(() =>
     />
 
     <router-view v-slot="{ Component }" :class="viewClass">
-      <component :is="Component" v-if="!keepAlive" :key="$route.fullPath" />
+      <component
+        :is="Component"
+        v-if="!keepAlive"
+        :key="routeViewKey || $route.fullPath"
+      />
       <keep-alive v-else>
-        <component :is="Component" :key="$route.fullPath" />
+        <component :is="Component" :key="routeViewKey || $route.fullPath" />
       </keep-alive>
     </router-view>
   </div>

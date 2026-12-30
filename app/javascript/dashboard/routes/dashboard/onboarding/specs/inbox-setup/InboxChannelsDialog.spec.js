@@ -37,9 +37,13 @@ vi.mock('../../inbox-setup/useChannelConnect', () => ({
   }),
 }));
 
-const mountDialog = (onboardingV2 = false) =>
+const mountDialog = (onboardingV2 = false, inboxes = []) =>
   mount(InboxChannelsDialog, {
-    props: { inboxes: [], onboardingV2 },
+    props: { inboxes, onboardingV2 },
+    slots: {
+      channels:
+        '<template #channels="{ channels }"><span data-test="alternatives">{{ channels.map(channel => channel.type).join(",") }}</span></template>',
+    },
     global: {
       stubs: {
         Dialog: {
@@ -55,6 +59,39 @@ const mountDialog = (onboardingV2 = false) =>
   });
 
 describe('InboxChannelsDialog channel availability', () => {
+  it.each([
+    ['website', 'Channel::WebWidget'],
+    ['telegram', 'Channel::Telegram'],
+    ['line', 'Channel::Line'],
+  ])(
+    'removes an existing %s from onboarding alternatives',
+    async (type, channelType) => {
+      const wrapper = mountDialog(true);
+      expect(
+        wrapper.get('[data-test="alternatives"]').text().split(',')
+      ).toContain(type);
+      await wrapper.setProps({
+        inboxes: [{ id: 1, channel_type: channelType }],
+      });
+      expect(
+        wrapper.get('[data-test="alternatives"]').text().split(',')
+      ).not.toContain(type);
+      await wrapper.setProps({ inboxes: [] });
+      expect(
+        wrapper.get('[data-test="alternatives"]').text().split(',')
+      ).toContain(type);
+    }
+  );
+
+  it('preserves existing channels in legacy onboarding alternatives', () => {
+    const wrapper = mountDialog(false, [
+      { id: 1, channel_type: 'Channel::WebWidget' },
+    ]);
+    expect(
+      wrapper.get('[data-test="alternatives"]').text().split(',')
+    ).toContain('website');
+  });
+
   afterEach(() => {
     delete window.chatwootConfig;
     isOnChatwootCloud.value = false;

@@ -8,6 +8,7 @@ defineProps({
   description: { type: String, default: '' },
   category: { type: String, default: '' },
   saving: { type: Boolean, default: false },
+  creating: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -76,6 +77,7 @@ const { t } = useI18n();
             @click="emit('open-exit')"
           />
           <NextButton
+            v-if="creating"
             blue
             solid
             class="!h-10 !min-h-10 !px-3 !py-0"

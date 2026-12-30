@@ -1871,6 +1871,12 @@ export default {
       ref="confirmDialog"
       :title="$t('CONVERSATION.REPLYBOX.UNDEFINED_VARIABLES.TITLE')"
       :description="undefinedVariableMessage"
+      :confirm-label="
+        $t('CONVERSATION.REPLYBOX.UNDEFINED_VARIABLES.CONFIRM.YES')
+      "
+      :cancel-label="
+        $t('CONVERSATION.REPLYBOX.UNDEFINED_VARIABLES.CONFIRM.CANCEL')
+      "
     />
     <woot-confirm-modal
       ref="assignBeforeReplyDialog"

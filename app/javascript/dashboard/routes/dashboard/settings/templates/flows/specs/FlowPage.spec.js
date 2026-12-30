@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import FlowPage from '../FlowPage.vue';
 import FlowNewDialog from '../FlowNewDialog.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 const DialogStub = {
   name: 'Dialog',
   data: () => ({ isOpen: false }),
@@ -186,7 +188,10 @@ it('guards route exits and route changes while allowing the first saved address'
     .setValue('Unsaved edit');
   const leaving = guards.leave();
   await flushPromises();
-  builder.findComponent('[data-testid="flow-leave-dialog"]').vm.$emit('close');
+  builder
+    .findComponent(UnsavedChangesGuard)
+    .findComponent(Dialog)
+    .vm.$emit('close');
   await expect(leaving).resolves.toBe(false);
   const changing = guards.update({
     name: 'settings_flow_edit',
@@ -194,7 +199,8 @@ it('guards route exits and route changes while allowing the first saved address'
   });
   await flushPromises();
   builder
-    .findComponent('[data-testid="flow-leave-dialog"]')
+    .findComponent(UnsavedChangesGuard)
+    .findComponent(Dialog)
     .vm.$emit('confirm');
   await expect(changing).resolves.toBe(true);
   expect(

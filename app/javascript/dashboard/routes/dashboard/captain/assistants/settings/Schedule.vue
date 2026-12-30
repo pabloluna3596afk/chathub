@@ -17,6 +17,6 @@ const { nameRichFrom } = useAssistantName(assistant);
       nameRichFrom(t('CAPTAIN.ASSISTANTS.SETTINGS.SCHEDULE.DESCRIPTION'))
     "
   >
-    <AssistantScheduleForm :assistant="assistant" @submit="updateAssistant" />
+    <AssistantScheduleForm :assistant="assistant" :persist="updateAssistant" />
   </SettingsPageLayout>
 </template>

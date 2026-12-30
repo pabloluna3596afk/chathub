@@ -1,6 +1,6 @@
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import AssistantBasicSettingsForm from './AssistantBasicSettingsForm.vue';
 
@@ -31,7 +31,7 @@ describe('Assistant document auto-sync preference', () => {
     wrapper
       .findAllComponents(Input)[0]
       .vm.$emit('update:modelValue', 'Otro nombre');
-    wrapper.findComponent(Button).vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
 
     expect(wrapper.emitted('submit')[0][0]).toMatchObject({
@@ -53,7 +53,7 @@ describe('Assistant document auto-sync preference', () => {
     const checkbox = wrapper.findAll('input[type="checkbox"]').at(-1);
     expect(checkbox.element.checked).toBe(true);
     await checkbox.setValue(false);
-    wrapper.findComponent(Button).vm.$emit('click');
+    wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
 
     expect(

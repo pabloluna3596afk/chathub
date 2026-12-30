@@ -38,11 +38,14 @@ export default {
     {
       path: frontendURL('accounts/:accountId/settings/teams'),
       component: SettingsContent,
-      props: () => {
+      props: route => {
         return {
           headerTitle: 'TEAMS_SETTINGS.HEADER',
           icon: 'people-team',
           showBackButton: true,
+          routeViewKey: String(route.name).startsWith('settings_teams_edit')
+            ? `team:${route.params.accountId}:${route.params.teamId}`
+            : route.fullPath,
         };
       },
       children: [

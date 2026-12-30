@@ -1,4 +1,8 @@
 <script>
+import { getCurrentInstance } from 'vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { providePageSave } from 'dashboard/composables/usePageSave';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import { mapGetters } from 'vuex';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { shouldBeUrl } from 'shared/helpers/Validators';
@@ -43,6 +47,7 @@ import {
   getInboxIconByType,
   getInboxIdentifier,
   INBOX_TYPES,
+  INBOX_CODE_QUERY,
 } from 'dashboard/helper/inbox';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { LocalStorage } from 'shared/helpers/localStorage';
@@ -54,8 +59,16 @@ import AccessToken from 'dashboard/routes/dashboard/settings/profile/AccessToken
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 
+const WIDGET_EDITABLE_FEATURES = [
+  'attachments',
+  'emoji_picker',
+  'end_conversation',
+  'use_inbox_avatar_for_bot',
+];
+
 export default {
   components: {
+    SaveBar,
     Checkbox,
     Banner,
     BotConfiguration,
@@ -97,12 +110,70 @@ export default {
   },
   mixins: [inboxMixin],
   setup() {
-    return { v$: useVuelidate() };
+    const vm = getCurrentInstance().proxy;
+    const pageSave = providePageSave();
+    const fields = [
+      'avatarUrl',
+      'greetingEnabled',
+      'greetingMessage',
+      'emailCollectEnabled',
+      'senderNameType',
+      'businessName',
+      'locktoSingleConversation',
+      'allowMessagesAfterResolved',
+      'continuityViaEmail',
+      'selectedInboxName',
+      'channelWebsiteUrl',
+      'webhookUrl',
+      'channelWelcomeTitle',
+      'channelWelcomeTagline',
+      'selectedFeatureFlags',
+      'replyTime',
+      'selectedPortalSlug',
+      'widgetBubblePosition',
+      'widgetBubbleType',
+      'widgetBubbleLauncherTitle',
+      'widgetColor',
+    ];
+    const mainSave = useFormSave({
+      initiallyReady: false,
+      page: pageSave,
+      read: () =>
+        Object.fromEntries(
+          fields.map(field => [
+            field,
+            field === 'selectedFeatureFlags'
+              ? vm.widgetFeatureFlags
+              : (vm[field] ?? null),
+          ])
+        ),
+      restore: saved => {
+        Object.assign(vm, saved);
+        vm.avatarFile = null;
+      },
+      persist: () => vm.updateInbox(),
+      errorMessage: () => vm.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'),
+      label: () => vm.$t('INBOX_MGMT.SETTINGS'),
+    });
+    const catalogSave = useFormSave({
+      initiallyReady: false,
+      page: pageSave,
+      read: () => vm.catalogId || '',
+      restore: saved => {
+        vm.catalogId = saved;
+      },
+      persist: () => vm.updateCatalog(),
+      errorMessage: () => vm.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'),
+      label: () => vm.$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_CATALOG_ID.LABEL'),
+    });
+    return { v$: useVuelidate(), pageSave, mainSave, catalogSave };
   },
   data() {
     return {
       avatarFile: null,
       avatarUrl: '',
+      widgetColor: '',
+      visitedTabs: ['inbox-settings'],
       greetingEnabled: true,
       greetingMessage: '',
       emailCollectEnabled: false,
@@ -133,6 +204,11 @@ export default {
     };
   },
   computed: {
+    widgetFeatureFlags() {
+      return this.selectedFeatureFlags
+        .filter(flag => WIDGET_EDITABLE_FEATURES.includes(flag))
+        .sort();
+    },
     ...mapGetters({
       accountId: 'getCurrentAccountId',
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
@@ -333,6 +409,9 @@ export default {
     inboxName() {
       return this.inbox.name;
     },
+    showWidgetCodeOnLoad() {
+      return this.$route.query.show === INBOX_CODE_QUERY.show;
+    },
     inboxIdentifier() {
       return getInboxIdentifier(this.inbox);
     },
@@ -467,7 +546,7 @@ export default {
             this.setTabFromRouteParam();
             this.openWhatsAppManualMigrationIfRequested();
           });
-        } else {
+        } else if (!this.mainSave.hasChanges.value) {
           this.selectedFeatureFlags = newInbox?.selected_feature_flags || [];
         }
       },
@@ -558,6 +637,8 @@ export default {
     },
     syncInboxData() {
       if (!this.inbox || !this.inbox.id) return;
+      this.visitedTabs = ['inbox-settings'];
+      this.widgetColor = this.inbox.widget_color;
 
       this.avatarUrl = this.inbox.avatar_url;
       this.selectedInboxName = this.inbox.name;
@@ -594,6 +675,8 @@ export default {
         this.widgetBubbleType = 'standard';
         this.widgetBubbleLauncherTitle = '';
       }
+      this.mainSave.accept();
+      this.catalogSave.accept();
     },
     async fetchHealthData() {
       if (!this.inbox) return;
@@ -662,6 +745,8 @@ export default {
     },
     onTabChange(selectedTabIndex) {
       this.selectedTabIndex = selectedTabIndex;
+      const key = this.tabs[selectedTabIndex].key;
+      if (!this.visitedTabs.includes(key)) this.visitedTabs.push(key);
       this.updateRouteWithoutRefresh(selectedTabIndex);
     },
     updateRouteWithoutRefresh(selectedTabIndex) {
@@ -685,14 +770,18 @@ export default {
       }
       const tabIndex = this.tabs.findIndex(tab => tab.key === tabParam);
       this.selectedTabIndex = tabIndex === -1 ? 0 : tabIndex;
+      const key = this.tabs[this.selectedTabIndex].key;
+      if (!this.visitedTabs.includes(key)) this.visitedTabs.push(key);
     },
     async updateInbox() {
+      this.v$.$touch();
+      if (this.isAPIInbox ? this.v$.webhookUrl.$invalid : this.v$.$invalid)
+        return false;
       const bubbleSettings = {
         position: this.widgetBubblePosition,
         type: this.widgetBubbleType,
         launcherTitle: this.widgetBubbleLauncherTitle,
       };
-      LocalStorage.set(this.widgetBuilderStorageKey, bubbleSettings);
 
       try {
         const payload = {
@@ -711,12 +800,17 @@ export default {
           sender_name_type: this.senderNameType,
           business_name: this.businessName || null,
           channel: {
-            widget_color: this.inbox.widget_color,
+            widget_color: this.widgetColor,
             website_url: this.channelWebsiteUrl,
             webhook_url: this.webhookUrl,
             welcome_title: this.channelWelcomeTitle || '',
             welcome_tagline: this.channelWelcomeTagline || '',
-            selectedFeatureFlags: this.selectedFeatureFlags,
+            selectedFeatureFlags: [
+              ...(this.inbox.selected_feature_flags || []).filter(
+                flag => !WIDGET_EDITABLE_FEATURES.includes(flag)
+              ),
+              ...this.widgetFeatureFlags,
+            ],
             reply_time: this.replyTime || 'in_a_few_minutes',
             continuity_via_email:
               this.isInboundEmailEnabled && this.continuityViaEmail,
@@ -726,26 +820,36 @@ export default {
           payload.avatar = this.avatarFile;
         }
         await this.$store.dispatch('inboxes/updateInbox', payload);
-        if (this.isAWhatsAppCloudChannel) {
-          const { catalog_id: previous, ...otherConfig } =
-            this.inbox.provider_config || {};
-          const catalogId = this.catalogId?.trim();
-          if ((previous || '') !== (catalogId || '')) {
-            await this.$store.dispatch('inboxes/updateInbox', {
-              id: this.currentInboxId,
-              formData: false,
-              channel: {
-                provider_config: catalogId
-                  ? { ...otherConfig, catalog_id: catalogId }
-                  : otherConfig,
-              },
-            });
-          }
-        }
+        LocalStorage.set(this.widgetBuilderStorageKey, bubbleSettings);
         useAlert(this.$t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
         this.showBusinessNameInput = false;
+        return true;
       } catch (error) {
         useAlert(error.message || this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+        return false;
+      }
+    },
+    async updateCatalog() {
+      try {
+        const { catalog_id: previous, ...otherConfig } =
+          this.inbox.provider_config || {};
+        const catalogId = this.catalogId?.trim();
+        if ((previous || '') !== (catalogId || '')) {
+          await this.$store.dispatch('inboxes/updateInbox', {
+            id: this.currentInboxId,
+            formData: false,
+            channel: {
+              provider_config: catalogId
+                ? { ...otherConfig, catalog_id: catalogId }
+                : otherConfig,
+            },
+          });
+        }
+        useAlert(this.$t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
+        return true;
+      } catch (error) {
+        useAlert(error.message || this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+        return false;
       }
     },
     handleImageUpload({ file, url }) {
@@ -803,9 +907,11 @@ export default {
   </div>
   <div
     v-else
-    class="grid grid-cols-1 grid-rows-[auto_1fr] h-full flex-grow flex-shrink pr-0 pl-0 w-full min-w-0 settings"
+    v-overlay-scrollbar
+    class="flex flex-col h-full flex-grow flex-shrink overflow-y-auto pr-0 pl-0 w-full min-w-0 settings"
   >
     <SettingIntroBanner
+      class="shrink-0"
       :header-image="inbox.avatarUrl"
       :header-title="inboxName"
       :header-identifier="inboxIdentifier"
@@ -826,10 +932,7 @@ export default {
         />
       </woot-tabs>
     </SettingIntroBanner>
-    <section
-      v-overlay-scrollbar
-      class="w-full overflow-auto pt-8 pb-[max(2rem,var(--copilot-clearance,2rem))]"
-    >
+    <section class="w-full pt-8 pb-[max(2rem,var(--copilot-clearance,2rem))]">
       <div class="max-w-7xl mx-auto w-full">
         <MicrosoftReauthorize
           v-if="microsoftUnauthorized"
@@ -905,7 +1008,7 @@ export default {
         />
 
         <div
-          v-if="selectedTabKey === 'inbox-settings'"
+          v-show="selectedTabKey === 'inbox-settings'"
           class="flex flex-col md:flex-row items-center lg:items-start justify-between gap-5 lg:gap-10 mx-6"
         >
           <div
@@ -1093,15 +1196,6 @@ export default {
                   class="!mb-0"
                   type="text"
                 />
-                <NextButton
-                  :label="
-                    $t(
-                      'INBOX_MGMT.EDIT.SENDER_NAME_SECTION.BUSINESS_NAME.SAVE_BUTTON_TEXT'
-                    )
-                  "
-                  class="flex-shrink-0"
-                  @click="updateInbox"
-                />
               </div>
 
               <template #extra>
@@ -1162,7 +1256,7 @@ export default {
                 :label="$t('INBOX_MGMT.ADD.WEBSITE_CHANNEL.WIDGET_COLOR.LABEL')"
               >
                 <div class="justify-start">
-                  <ColorPicker v-model="inbox.widget_color" />
+                  <ColorPicker v-model="widgetColor" />
                 </div>
               </SettingsFieldSection>
               <SettingsFieldSection
@@ -1438,25 +1532,6 @@ export default {
                 </template>
               </SettingsToggleSection>
             </SettingsAccordion>
-
-            <div class="w-full flex justify-end items-center py-4 mt-2">
-              <NextButton
-                v-if="isAPIInbox"
-                type="submit"
-                :disabled="v$.webhookUrl.$invalid"
-                :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-                :is-loading="uiFlags.isUpdating"
-                @click="updateInbox"
-              />
-              <NextButton
-                v-else
-                type="submit"
-                :disabled="v$.$invalid"
-                :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-                :is-loading="uiFlags.isUpdating"
-                @click="updateInbox"
-              />
-            </div>
           </div>
 
           <div
@@ -1473,21 +1548,27 @@ export default {
                 :logo="avatarUrl"
                 is-online
                 :reply-time="replyTime"
-                :color="inbox.widget_color"
+                :color="widgetColor"
                 :widget-bubble-position="widgetBubblePosition"
                 :widget-bubble-launcher-title="widgetBubbleLauncherTitle"
                 :widget-bubble-type="widgetBubbleType"
                 :web-widget-script="inbox.web_widget_script"
+                :initial-show-code="showWidgetCodeOnLoad"
               />
             </div>
           </div>
         </div>
 
-        <div v-if="selectedTabKey === 'collaborators'" class="mx-6 max-w-4xl">
+        <div
+          v-if="visitedTabs.includes('collaborators')"
+          v-show="selectedTabKey === 'collaborators'"
+          class="mx-6 max-w-4xl"
+        >
           <CollaboratorsPage :inbox="inbox" />
         </div>
         <div
-          v-if="selectedTabKey === 'configuration'"
+          v-if="visitedTabs.includes('configuration')"
+          v-show="selectedTabKey === 'configuration'"
           class="mx-6"
           :class="isAWebWidgetInbox ? 'max-w-7xl' : 'max-w-4xl'"
         >
@@ -1505,16 +1586,28 @@ export default {
         >
           <WhatsappCallingPage :inbox="inbox" />
         </div>
-        <div v-if="selectedTabKey === 'csat'">
+        <div
+          v-if="visitedTabs.includes('csat')"
+          v-show="selectedTabKey === 'csat'"
+        >
           <CustomerSatisfactionPage :inbox="inbox" />
         </div>
-        <div v-if="selectedTabKey === 'pre-chat-form'">
+        <div
+          v-if="visitedTabs.includes('pre-chat-form')"
+          v-show="selectedTabKey === 'pre-chat-form'"
+        >
           <PreChatFormSettings :inbox="inbox" />
         </div>
-        <div v-if="selectedTabKey === 'business-hours'">
+        <div
+          v-if="visitedTabs.includes('business-hours')"
+          v-show="selectedTabKey === 'business-hours'"
+        >
           <WeeklyAvailability :inbox="inbox" />
         </div>
-        <div v-if="selectedTabKey === 'bot-configuration'">
+        <div
+          v-if="visitedTabs.includes('bot-configuration')"
+          v-show="selectedTabKey === 'bot-configuration'"
+        >
           <BotConfiguration :inbox="inbox" />
         </div>
         <div v-if="selectedTabKey === 'whatsapp-health'">
@@ -1545,6 +1638,13 @@ export default {
           @reconnect="transferWhatsAppToManualSetup"
         />
       </div>
+      <SaveBar
+        :has-changes="pageSave.hasChanges.value"
+        :saving="pageSave.saving.value"
+        :failed-sections="pageSave.error.value"
+        @save="pageSave.save"
+        @discard="pageSave.discard"
+      />
     </section>
   </div>
 </template>

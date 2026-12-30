@@ -4,9 +4,16 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import StepProgress from 'dashboard/components/ui/StepProgress.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { providePageSave } from 'dashboard/composables/usePageSave';
 
 const { t } = useI18n();
 const route = useRoute();
+const pageSave = providePageSave();
+const allowNavigation = to =>
+  ['settings_teams_edit', 'settings_teams_edit_members'].includes(to.name) &&
+  to.params.teamId === route.params.teamId &&
+  to.params.accountId === route.params.accountId;
 
 // Route name => step name, in order.
 const steps = computed(() => ({
@@ -33,7 +40,19 @@ const currentStep = computed(() =>
           :aria-label="t('TEAMS_SETTINGS.EDIT_FLOW.CREATE.TITLE')"
         />
       </div>
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <KeepAlive :key="`${route.params.accountId}:${route.params.teamId}`">
+          <component :is="Component" :key="route.name" />
+        </KeepAlive>
+      </router-view>
+      <SaveBar
+        :has-changes="pageSave.hasChanges.value"
+        :saving="pageSave.saving.value"
+        :failed-sections="pageSave.error.value"
+        :allow-navigation="allowNavigation"
+        @save="pageSave.save"
+        @discard="pageSave.discard"
+      />
     </div>
   </OverlayScrollArea>
 </template>

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
-const emit = defineEmits(['confirm']);
+const emit = defineEmits(['confirm', 'cancel']);
 
 const { t } = useI18n();
 const dialogRef = ref(null);
@@ -30,5 +30,6 @@ defineExpose({
     :confirm-button-label="t('INBOX_MGMT.CSAT.TEMPLATE_UPDATE_DIALOG.CONFIRM')"
     :cancel-button-label="t('INBOX_MGMT.CSAT.TEMPLATE_UPDATE_DIALOG.CANCEL')"
     @confirm="handleDialogConfirm"
+    @close="emit('cancel')"
   />
 </template>

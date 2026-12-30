@@ -26,12 +26,15 @@ defineProps({
 const { t } = useI18n();
 const { assistant } = useAssistantSettings();
 const route = useRoute();
+const pageTab = route.name;
 const router = useRouter();
 const { isCloudFeatureEnabled } = useAccount();
 const { isAdmin } = useAdmin();
 
 const uiFlags = useMapGetter('captainAssistants/getUIFlags');
-const isFetching = computed(() => uiFlags.value.fetchingItem);
+const isFetching = computed(
+  () => uiFlags.value.fetchingItem && !assistant.value?.id
+);
 
 const isCaptainV2Enabled = computed(() =>
   isCloudFeatureEnabled(FEATURE_FLAGS.CAPTAIN_V2)
@@ -108,7 +111,7 @@ const tabs = computed(() => {
 });
 
 const activeTab = computed({
-  get: () => route.name,
+  get: () => pageTab,
   set: name =>
     router.push({
       name,
