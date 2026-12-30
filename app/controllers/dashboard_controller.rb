@@ -67,7 +67,7 @@ class DashboardController < ActionController::Base
     @portal = Portal.find_by(custom_domain: domain)
     return unless @portal
 
-    if @portal.account.suspended?
+    if @portal.archived? || @portal.account.suspended?
       no_store
       return head :not_found
     end
@@ -77,7 +77,7 @@ class DashboardController < ActionController::Base
     @locale = @portal.default_locale
     request.variant = :documentation if @portal.layout == 'documentation'
     load_home_data
-    render 'public/api/v1/portals/show', layout: 'portal', portal: @portal and return
+    render 'public/api/v1/portals/show', layout: 'portal', portal: @portal
   end
 
   def app_config
