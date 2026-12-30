@@ -18,27 +18,36 @@ import {
 } from 'dashboard/helper/contactTableColumns';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import ContactEditDialog from 'dashboard/components-next/Contacts/ContactEditDialog.vue';
+import { useMediaQuery } from '@vueuse/core';
+import { ALLOWED_CONTACTS_PER_PAGE } from 'dashboard/helper/contactTableColumns';
 import ConfirmContactDeleteDialog from 'dashboard/components-next/Contacts/ContactsForm/ConfirmContactDeleteDialog.vue';
 import ContactTableLabels from 'dashboard/components-next/Contacts/ContactsTable/ContactTableLabels.vue';
 
 const props = defineProps({
   contacts: { type: Array, default: () => [] },
   selectedContactIds: { type: Array, default: () => [] },
-  activeSort: { type: String, default: 'last_activity_at' },
-  activeOrdering: { type: String, default: '' },
+  total: { type: Number, default: 0 },
+  unfilteredTotal: { type: Number, default: null },
+  contextFiltered: { type: Boolean, default: false },
+  searchable: { type: Boolean, default: true },
   isLoading: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['toggleContact', 'showContact', 'update:sort']);
+const emit = defineEmits(['toggleContact', 'showContact', 'clear']);
+const state = defineModel('state', { type: Object, required: true });
+const isMobile = useMediaQuery('(max-width: 767px)');
+const contactToEdit = ref(null);
+const editDialogRef = ref(null);
 
 const { contactDisplayName } = useContactName();
 
 const { contactColumns } = useContactOwner();
 
 const { isAdmin } = useAdmin();
-const EMPTY = '—';
+const EMPTY = '';
 const exactTimestamp = useExactTimestamp();
 
 const { t, locale } = useI18n();
@@ -90,6 +99,15 @@ const contactToDelete = ref(null);
 const deleteDialogRef = ref(null);
 
 const rowActions = () => [
+  ...(isMobile.value
+    ? [
+        {
+          action: 'edit',
+          label: t('CONTACTS_LAYOUT.HEADER.EDIT'),
+          icon: 'i-lucide-pencil',
+        },
+      ]
+    : []),
   {
     action: 'open',
     label: t('CONTACTS_LAYOUT.CARD.OPEN'),
@@ -108,6 +126,11 @@ const rowActions = () => [
 
 const handleRowAction = async ({ row, action }) => {
   if (action === 'open') emit('showContact', row.id);
+  if (action === 'edit') {
+    contactToEdit.value = row;
+    await nextTick();
+    editDialogRef.value.open();
+  }
   if (action === 'delete') {
     contactToDelete.value = { id: row.id, name: row.name };
     await nextTick();
@@ -161,6 +184,10 @@ const cellText = (contact, column) => {
       return contact.email;
     case 'identifier':
       return contact.identifier;
+    case 'labels':
+      return (contact.labels || []).join(', ');
+    case 'assigned_agent':
+      return assignedAgentName(contact);
     case 'company_name':
       return companyName(contact);
     case 'city':
@@ -182,16 +209,34 @@ const cellText = (contact, column) => {
   }
 };
 
-const columnClass = column => {
-  if (column.key === 'name') return 'w-[15rem] min-w-[15rem] max-w-[15rem]';
-  if (column.key === 'labels') return 'min-w-[7rem]';
-  if (column.key === 'assigned_agent') return 'min-w-[10rem] max-w-[14rem]';
-  if (column.key === 'email') return 'min-w-[12rem] max-w-[20rem]';
-  if (column.key === 'phone_number') return 'min-w-[8.5rem]';
-  if (column.key === 'last_activity_at' || column.key === 'created_at') {
-    return 'min-w-[8rem]';
+const columnLayout = column => {
+  if (column.key === 'name')
+    return { priority: 'essential', minWidth: 12, name: true };
+  if (column.key === 'phone_number')
+    return {
+      priority: 'essential',
+      minWidth: 10,
+      maxWidth: 14,
+      subtitle: true,
+    };
+  if (column.key === 'email')
+    return {
+      priority: 'essential',
+      minWidth: 14,
+      maxWidth: 20,
+      subtitle: true,
+    };
+  if (['company_name', 'assigned_agent', 'labels'].includes(column.key)) {
+    return { priority: 'useful', minWidth: 10, maxWidth: 16, subtitle: true };
   }
-  return 'min-w-[7rem] max-w-[18rem]';
+  return {
+    priority: 'extra',
+    minWidth: 10,
+    maxWidth: 16,
+    subtitle: ['document_number', 'identifier', 'city', 'country'].includes(
+      column.key
+    ),
+  };
 };
 
 const tableColumns = computed(() =>
@@ -204,7 +249,7 @@ const tableColumns = computed(() =>
       sortKey: column.sortable ? column.sortKey : undefined,
       numeric: column.numeric,
       tabular: column.key === 'phone_number',
-      class: columnClass(column),
+      ...columnLayout(column),
       value: contact => cellText(contact, column),
     }))
 );
@@ -215,7 +260,18 @@ const showsCompany = computed(() =>
 </script>
 
 <template>
-  <CompactTable
+  <ListTable
+    v-model:state="state"
+    server-side
+    :searchable="searchable"
+    :total="total"
+    :unfiltered-total="unfilteredTotal"
+    :context-filtered="contextFiltered"
+    :per-page-options="ALLOWED_CONTACTS_PER_PAGE"
+    :count-label="
+      count => t('CONTACTS_LAYOUT.TABLE.COUNT', count, { n: count })
+    "
+    :search-placeholder="t('CONTACTS_LAYOUT.HEADER.SEARCH_PLACEHOLDER')"
     fill
     clickable
     selectable
@@ -229,21 +285,22 @@ const showsCompany = computed(() =>
       contact =>
         t('GENERAL.ACCESSIBILITY.SELECT_CONTACT', { name: contact.name })
     "
-    :active-sort="activeSort"
-    :active-ordering="activeOrdering"
     :row-actions="rowActions"
     :is-loading="isLoading"
     :is-updating="isUpdating"
     :loading-rows="15"
+    @clear="emit('clear')"
     @row-click="emit('showContact', $event.id)"
     @toggle-row="emit('toggleContact', $event)"
     @toggle-all="toggleSelectAll"
-    @update:sort="emit('update:sort', $event)"
     @action="handleRowAction"
   >
+    <template #toolbar><slot name="toolbar" /></template>
+    <template #empty><slot name="empty" /></template>
     <template #leading="{ row: contact, size }">
       <Avatar
         :name="contact.name"
+        rounded-full
         :src="contact.thumbnail"
         :size="size"
         hide-offline-status
@@ -260,8 +317,19 @@ const showsCompany = computed(() =>
         {{ companyName(contact) }}
       </span>
     </template>
+    <template #card-status="{ row: contact }">
+      <span
+        v-if="!showsCompany && companyName(contact)"
+        class="min-w-0 truncate text-xs text-n-slate-11"
+      >
+        {{ companyName(contact) }}
+      </span>
+    </template>
     <template #cell-labels="{ row: contact }">
-      <ContactTableLabels :label-titles="contact.labels || []" />
+      <ContactTableLabels
+        v-if="contact.labels?.length"
+        :label-titles="contact.labels"
+      />
     </template>
     <template #cell-assigned_agent="{ row: contact }">
       <span
@@ -270,6 +338,7 @@ const showsCompany = computed(() =>
       >
         <Avatar
           :name="assignedAgentName(contact)"
+          rounded-full
           :src="contact.assignedAgent?.thumbnail"
           :size="20"
           hide-offline-status
@@ -288,14 +357,19 @@ const showsCompany = computed(() =>
     >
       <span
         v-if="contact[field]"
-        class="block truncate"
+        class="block whitespace-nowrap"
         :data-tip="exactTimestamp(contact[field])"
       >
         {{ column.value(contact) }}
       </span>
       <span v-else class="text-n-slate-10">{{ EMPTY }}</span>
     </template>
-  </CompactTable>
+  </ListTable>
+  <ContactEditDialog
+    v-if="contactToEdit"
+    ref="editDialogRef"
+    :selected-contact="contactToEdit"
+  />
   <ConfirmContactDeleteDialog
     v-if="contactToDelete"
     ref="deleteDialogRef"

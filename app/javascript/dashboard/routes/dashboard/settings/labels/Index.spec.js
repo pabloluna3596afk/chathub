@@ -2,6 +2,7 @@ import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import Index from './Index.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { useAlert } from 'dashboard/composables';
 import LabelsAPI from 'dashboard/api/labels';
@@ -9,7 +10,18 @@ import LabelUsage from './LabelUsage.vue';
 
 const { isAdmin } = vi.hoisted(() => ({ isAdmin: { value: true } }));
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('vue-i18n', async () => {
+  const { ref } = await import('vue');
+  return { useI18n: () => ({ t: key => key, locale: ref('en') }) };
+});
+vi.mock('@vueuse/core', async importOriginal => {
+  const actual = await importOriginal();
+  const { ref } = await import('vue');
+  return {
+    ...actual,
+    useElementSize: () => ({ width: ref(1440), height: ref(1000) }),
+  };
+});
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAdmin', async () => {
   const { computed } = await import('vue');
@@ -88,6 +100,7 @@ const mountIndex = (dispatch, mounter = shallowMount) =>
         },
       ],
       stubs: {
+        ListTable: false,
         SettingsPresetLibrary: true,
         WootLabel: { props: ['title'], template: '<b>{{ title }}</b>' },
         SettingsLayout: {
@@ -111,6 +124,7 @@ const mountIndex = (dispatch, mounter = shallowMount) =>
 
 describe('Labels responsive list', () => {
   beforeEach(async () => {
+    sessionStorage.clear();
     isAdmin.value = true;
     useAlert.mockClear();
     LabelsAPI.getConversationCounts.mockResolvedValue({
@@ -136,7 +150,7 @@ describe('Labels responsive list', () => {
       'sidebar',
     ]);
     await wrapper
-      .getComponent({ name: 'BaseSettingsHeader' })
+      .getComponent(ListToolbar)
       .vm.$emit('update:searchQuery', 'urgent');
     expect(table.props('rows')).toEqual([labels[1]]);
     wrapper.unmount();

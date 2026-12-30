@@ -500,6 +500,8 @@ RSpec.describe 'Contacts API', type: :request do
         expect(response).to have_http_status(:success)
         response_body = response.parsed_body
         expect(response_body['meta']['has_more']).to be(false)
+        expect(response_body['meta']['total_count']).to eq(1)
+        expect(response_body['meta']['unfiltered_count']).to eq(account.contacts.count)
         expect(response_body['meta']['count']).to eq(1)
       end
 
@@ -515,6 +517,8 @@ RSpec.describe 'Contacts API', type: :request do
         expect(response).to have_http_status(:success)
         response_body = response.parsed_body
         expect(response_body['meta']['has_more']).to be(true)
+        expect(response_body['meta']['total_count']).to eq(16)
+        expect(response_body['meta']['unfiltered_count']).to eq(account.contacts.count)
         expect(response_body['meta']['count']).to eq(15)
         expect(response_body['payload'].length).to eq(15)
       end
@@ -531,6 +535,8 @@ RSpec.describe 'Contacts API', type: :request do
         expect(response).to have_http_status(:success)
         response_body = response.parsed_body
         expect(response_body['meta']['has_more']).to be(false)
+        expect(response_body['meta']['total_count']).to eq(16)
+        expect(response_body['meta']['unfiltered_count']).to eq(account.contacts.count)
         expect(response_body['meta']['count']).to eq(1)
         expect(response_body['payload'].length).to eq(1)
       end
@@ -573,6 +579,8 @@ RSpec.describe 'Contacts API', type: :request do
         create(:contact, account: account, name: 'José', email: 'jose@co.com', additional_attributes: { country_code: 'CO' })
         match = create(:contact, account: account, name: 'José', email: 'jose@us.com', additional_attributes: { country_code: 'US' })
 
+        create(:contact, account: account, name: 'Visitor only', email: nil, phone_number: nil, identifier: nil, contact_type: :visitor)
+
         post "/api/v1/accounts/#{account.id}/contacts/filter?q=jose&page=1",
              params: { payload: [attribute_key: 'country_code', filter_operator: 'equal_to', values: ['US']] },
              headers: admin.create_new_auth_token,
@@ -581,6 +589,7 @@ RSpec.describe 'Contacts API', type: :request do
         expect(response).to have_http_status(:success)
         expect(response.parsed_body['payload'].pluck('id')).to eq([match.id])
         expect(response.parsed_body['meta']['count']).to eq(1)
+        expect(response.parsed_body['meta']['unfiltered_count']).to eq(4)
       end
 
       it 'returns error the query operator is invalid' do

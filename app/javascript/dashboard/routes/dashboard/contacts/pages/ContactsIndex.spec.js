@@ -1,11 +1,14 @@
-import { shallowMount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
 import ContactsIndex from './ContactsIndex.vue';
 import ContactsListLayout from 'dashboard/components-next/Contacts/ContactsListLayout.vue';
+import ContactsList from 'dashboard/components-next/Contacts/Pages/ContactsList.vue';
+import ContactListHeaderWrapper from 'dashboard/components-next/Contacts/ContactsHeader/ContactListHeaderWrapper.vue';
 
 const mocks = vi.hoisted(() => ({ dispatch: vi.fn(), replace: vi.fn() }));
 let route;
 let getters;
+let userSettings;
 vi.mock('vue-router', () => ({
   useRoute: () => route,
   useRouter: () => ({ replace: mocks.replace }),
@@ -20,14 +23,26 @@ vi.mock('dashboard/composables/useContactOwner', () => ({
   hasContactOwnerFilter: () => false,
 }));
 vi.mock('dashboard/composables/useUISettings', () => ({
-  useUISettings: () => ({ uiSettings: ref({}), updateUISettings: vi.fn() }),
+  useUISettings: () => ({
+    uiSettings: userSettings,
+    updateUISettings: vi.fn(),
+  }),
 }));
 vi.mock('dashboard/components-next/Contacts/ContactsListLayout.vue', () => ({
   default: { name: 'ContactsListLayout', template: '<div><slot /></div>' },
 }));
 vi.mock('dashboard/components-next/Contacts/Pages/ContactsList.vue', () => ({
-  default: { template: '<div />' },
+  default: {
+    name: 'ContactsList',
+    props: ['state'],
+    emits: ['update:state'],
+    template: '<div><slot name="toolbar" /></div>',
+  },
 }));
+vi.mock(
+  'dashboard/components-next/Contacts/ContactsHeader/ContactListHeaderWrapper.vue',
+  () => ({ default: { name: 'ContactListHeaderWrapper', template: '<div />' } })
+);
 vi.mock('../components/ContactsBulkActionBar.vue', () => ({
   default: { template: '<div />' },
 }));
@@ -58,8 +73,13 @@ const listCalls = () =>
     ].includes(key)
   );
 let wrapper;
+const updateTable = patch => {
+  const table = wrapper.findComponent(ContactsList);
+  table.vm.$emit('update:state', { ...table.props('state'), ...patch });
+};
 beforeEach(() => {
   vi.useFakeTimers();
+  userSettings = ref({});
   route = reactive({
     name: 'contacts_dashboard_index',
     params: { accountId: '1' },
@@ -87,7 +107,7 @@ afterEach(() => {
 it('starts one list request before children mount and without auxiliary responses', async () => {
   getters['customViews/getUIFlags'].isFetching = true;
   mocks.dispatch.mockImplementation(() => new Promise(() => {}));
-  wrapper = shallowMount(ContactsIndex, {
+  wrapper = mount(ContactsIndex, {
     global: {
       stubs: {
         ContactsListLayout: {
@@ -153,7 +173,7 @@ it.each([
     getters['customViews/getContactCustomViews'] = [
       { id: 7, query: queryPayload },
     ];
-    wrapper = shallowMount(ContactsIndex);
+    wrapper = mount(ContactsIndex);
     await vi.advanceTimersByTimeAsync(300);
     await flushPromises();
     expect(listCalls()).toEqual([
@@ -178,7 +198,7 @@ it('waits only for the selected segment query, then requests it once', async () 
   route.params.segmentId = '7';
   route.name = 'contacts_dashboard_segments_index';
   getters['customViews/getUIFlags'].isFetching = true;
-  wrapper = shallowMount(ContactsIndex);
+  wrapper = mount(ContactsIndex);
   expect(listCalls()).toHaveLength(0);
   getters['customViews/getContactCustomViews'] = [
     { id: 7, query: queryPayload },
@@ -190,10 +210,10 @@ it('waits only for the selected segment query, then requests it once', async () 
 
 it('does not let segment loading block ordinary pagination or route changes', async () => {
   getters['customViews/getUIFlags'].isFetching = true;
-  wrapper = shallowMount(ContactsIndex);
+  wrapper = mount(ContactsIndex);
   await flushPromises();
   mocks.dispatch.mockClear();
-  wrapper.findComponent(ContactsListLayout).vm.$emit('update:currentPage', 3);
+  updateTable({ page: 3 });
   await flushPromises();
   expect(listCalls()).toHaveLength(1);
   expect(listCalls()[0][1].page).toBe(3);
@@ -206,12 +226,12 @@ it('does not let segment loading block ordinary pagination or route changes', as
 });
 
 it('applies a filter with one request', async () => {
-  wrapper = shallowMount(ContactsIndex);
+  wrapper = mount(ContactsIndex);
   await flushPromises();
   mocks.dispatch.mockClear();
   getters['contacts/getAppliedContactFilters'] = [{ attributeKey: 'email' }];
   wrapper
-    .findComponent(ContactsListLayout)
+    .findComponent(ContactListHeaderWrapper)
     .vm.$emit('applyFilter', queryPayload);
   await flushPromises();
   expect(listCalls()).toEqual([
@@ -229,10 +249,10 @@ it('applies a filter with one request', async () => {
 });
 
 it('searches once after input debounce and URL synchronization', async () => {
-  wrapper = shallowMount(ContactsIndex);
+  wrapper = mount(ContactsIndex);
   await flushPromises();
   mocks.dispatch.mockClear();
-  wrapper.findComponent(ContactsListLayout).vm.$emit('search', 'Ana');
+  updateTable({ query: 'Ana', page: 1 });
   await vi.advanceTimersByTimeAsync(300);
   await flushPromises();
   expect(listCalls()).toEqual([
@@ -252,7 +272,7 @@ it('searches once after input debounce and URL synchronization', async () => {
 
 it('clears search and changes context together without duplicate requests', async () => {
   route.query = { search: 'Ana' };
-  wrapper = shallowMount(ContactsIndex);
+  wrapper = mount(ContactsIndex);
   await vi.advanceTimersByTimeAsync(300);
   await flushPromises();
   mocks.dispatch.mockClear();
@@ -280,10 +300,10 @@ it('does not restore an old page URL when an earlier request finishes', async ()
       });
     return Promise.resolve();
   });
-  wrapper = shallowMount(ContactsIndex);
+  wrapper = mount(ContactsIndex);
   const finishOld = resolveOld;
   await flushPromises();
-  wrapper.findComponent(ContactsListLayout).vm.$emit('update:currentPage', 3);
+  updateTable({ page: 3 });
   await flushPromises();
   expect(route.query.page).toBe('3');
   finishOld();
@@ -294,11 +314,11 @@ it('does not restore an old page URL when an earlier request finishes', async ()
 
 it('clears the search input with exactly one list request', async () => {
   route.query = { search: 'Ana' };
-  wrapper = shallowMount(ContactsIndex);
+  wrapper = mount(ContactsIndex);
   await vi.advanceTimersByTimeAsync(300);
   await flushPromises();
   mocks.dispatch.mockClear();
-  wrapper.findComponent(ContactsListLayout).vm.$emit('search', '');
+  updateTable({ query: '', page: 1 });
   await vi.advanceTimersByTimeAsync(300);
   await flushPromises();
   expect(listCalls()).toEqual([
@@ -329,14 +349,14 @@ describe('search together with filters', () => {
   };
 
   beforeEach(async () => {
-    wrapper = shallowMount(ContactsIndex);
+    wrapper = mount(ContactsIndex);
     await flushPromises();
     getters['contacts/getAppliedContactFilters'] = filters;
     mocks.dispatch.mockClear();
   });
 
   it('narrows the filtered list without clearing the filters', async () => {
-    layout().vm.$emit('search', 'jose');
+    updateTable({ query: 'jose', page: 1 });
     await settle();
 
     expect(listCalls()).toHaveLength(1);
@@ -350,16 +370,18 @@ describe('search together with filters', () => {
   });
 
   it('keeps the search when changing page or applying other filters', async () => {
-    layout().vm.$emit('search', 'jose');
+    updateTable({ query: 'jose', page: 1 });
     await settle();
     mocks.dispatch.mockClear();
 
-    layout().vm.$emit('update:currentPage', 2);
+    updateTable({ page: 2 });
     await settle();
     expect(listCalls()[0][1]).toMatchObject({ page: 2, search: 'jose' });
 
     mocks.dispatch.mockClear();
-    layout().vm.$emit('applyFilter', queryPayload);
+    wrapper
+      .findComponent(ContactListHeaderWrapper)
+      .vm.$emit('applyFilter', queryPayload);
     await settle();
     expect(listCalls()).toHaveLength(1);
     expect(listCalls()[0][1]).toMatchObject({ page: 1, search: 'jose' });
@@ -367,11 +389,11 @@ describe('search together with filters', () => {
   });
 
   it('keeps the filters when the search is emptied', async () => {
-    layout().vm.$emit('search', 'jose');
+    updateTable({ query: 'jose', page: 1 });
     await settle();
     mocks.dispatch.mockClear();
 
-    layout().vm.$emit('search', '');
+    updateTable({ query: '', page: 1 });
     await settle();
     expect(listCalls()).toHaveLength(1);
     expect(listCalls()[0][0]).toBe('contacts/filter');
@@ -380,7 +402,7 @@ describe('search together with filters', () => {
   });
 
   it('keeps the search when the filters are cleared', async () => {
-    layout().vm.$emit('search', 'jose');
+    updateTable({ query: 'jose', page: 1 });
     await settle();
     mocks.dispatch.mockImplementation(key => {
       if (key === 'contacts/clearContactFilters')
@@ -394,5 +416,46 @@ describe('search together with filters', () => {
     expect(listCalls()).toHaveLength(1);
     expect(listCalls()[0][0]).toBe('contacts/search');
     expect(listCalls()[0][1]).toMatchObject({ search: 'jose' });
+  });
+});
+
+it('clears the common search and advanced context together with one request', async () => {
+  route.query = { search: 'Ana', page: '2' };
+  getters['contacts/getAppliedContactFilters'] = [
+    {
+      attribute_key: 'email',
+      filter_operator: 'contains',
+      values: ['example'],
+    },
+  ];
+  wrapper = mount(ContactsIndex);
+  await vi.advanceTimersByTimeAsync(300);
+  await flushPromises();
+  mocks.dispatch.mockClear();
+  wrapper.findComponent(ContactsList).vm.$emit('clear');
+  await flushPromises();
+  expect(listCalls()).toHaveLength(1);
+  expect(listCalls()[0][0]).toBe('contacts/get');
+  expect(listCalls()[0][1].page).toBe(1);
+  expect(route.query.search).toBeUndefined();
+  expect(
+    mocks.dispatch.mock.calls.filter(
+      ([key]) => key === 'contacts/clearContactFilters'
+    )
+  ).toHaveLength(1);
+});
+
+it('keeps the chosen sort when a late preference response arrives', async () => {
+  wrapper = mount(ContactsIndex);
+  await flushPromises();
+  updateTable({ sort: 'name', order: '' });
+  await flushPromises();
+  updateTable({ sort: 'name', order: '-' });
+  await flushPromises();
+  userSettings.value = { contacts_sort_by: 'name' };
+  await flushPromises();
+  expect(wrapper.findComponent(ContactsList).props('state')).toMatchObject({
+    sort: 'name',
+    order: '-',
   });
 });

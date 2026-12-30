@@ -4,7 +4,6 @@ import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, ref } from 'vue';
 import { picoSearch } from '@chatwoot/pico-search';
@@ -12,8 +11,9 @@ import { useMapGetter } from 'dashboard/composables/store.js';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 
-import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 
 const router = useRouter();
@@ -23,15 +23,11 @@ const getters = useStoreGetters();
 const { isAdmin } = useAdmin();
 
 const loading = ref({});
-const searchQuery = ref('');
 
 const teamsList = useMapGetter('teams/getTeams');
 
-const filteredTeamsList = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return teamsList.value;
-  return picoSearch(teamsList.value, query, ['name', 'description']);
-});
+const searchRecords = (items, query) =>
+  picoSearch(items, query, ['name', 'description']);
 
 const uiFlags = computed(() => getters['teams/getUIFlags'].value);
 
@@ -66,8 +62,24 @@ const confirmDeletion = () => {
 };
 
 const columns = computed(() => [
-  { key: 'name', label: t('TEAMS_SETTINGS.LIST.NAME'), class: 'w-2/5' },
-  { key: 'description', label: t('TEAMS_SETTINGS.LIST.DESCRIPTION') },
+  {
+    priority: 'essential',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    key: 'name',
+    sortKey: 'name',
+    label: t('TEAMS_SETTINGS.LIST.NAME'),
+  },
+  {
+    priority: 'useful',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    subtitle: true,
+    key: 'description',
+    label: t('TEAMS_SETTINGS.LIST.DESCRIPTION'),
+  },
 ]);
 
 const openTeam = team =>
@@ -122,17 +134,9 @@ const confirmPlaceHolderText = computed(() =>
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('TEAMS_SETTINGS.HEADER')"
         :description="$t('TEAMS_SETTINGS.DESCRIPTION')"
         :link-text="$t('TEAMS_SETTINGS.LEARN_MORE')"
-        :search-placeholder="$t('TEAMS_SETTINGS.SEARCH_PLACEHOLDER')"
-        :count="filteredTeamsList.length"
-        :total-label="
-          teamsList.length
-            ? $t('TEAMS_SETTINGS.COUNT', { n: teamsList.length })
-            : ''
-        "
         feature-name="team_management"
       >
         <template #actions>
@@ -151,17 +155,13 @@ const confirmPlaceHolderText = computed(() =>
       />
     </template>
     <template #body>
-      <ListNoResults
-        v-if="!filteredTeamsList.length && searchQuery.trim()"
-        :query="searchQuery"
-        @clear="searchQuery = ''"
-      />
-
-      <CompactTable
-        v-else
+      <ListTable
+        :search="searchRecords"
+        :search-placeholder="$t('TEAMS_SETTINGS.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('TEAMS_SETTINGS.COUNT', { n: count })"
         :label="$t('TEAMS_SETTINGS.HEADER')"
         :columns="columns"
-        :rows="filteredTeamsList"
+        :rows="teamsList"
         :clickable="isAdmin"
         :row-actions="getTeamActions"
         @row-click="openTeam"
@@ -186,7 +186,7 @@ const confirmPlaceHolderText = computed(() =>
           </span>
         </template>
         <template #meta="{ row: team }">{{ team.description }}</template>
-      </CompactTable>
+      </ListTable>
     </template>
     <woot-confirm-delete-modal
       v-if="showDeletePopup"

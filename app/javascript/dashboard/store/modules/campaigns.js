@@ -13,7 +13,6 @@ export const state = {
   records: [],
   whatsAppTotal: 0,
   sort: '-scheduled_at',
-  whatsAppFilters: { statuses: [], inboxIds: [] },
   uiFlags: {
     isFetching: false,
     isCreating: false,
@@ -127,9 +126,6 @@ export const actions = {
 export const mutations = {
   setWhatsAppTotal(_state, total) {
     _state.whatsAppTotal = total;
-  },
-  setWhatsAppFilters(_state, filters) {
-    _state.whatsAppFilters = filters;
   },
   setSort(_state, sort) {
     _state.sort = sort;

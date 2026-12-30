@@ -8,10 +8,12 @@ import { useAlert } from 'dashboard/composables';
 import PanelHeader from './components/PanelHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
 import fromUnixTime from 'date-fns/fromUnixTime';
+
+const FAVORITE_VISIBILITY_CLASS =
+  'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [&[open]]:opacity-100 [@media(hover:none)]:opacity-100';
 
 const { t } = useI18n();
 const { resolvedLocale: locale } = useLocale();
@@ -20,15 +22,12 @@ const numberFormatter = computed(
 );
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
-
 const loading = ref(true);
 const panels = ref([]);
 const loadError = ref(false);
-
 const sortedPanels = computed(() =>
   [...panels.value].sort((a, b) => Number(b.favorite) - Number(a.favorite))
 );
-
 const fetchPanels = async () => {
   loading.value = true;
   loadError.value = false;
@@ -42,41 +41,33 @@ const fetchPanels = async () => {
     loading.value = false;
   }
 };
-
 const openPanel = id => {
   router.push(accountScopedRoute('report_panels_show', { id }));
 };
-
 const editPanel = id => {
   router.push(accountScopedRoute('report_panels_edit', { id }));
 };
-
 const createPanel = () => {
   router.push(accountScopedRoute('report_panels_new'));
 };
-
 const periodLabel = panel => {
   const key = panel.date_preset?.toUpperCase();
   return key
     ? t(`REPORT_PANELS.DATE_PRESETS.${key}`)
     : t('REPORT_PANELS.DATE_PRESETS.LAST_7_DAYS');
 };
-
 const widgetCount = panel =>
   Array.isArray(panel.widgets) ? panel.widgets.length : 0;
-
 const filterCount = panel =>
   Array.isArray(panel.filters) ? panel.filters.length : 0;
-
 const updatedLabel = panel => {
-  if (!panel.updated_at) return '—';
+  if (!panel.updated_at) return '';
   return new Intl.DateTimeFormat(locale.value, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   }).format(fromUnixTime(panel.updated_at));
 };
-
 const toggleFavorite = async panel => {
   try {
     const { data } = await SavedReportPanelsAPI.update(panel.id, {
@@ -90,7 +81,55 @@ const toggleFavorite = async panel => {
     useAlert(t('REPORT_PANELS.ERRORS.SAVE'));
   }
 };
-
+const columns = computed(() => [
+  { key: 'name', sortKey: 'name', label: t('REPORT_PANELS.LIST.COLUMNS.NAME') },
+  {
+    key: 'period',
+    sortKey: 'period',
+    label: t('REPORT_PANELS.LIST.COLUMNS.PERIOD'),
+    value: periodLabel,
+  },
+  {
+    key: 'widgets',
+    sortKey: 'widgets',
+    label: t('PANEL_BLOCKS.CARDS'),
+    value: widgetCount,
+    numeric: true,
+  },
+  {
+    key: 'filters',
+    sortKey: 'filters',
+    label: t('REPORT_PANELS.LIST.COLUMNS.FILTERS'),
+    value: filterCount,
+    numeric: true,
+  },
+  {
+    key: 'updated',
+    sortKey: 'updated',
+    label: t('REPORT_PANELS.LIST.COLUMNS.UPDATED'),
+    value: updatedLabel,
+    sortValue: panel => panel.updated_at,
+  },
+  {
+    key: 'favorite',
+    sortKey: 'favorite',
+    sortValue: panel => Number(panel.favorite),
+    label: t('REPORT_PANELS.FAVORITE'),
+    class: 'w-20',
+  },
+]);
+const rowActions = () => [
+  { action: 'edit', label: t('REPORT_PANELS.EDIT'), icon: 'i-lucide-pencil' },
+  {
+    action: 'open',
+    label: t('REPORT_PANELS.OPEN'),
+    icon: 'i-lucide-arrow-right',
+  },
+];
+const handleAction = ({ row, action }) => {
+  if (action === 'edit') editPanel(row.id);
+  if (action === 'open') openPanel(row.id);
+};
 onMounted(fetchPanels);
 </script>
 
@@ -107,11 +146,7 @@ onMounted(fetchPanels);
         @click="createPanel"
       />
     </PanelHeader>
-
-    <div v-if="loading" class="flex justify-center py-16">
-      <Spinner />
-    </div>
-
+    <div v-if="loading" class="flex justify-center py-16"><Spinner /></div>
     <div
       v-else-if="loadError"
       role="alert"
@@ -126,234 +161,55 @@ onMounted(fetchPanels);
         @click="fetchPanels"
       />
     </div>
-    <div
-      v-else-if="!sortedPanels.length"
-      class="rounded-xl border border-dashed border-n-weak p-10 text-center text-n-slate-11"
+    <ListTable
+      v-else
+      :count-label="count => t('LIST_TABLE.PANELS_COUNT', count, { n: count })"
+      :label="t('REPORT_PANELS.HEADER')"
+      :columns="columns"
+      :rows="sortedPanels"
+      :empty-message="t('REPORT_PANELS.EMPTY')"
+      :row-actions="rowActions"
+      clickable
+      @row-click="panel => openPanel(panel.id)"
+      @action="handleAction"
     >
-      <p class="mb-4">{{ t('REPORT_PANELS.EMPTY') }}</p>
-    </div>
-
-    <template v-else>
-      <div class="flex flex-col gap-3 md:hidden">
-        <ListCard
-          v-for="panel in sortedPanels"
-          :key="panel.id"
-          :title="panel.name"
-          :subtitle="panel.description"
-        >
-          <template #title>
-            <button
-              type="button"
-              class="min-h-11 max-w-full truncate text-start text-heading-3 text-n-slate-12"
-              @click="openPanel(panel.id)"
-            >
-              {{ panel.name }}
-            </button>
-            <InfoChip v-if="panel.favorite" tone="warning">
-              {{ t('REPORT_PANELS.FAVORITE') }}
-            </InfoChip>
-          </template>
-          <template #chips>
-            <InfoChip>{{ periodLabel(panel) }}</InfoChip>
-            <InfoChip>
-              {{ t('PANEL_BLOCKS.CARDS') }}
-              {{ numberFormatter.format(widgetCount(panel)) }}
-            </InfoChip>
-            <InfoChip>
-              {{ t('REPORT_PANELS.LIST.COLUMNS.FILTERS') }}
-              {{ numberFormatter.format(filterCount(panel)) }}
-            </InfoChip>
-            <InfoChip>
-              {{ t('REPORT_PANELS.LIST.COLUMNS.UPDATED') }}
-              {{ updatedLabel(panel) }}
-            </InfoChip>
-          </template>
-          <template #after>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                class="size-11 min-h-11 min-w-11"
-                icon="i-lucide-star"
-                :class="panel.favorite ? 'text-n-amber-11' : 'text-n-slate-9'"
-                :aria-label="t('REPORT_PANELS.FAVORITE')"
-                :aria-pressed="panel.favorite"
-                @click="toggleFavorite(panel)"
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                class="size-11 min-h-11 min-w-11"
-                icon="i-lucide-pencil"
-                :aria-label="t('REPORT_PANELS.EDIT')"
-                @click="editPanel(panel.id)"
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                class="size-11 min-h-11 min-w-11"
-                icon="i-lucide-arrow-right"
-                :aria-label="t('REPORT_PANELS.OPEN')"
-                @click="openPanel(panel.id)"
-              />
-            </div>
-          </template>
-        </ListCard>
-      </div>
-      <div
-        class="hidden md:block rounded-xl border border-n-weak bg-n-solid-2 overflow-x-auto min-w-0 max-w-full"
-      >
-        <table class="w-full min-w-[40rem] table-fixed divide-y divide-n-weak">
-          <thead class="border-t border-n-weak">
-            <tr>
-              <th
-                scope="col"
-                class="py-4 px-4 text-start text-body-main font-medium text-n-slate-12 w-[32%] sticky start-0 z-20 bg-n-solid-2"
-              >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.NAME')"
-                >
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.NAME') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-4 px-4 text-start text-body-main font-medium text-n-slate-12 w-[18%]"
-              >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.PERIOD')"
-                >
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.PERIOD') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-4 px-4 text-end text-body-main font-medium text-n-slate-12 w-[10%]"
-              >
-                <span class="block truncate" :title="t('PANEL_BLOCKS.CARDS')">
-                  {{ t('PANEL_BLOCKS.CARDS') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-4 px-4 text-end text-body-main font-medium text-n-slate-12 w-[10%]"
-              >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.FILTERS')"
-                >
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.FILTERS') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-4 px-4 text-start text-body-main font-medium text-n-slate-12 w-[14%]"
-              >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.UPDATED')"
-                >
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.UPDATED') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-4 px-4 text-end text-body-main font-medium text-n-slate-12 w-[16%]"
-              >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.ACTIONS')"
-                >
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.ACTIONS') }}
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-n-weak">
-            <tr
-              v-for="panel in sortedPanels"
-              :key="panel.id"
-              class="cursor-pointer hover:bg-n-alpha-2"
-              @click="openPanel(panel.id)"
-            >
-              <td class="py-3 px-4 min-w-0 sticky start-0 z-10 bg-n-solid-2">
-                <div class="flex flex-col gap-0.5 min-w-0">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span
-                      class="text-body-main text-n-slate-12 truncate font-medium"
-                      :title="panel.name"
-                    >
-                      {{ panel.name }}
-                    </span>
-                    <span
-                      v-if="panel.favorite"
-                      class="shrink-0 text-xs text-n-amber-11"
-                    >
-                      {{ t('REPORT_PANELS.FAVORITE') }}
-                    </span>
-                  </div>
-                  <span
-                    v-if="panel.description"
-                    class="text-sm text-n-slate-11 truncate"
-                    :title="panel.description"
-                  >
-                    {{ panel.description }}
-                  </span>
-                </div>
-              </td>
-              <td class="py-3 px-4 text-body-main text-n-slate-12">
-                <span class="line-clamp-2">{{ periodLabel(panel) }}</span>
-              </td>
-              <td
-                class="py-3 px-4 text-body-main text-n-slate-12 text-end whitespace-nowrap"
-              >
-                {{ numberFormatter.format(widgetCount(panel)) }}
-              </td>
-              <td
-                class="py-3 px-4 text-body-main text-n-slate-12 text-end whitespace-nowrap"
-              >
-                {{ numberFormatter.format(filterCount(panel)) }}
-              </td>
-              <td class="py-3 px-4 text-body-main text-n-slate-11">
-                <span class="block truncate" :title="updatedLabel(panel)">{{
-                  updatedLabel(panel)
-                }}</span>
-              </td>
-              <td class="py-3 px-4">
-                <div class="flex items-center justify-end gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon="i-lucide-star"
-                    :class="
-                      panel.favorite ? 'text-n-amber-11' : 'text-n-slate-9'
-                    "
-                    :aria-label="t('REPORT_PANELS.FAVORITE')"
-                    :aria-pressed="panel.favorite"
-                    @click.stop="toggleFavorite(panel)"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon="i-lucide-pencil"
-                    :aria-label="t('REPORT_PANELS.EDIT')"
-                    @click.stop="editPanel(panel.id)"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon="i-lucide-arrow-right"
-                    :aria-label="t('REPORT_PANELS.OPEN')"
-                    @click.stop="openPanel(panel.id)"
-                  />
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </template>
+      <template #title-note="{ row }">
+        <span class="truncate text-n-slate-11">{{ row.description }}</span>
+      </template>
+      <template #meta="{ row }">
+        <span class="block truncate">{{ row.description }}</span>
+        <span class="block truncate">{{ periodLabel(row) }}</span>
+        <span class="block truncate">
+          {{ t('PANEL_BLOCKS.CARDS') }}
+          {{ numberFormatter.format(widgetCount(row)) }}
+          <span aria-hidden="true">&middot;</span>
+          {{ t('REPORT_PANELS.LIST.COLUMNS.FILTERS') }}
+          {{ numberFormatter.format(filterCount(row)) }}
+        </span>
+        <span class="block truncate">{{ updatedLabel(row) }}</span>
+      </template>
+      <template #cell-favorite="{ row }">
+        <Button
+          variant="ghost"
+          size="xs"
+          icon="i-lucide-star"
+          :class="row.favorite ? 'text-n-amber-11' : FAVORITE_VISIBILITY_CLASS"
+          :aria-label="t('REPORT_PANELS.FAVORITE')"
+          :aria-pressed="row.favorite"
+          @click.stop="toggleFavorite(row)"
+        />
+      </template>
+      <template #trailing="{ row }">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="i-lucide-star"
+          :class="row.favorite ? 'text-n-amber-11' : FAVORITE_VISIBILITY_CLASS"
+          :aria-label="t('REPORT_PANELS.FAVORITE')"
+          :aria-pressed="row.favorite"
+          @click.stop="toggleFavorite(row)"
+        />
+      </template>
+    </ListTable>
   </div>
 </template>

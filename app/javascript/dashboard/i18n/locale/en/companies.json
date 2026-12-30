@@ -1,5 +1,6 @@
 {
   "COMPANIES": {
+    "COUNT": "{n} company | {n} companies",
     "HEADER": "Companies",
     "LOAD_ERROR": "Companies could not be loaded.",
     "SORT_BY": {

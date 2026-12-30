@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import { ref } from 'vue';
+import { h, reactive, ref } from 'vue';
 import CompactTable from '../CompactTable.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 
@@ -27,6 +27,158 @@ const mountTable = (props = {}, slots = {}) =>
   });
 
 describe('CompactTable', () => {
+  it('reuses unchanged cells while sorting and still observes row and external slot updates', async () => {
+    const records = reactive(rows.map(row => ({ ...row })));
+    const prefix = ref('Before');
+    const email = vi.fn(({ row }) =>
+      h('span', `${prefix.value}: ${row.email}`)
+    );
+    const wrapper = mountTable(
+      { localSort: true, rows: records },
+      { 'cell-email': email }
+    );
+    const cells = wrapper.findAll('tbody td').map(cell => cell.element);
+    const initialCalls = email.mock.calls.length;
+    await wrapper.get('thead button').trigger('click');
+    await wrapper.get('thead button').trigger('click');
+    expect(email).toHaveBeenCalledTimes(initialCalls);
+    expect(
+      wrapper.findAll('tbody td').every(cell => cells.includes(cell.element))
+    ).toBe(true);
+    records[0].email = 'changed@test.co';
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('Before: changed@test.co');
+    prefix.value = 'After';
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('After: changed@test.co');
+    await wrapper.setProps({ selectable: true, selectedIds: [1] });
+    expect(
+      wrapper
+        .findAll('tbody tr')
+        .find(row => row.attributes('data-row-key') === '1')
+        .attributes('aria-selected')
+    ).toBe('true');
+    wrapper.unmount();
+  });
+
+  it('keeps action definitions while reordering and updates reactive disabled permissions', async () => {
+    const busy = ref(null);
+    const actions = vi.fn(row => [
+      { action: 'edit', label: 'Edit', disabled: busy.value === row.id },
+    ]);
+    const wrapper = mountTable({ localSort: true, rowActions: actions });
+    const initialCalls = actions.mock.calls.length;
+    await wrapper.get('thead button').trigger('click');
+    await wrapper.get('thead button').trigger('click');
+    expect(actions).toHaveBeenCalledTimes(initialCalls);
+    busy.value = 1;
+    await wrapper.vm.$nextTick();
+    const first = wrapper
+      .findAll('tbody tr')
+      .find(row => row.attributes('data-row-key') === '1');
+    expect(first.get('button[aria-label="Edit"]').element.disabled).toBe(true);
+    busy.value = null;
+    await wrapper.vm.$nextTick();
+    expect(first.get('button[aria-label="Edit"]').element.disabled).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('shows the value used for sorting a card and restores its usual metadata on the third click', async () => {
+    viewport.isMobile = true;
+    const wrapper = mountTable(
+      { localSort: true },
+      {
+        meta: 'Usual metadata',
+        'cell-total':
+          '<template #default="{ row }">Total: {{ row.total }}</template>',
+      }
+    );
+    const sort = wrapper.findAll('[role="group"] button')[1];
+    await sort.trigger('click');
+    expect(wrapper.findAll('[data-compact-card]')[0].text()).toContain(
+      'Total: 0'
+    );
+    expect(wrapper.findAll('[data-compact-card]')[0].text()).not.toContain(
+      'Usual metadata'
+    );
+    await sort.trigger('click');
+    await sort.trigger('click');
+    expect(wrapper.findAll('[data-compact-card]')[0].text()).toContain(
+      'Usual metadata'
+    );
+    wrapper.unmount();
+  });
+
+  it('sorts complete lists by value, keeps blanks last and restores their original order', async () => {
+    const original = [
+      { id: 1, name: 'Zulu', total: 10 },
+      { id: 2, name: 'Álvaro', total: 2 },
+      { id: 3, name: '', total: null },
+      { id: 4, name: 'alvaro', total: 0 },
+    ];
+    const wrapper = mountTable({ localSort: true, rows: original });
+    const header = wrapper.get('thead button');
+    await header.trigger('click');
+    expect(
+      wrapper.findAll('tbody tr').map(row => row.findAll('td')[0].text())
+    ).toEqual(['Álvaro', 'alvaro', 'Zulu', '']);
+    expect(wrapper.get('th').attributes('aria-sort')).toBe('ascending');
+    await header.trigger('click');
+    expect(
+      wrapper.findAll('tbody tr').map(row => row.findAll('td')[0].text())
+    ).toEqual(['Zulu', 'Álvaro', 'alvaro', '']);
+    await header.trigger('click');
+    expect(wrapper.get('th').attributes('aria-sort')).toBe('none');
+    expect(
+      wrapper.findAll('tbody tr').map(row => row.findAll('td')[0].text())
+    ).toEqual(['Zulu', 'Álvaro', '', 'alvaro']);
+    await wrapper.findAll('thead button')[1].trigger('click');
+    expect(
+      wrapper.findAll('tbody tr').map(row => row.findAll('td')[2].text())
+    ).toEqual(['0', '2', '10', 'GENERAL.TABLE.NO_DATA']);
+    await wrapper.findAll('thead button')[1].trigger('click');
+    expect(
+      wrapper.findAll('tbody tr').map(row => row.findAll('td')[2].text())
+    ).toEqual(['10', '2', '0', 'GENERAL.TABLE.NO_DATA']);
+    expect(original.map(row => row.id)).toEqual([1, 2, 3, 4]);
+    expect(wrapper.emitted('update:sort')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('uses raw date values and keeps local sorting available on cards', async () => {
+    viewport.isMobile = true;
+    const wrapper = mountTable({
+      localSort: true,
+      columns: [
+        {
+          key: 'name',
+          label: 'Date',
+          sortKey: 'date',
+          sortValue: row => row.createdAt,
+        },
+      ],
+      rows: [
+        { id: 1, name: '1 Jan', createdAt: 200 },
+        { id: 2, name: '31 Dec', createdAt: 100 },
+      ],
+    });
+    await wrapper.get('[role="group"] button').trigger('click');
+    expect(
+      wrapper.findAll('[data-compact-card]').map(card => card.text())
+    ).toEqual(['31 Dec', '1 Jan']);
+    await wrapper.setProps({
+      rows: [
+        { id: 1, name: '1 Jan', createdAt: 200 },
+        { id: 2, name: '31 Dec', createdAt: 100 },
+        { id: 3, name: '30 Dec', createdAt: 50 },
+      ],
+    });
+    expect(
+      wrapper.findAll('[data-compact-card]').map(card => card.text())
+    ).toEqual(['30 Dec', '31 Dec', '1 Jan']);
+    wrapper.unmount();
+  });
+
   it('renders group headings and keeps completion separate from opening a row', async () => {
     const wrapper = mountTable(
       {
@@ -136,8 +288,14 @@ describe('CompactTable', () => {
           : [],
     });
     expect(wrapper.findAll('tbody [aria-haspopup]')).toHaveLength(1);
+    expect(
+      wrapper.get('tbody [aria-haspopup]').attributes('aria-label')
+    ).toContain('Ana');
     await wrapper.get('tbody [aria-haspopup]').trigger('click');
     await flushPromises();
+    expect(
+      wrapper.get('tbody [aria-haspopup]').attributes('data-tip')
+    ).toBeUndefined();
     const items = wrapper.getComponent(DropdownMenu).findAll('button');
     expect(items.map(item => item.text())).toEqual([
       'Edit',
@@ -155,6 +313,9 @@ describe('CompactTable', () => {
       wrapper.get('tbody [aria-haspopup]').element
     );
     expect(wrapper.emitted('rowClick')).toBeUndefined();
+    expect(
+      wrapper.get('tbody [aria-haspopup]').attributes('aria-label')
+    ).toContain('Ana');
     wrapper.unmount();
   });
 

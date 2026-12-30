@@ -2,8 +2,8 @@
   "CONTACT_DUPLICATES": {
     "TITLE": "Possible duplicate | {count} possible duplicates",
     "COMPARE": "Compare {name}",
-    "COMPARE_ACTION": "Compare",
-    "VIEW_ACTION": "View",
+    "COMPARE_ACTION": "Review",
+    "VIEW_ACTION": "Review",
     "VIEW_CANDIDATES": "View possible duplicates",
     "COMPARISON": "Compare contacts",
     "WARNING": "Merging moves conversations and contact data to the contact you keep, then deletes the other contact. This cannot be undone. Check both identities before continuing.",
@@ -398,6 +398,7 @@
           "DEFAULTS": "Defaults",
           "ALL": "All"
         },
+        "FILTER": "Filter",
         "SORT_BY": {
           "LABEL": "Sort by",
           "OPTIONS": {
@@ -440,6 +441,7 @@
       }
     },
     "TABLE": {
+      "COUNT": "{n} contact | {n} contacts",
       "SELECT_PAGE": "Select all {count} contacts on this page",
       "COLUMNS": {
         "NAME": "Name",
@@ -541,6 +543,7 @@
         },
         "UPDATE_BUTTON": "Update contact",
         "SUCCESS_MESSAGE": "Contact updated successfully",
+        "REFRESH_ERROR": "The contact was saved, but its inboxes could not be refreshed. Retry refresh.",
         "ERROR_MESSAGE": "Unable to update contact. Please try again later."
       },
       "SOCIAL_MEDIA": {

@@ -12,9 +12,9 @@ import AddLabel from './AddLabel.vue';
 import EditLabel from './EditLabel.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import LabelUsage from './LabelUsage.vue';
 
@@ -28,22 +28,14 @@ const showAddPopup = ref(false);
 const showEditPopup = ref(false);
 const showDeleteConfirmationPopup = ref(false);
 const selectedLabel = ref({});
-const searchQuery = ref('');
 // null while loading; false when they could not be read.
 const conversationCounts = ref(null);
 // What the person just chose, until the server answers.
 const pendingSidebar = reactive({});
 
 const records = computed(() => getters['labels/getLabels'].value);
-
-const filteredRecords = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return records.value;
-  return picoSearch(records.value, query, [
-    { name: 'title', weight: 4 },
-    'description',
-  ]);
-});
+const searchRecords = (items, query) =>
+  picoSearch(items, query, [{ name: 'title', weight: 4 }, 'description']);
 const uiFlags = computed(() => getters['labels/getUIFlags'].value);
 
 const deleteMessage = computed(() => ` ${selectedLabel.value.title}?`);
@@ -146,23 +138,49 @@ onBeforeMount(() => {
 });
 const columns = computed(() => [
   {
+    priority: 'essential',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
     key: 'title',
+    sortKey: 'title',
     label: t('LABEL_MGMT.LIST.TABLE_HEADER.LABEL'),
-    class: 'w-1/4 lg:w-[21%]',
   },
   {
+    priority: 'extra',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    subtitle: true,
     key: 'description',
     label: t('LABEL_MGMT.LIST.TABLE_HEADER.WHEN_TO_USE'),
   },
   {
+    priority: 'useful',
+    minWidth: 10,
+    maxWidth: 14,
     key: 'conversations',
+    sortKey: 'conversations',
+    sortValue: usageOf,
+    numeric: true,
     label: t('LABEL_MGMT.LIST.TABLE_HEADER.CONVERSATIONS'),
-    class: 'w-32 lg:w-[16%]',
   },
   {
+    priority: 'extra',
+    minWidth: 9,
+    maxWidth: 12,
     key: 'sidebar',
+    sortKey: 'sidebar',
+    value: isOnSidebar,
+    cardValueVisible: () => true,
+    filter: {
+      value: isOnSidebar,
+      options: [
+        { value: true, label: t('CHOICE_TOGGLE.YES') },
+        { value: false, label: t('CHOICE_TOGGLE.NO') },
+      ],
+    },
     label: t('LABEL_MGMT.LIST.TABLE_HEADER.SIDEBAR'),
-    class: 'w-28 lg:w-[14%]',
   },
 ]);
 </script>
@@ -176,15 +194,9 @@ const columns = computed(() => [
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('LABEL_MGMT.HEADER')"
         :description="$t('LABEL_MGMT.DESCRIPTION')"
         :link-text="$t('LABEL_MGMT.LEARN_MORE')"
-        :search-placeholder="$t('LABEL_MGMT.SEARCH_PLACEHOLDER')"
-        :count="filteredRecords.length"
-        :total-label="
-          records.length ? $t('LABEL_MGMT.COUNT', { n: records.length }) : ''
-        "
         feature-name="labels"
       >
         <template #actions>
@@ -207,18 +219,15 @@ const columns = computed(() => [
       />
     </template>
     <template #body>
-      <ListNoResults
-        v-if="!filteredRecords.length && searchQuery.trim()"
-        :query="searchQuery"
-        @clear="searchQuery = ''"
-      />
-      <CompactTable
-        v-else
+      <ListTable
         :label="$t('LABEL_MGMT.HEADER')"
         :columns="columns"
-        :rows="filteredRecords"
+        :rows="records"
+        :search="searchRecords"
+        :search-placeholder="t('LABEL_MGMT.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('LABEL_MGMT.COUNT', { n: count })"
         :row-label="row => row.title"
-        :row-actions="getLabelMenuItems"
+        :row-actions="isAdmin ? getLabelMenuItems : null"
         @action="({ row, action }) => handleLabelAction(row, { action })"
       >
         <template #title="{ row }">
@@ -245,7 +254,7 @@ const columns = computed(() => [
           />
         </template>
         <template #meta="{ row }">
-          <span class="block truncate">{{ row.description || '—' }}</span>
+          <span class="block truncate">{{ row.description }}</span>
           <LabelUsage :title="row.title" :count="usageOf(row)" with-unit />
         </template>
         <template #trailing="{ row }">
@@ -259,7 +268,7 @@ const columns = computed(() => [
             @update:model-value="toggleSidebar(row, $event)"
           />
         </template>
-      </CompactTable>
+      </ListTable>
     </template>
 
     <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">
