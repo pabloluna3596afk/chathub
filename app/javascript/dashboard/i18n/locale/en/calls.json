@@ -1,5 +1,7 @@
 {
   "CALLS_PAGE": {
+    "COUNT": "{n} call | {n} calls",
+    "TABLE": {"CONTACT": "Contact", "STATUS": "Status", "AGENT": "Agent", "RECORDING": "Recording", "INBOX": "Inbox", "CONVERSATION": "Conversation", "DATE": "Date"},
     "HEADER": "Calls",
     "ALL_CALLS": "All Calls",
     "ALL_CALLS_COUNT": "All Calls ({count})",

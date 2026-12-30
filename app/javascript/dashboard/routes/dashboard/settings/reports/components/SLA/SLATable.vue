@@ -1,189 +1,158 @@
-<script>
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import Avatar from 'next/avatar/Avatar.vue';
-import TableFooter from 'dashboard/components/widgets/TableFooter.vue';
-import TableHeaderCell from 'dashboard/components/widgets/TableHeaderCell.vue';
-import SLAReportItem from './SLAReportItem.vue';
-import Spinner from 'shared/components/Spinner.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import CardLabels from 'dashboard/components/widgets/conversation/conversationCardComponents/CardLabels.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import { initialTableState } from 'dashboard/components-next/compact-table/useListTable';
 import SLAViewDetails from './SLAViewDetails.vue';
-export default {
-  name: 'SLATable',
-  components: {
-    Avatar,
-    SLAReportItem,
-    TableFooter,
-    Spinner,
-    TableHeaderCell,
-    ListCard,
-    InfoChip,
-    CardLabels,
-    SLAViewDetails,
+
+const props = defineProps({
+  slaReports: { type: Array, default: () => [] },
+  totalCount: { type: Number, default: 0 },
+  currentPage: { type: Number, default: 1 },
+  pageSize: { type: Number, default: 25 },
+  isLoading: { type: Boolean, default: false },
+});
+const emit = defineEmits(['pageChange']);
+
+const { t } = useI18n();
+
+// The server pages and filters this list, so the page lives in the parent's request.
+const state = ref({
+  ...initialTableState(),
+  page: props.currentPage,
+  perPage: props.pageSize,
+});
+watch(
+  () => props.currentPage,
+  page => {
+    if (state.value.page !== page) state.value = { ...state.value, page };
+  }
+);
+watch(
+  () => state.value.page,
+  page => {
+    if (page !== props.currentPage) emit('pageChange', page);
+  }
+);
+
+const rows = computed(() =>
+  props.slaReports.map(report => ({
+    id: report.applied_sla.id,
+    conversationId: report.conversation.id,
+    contact: report.conversation.contact || {},
+    policy: report.applied_sla.sla_name,
+    assignee: report.conversation.assignee,
+    labels: report.conversation.labels
+      ? report.conversation.labels.split(',').map(item => item.trim())
+      : [],
+    events: report.sla_events,
+  }))
+);
+
+const conversationRoute = row => ({
+  name: 'inbox_conversation',
+  params: { conversation_id: row.conversationId },
+});
+
+const columns = computed(() => [
+  {
+    key: 'conversation',
+    label: t('SLA_REPORTS.TABLE.HEADER.CONVERSATION'),
+    priority: 'essential',
+    minWidth: 14,
+    name: true,
+    value: row => `#${row.conversationId} ${row.contact.name || ''}`.trim(),
   },
-  props: {
-    slaReports: {
-      type: Array,
-      default: () => [],
-    },
-    totalCount: {
-      type: Number,
-      default: 0,
-    },
-    currentPage: {
-      type: Number,
-      default: 1,
-    },
-    pageSize: {
-      type: Number,
-      default: 25,
-    },
-    isLoading: {
-      type: Boolean,
-      default: false,
-    },
+  {
+    key: 'policy',
+    label: t('SLA_REPORTS.TABLE.HEADER.POLICY'),
+    priority: 'essential',
+    minWidth: 10,
+    maxWidth: 16,
+    value: row => row.policy,
   },
-  emits: ['pageChange'],
-  data() {
-    return {
-      pageNo: 1,
-    };
+  {
+    key: 'agent',
+    label: t('SLA_REPORTS.TABLE.HEADER.AGENT'),
+    priority: 'useful',
+    minWidth: 10,
+    maxWidth: 16,
+    value: row => row.assignee?.name || '---',
   },
-  computed: {
-    shouldShowFooter() {
-      return this.currentPage === 1
-        ? this.totalCount > this.pageSize
-        : this.slaReports.length > 0;
-    },
+  {
+    key: 'details',
+    label: t('SLA_REPORTS.TABLE.VIEW_DETAILS'),
+    priority: 'essential',
+    minWidth: 8,
+    maxWidth: 12,
   },
-  methods: {
-    onPageChange(page) {
-      this.$emit('pageChange', page);
-    },
-  },
-};
+]);
 </script>
 
 <template>
-  <div>
-    <div
-      class="hidden md:block min-w-full shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2 p-6"
-    >
-      <div
-        class="grid content-center h-12 grid-cols-12 gap-4 px-6 py-0 bg-n-slate-2 rounded-md"
-      >
-        <TableHeaderCell
-          :span="6"
-          :label="$t('SLA_REPORTS.TABLE.HEADER.CONVERSATION')"
+  <ListTable
+    v-model:state="state"
+    server-side
+    :searchable="false"
+    :per-page-options="[]"
+    :label="$t('SLA_REPORTS.HEADER')"
+    :columns="columns"
+    :rows="rows"
+    :total="totalCount"
+    :is-loading="isLoading"
+    :count-label="count => $t('SLA_REPORTS.COUNT', { n: count })"
+    :empty-message="$t('SLA_REPORTS.NO_RECORDS')"
+  >
+    <template #title="{ row }">
+      <span class="inline-flex min-w-0 items-center gap-2">
+        <router-link :to="conversationRoute(row)" class="ui-link shrink-0">
+          {{ `#${row.conversationId}` }}
+        </router-link>
+        <span class="shrink-0 text-n-slate-11">
+          {{ $t('SLA_REPORTS.WITH') }}
+        </span>
+        <Avatar
+          :name="row.contact.name"
+          :src="row.contact.thumbnail"
+          :size="20"
+          rounded-full
         />
-        <TableHeaderCell
-          :span="2"
-          :label="$t('SLA_REPORTS.TABLE.HEADER.POLICY')"
+        <span class="truncate text-n-slate-12">{{ row.contact.name }}</span>
+      </span>
+    </template>
+    <template #title-note="{ row }">
+      <CardLabels
+        v-if="row.labels.length"
+        :conversation-id="row.conversationId"
+        :conversation-labels="row.labels"
+      />
+    </template>
+    <template #cell-agent="{ row }">
+      <span v-if="row.assignee" class="inline-flex min-w-0 items-center gap-2">
+        <Avatar
+          :name="row.assignee.name"
+          :src="row.assignee.thumbnail"
+          :size="20"
+          rounded-full
         />
-        <TableHeaderCell
-          :span="2"
-          :label="$t('SLA_REPORTS.TABLE.HEADER.AGENT')"
-        />
-        <TableHeaderCell :span="1" label="" />
-      </div>
-
-      <div v-if="isLoading" class="flex items-center justify-center h-32">
-        <Spinner />
-        <span>{{ $t('SLA_REPORTS.LOADING') }}</span>
-      </div>
-      <div v-else-if="slaReports.length > 0">
-        <SLAReportItem
-          v-for="slaReport in slaReports"
-          :key="slaReport.applied_sla.id"
-          :sla-name="slaReport.applied_sla.sla_name"
-          :conversation="slaReport.conversation"
-          :conversation-id="slaReport.conversation.id"
-          :sla-events="slaReport.sla_events"
-        />
-      </div>
-      <div v-else class="flex items-center justify-center h-32">
-        {{ $t('SLA_REPORTS.NO_RECORDS') }}
-      </div>
-    </div>
-    <div
-      v-if="isLoading"
-      class="flex items-center justify-center h-32 md:hidden"
-    >
-      <Spinner />
-      <span>{{ $t('SLA_REPORTS.LOADING') }}</span>
-    </div>
-    <div
-      v-else-if="!slaReports.length"
-      class="flex items-center justify-center h-32 md:hidden"
-    >
-      {{ $t('SLA_REPORTS.NO_RECORDS') }}
-    </div>
-    <div v-else class="flex flex-col gap-3 md:hidden">
-      <ListCard
-        v-for="slaReport in slaReports"
-        :key="slaReport.applied_sla.id"
-        :title="`#${slaReport.conversation.id} ${slaReport.conversation.contact.name}`"
-        :subtitle="slaReport.applied_sla.sla_name"
-      >
-        <template #avatar>
-          <Avatar
-            :name="slaReport.conversation.contact.name"
-            :src="slaReport.conversation.contact.thumbnail"
-            :size="32"
-            rounded-full
-          />
-        </template>
-        <template #title>
-          <router-link
-            :to="{
-              name: 'inbox_conversation',
-              params: { conversation_id: slaReport.conversation.id },
-            }"
-            class="ui-link"
-          >
-            {{ `#${slaReport.conversation.id}` }}
-            {{ slaReport.conversation.contact.name }}
-          </router-link>
-        </template>
-        <template #chips>
-          <InfoChip>
-            {{ $t('SLA_REPORTS.TABLE.HEADER.POLICY') }}
-            {{ slaReport.applied_sla.sla_name }}
-          </InfoChip>
-          <InfoChip class="gap-1.5">
-            {{ $t('SLA_REPORTS.TABLE.HEADER.AGENT') }}
-            <Avatar
-              v-if="slaReport.conversation.assignee"
-              :name="slaReport.conversation.assignee.name"
-              :src="slaReport.conversation.assignee.thumbnail"
-              :size="16"
-              rounded-full
-            />
-            {{ slaReport.conversation.assignee?.name || '---' }}
-          </InfoChip>
-        </template>
-        <template #after>
-          <div class="mt-3 flex flex-col gap-2">
-            <CardLabels
-              v-if="slaReport.conversation.labels"
-              :conversation-id="slaReport.conversation.id"
-              :conversation-labels="
-                slaReport.conversation.labels
-                  .split(',')
-                  .map(item => item.trim())
-              "
-            />
-            <SLAViewDetails :sla-events="slaReport.sla_events" mobile />
-          </div>
-        </template>
-      </ListCard>
-    </div>
-    <TableFooter
-      v-if="shouldShowFooter"
-      :current-page="currentPage"
-      :total-count="totalCount"
-      :page-size="pageSize"
-      @page-change="onPageChange"
-    />
-  </div>
+        <span class="truncate">{{ row.assignee.name }}</span>
+      </span>
+      <span v-else class="text-n-slate-11">---</span>
+    </template>
+    <template #cell-details="{ row }">
+      <SLAViewDetails :sla-events="row.events" />
+    </template>
+    <template #card-status="{ row }">
+      <span class="block truncate">
+        {{ $t('SLA_REPORTS.TABLE.HEADER.POLICY') }} {{ row.policy }}
+      </span>
+      <span class="block truncate">
+        {{ $t('SLA_REPORTS.TABLE.HEADER.AGENT') }}
+        {{ row.assignee?.name || '---' }}
+      </span>
+      <SLAViewDetails :sla-events="row.events" mobile />
+    </template>
+  </ListTable>
 </template>

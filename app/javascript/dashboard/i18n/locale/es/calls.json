@@ -1,5 +1,7 @@
 {
   "CALLS_PAGE": {
+    "COUNT": "{n} llamada | {n} llamadas",
+    "TABLE": {"CONTACT": "Contacto", "STATUS": "Estado", "AGENT": "Agente", "RECORDING": "Grabación", "INBOX": "Bandeja", "CONVERSATION": "Conversación", "DATE": "Fecha"},
     "HEADER": "Llamadas",
     "ALL_CALLS": "Todas las llamadas",
     "ALL_CALLS_COUNT": "Todas las llamadas ({count})",

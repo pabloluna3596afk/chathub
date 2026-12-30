@@ -9,6 +9,7 @@ import TeamTable from '../components/overview/TeamTable.vue';
 import SummaryReports from '../components/SummaryReports.vue';
 import CsatTable from '../components/CsatTable.vue';
 import SLATable from '../components/SLA/SLATable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import PanelsIndex from '../panels/Index.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
@@ -283,25 +284,38 @@ describe('report table mobile cards preserve the rendered metrics', () => {
     expect(wrapper.find('[class~="md:block"]').exists()).toBe(true);
   });
 
-  it('renders SLA conversation, policy, agent, labels, and detail action', () => {
-    const wrapper = mountReport(SLATable, {
-      slaReports: [
-        {
-          applied_sla: { id: 5, sla_name: 'Priority' },
-          conversation: {
-            id: 44,
-            contact: { name: 'Nora' },
-            assignee: { name: 'Ana' },
-            labels: 'urgent, billing',
+  it('gives the SLA list the shared table with the server count and page', async () => {
+    const wrapper = mountReport(
+      SLATable,
+      {
+        totalCount: 60,
+        currentPage: 2,
+        slaReports: [
+          {
+            applied_sla: { id: 5, sla_name: 'Priority' },
+            conversation: {
+              id: 44,
+              contact: { name: 'Nora' },
+              assignee: { name: 'Ana' },
+              labels: 'urgent, billing',
+            },
+            sla_events: [{ id: 1 }],
           },
-          sla_events: [{ id: 1 }],
-        },
-      ],
+        ],
+      },
+      { ListTable: true }
+    );
+    const table = wrapper.findComponent(ListTable);
+    expect(table.props('serverSide')).toBe(true);
+    expect(table.props('total')).toBe(60);
+    expect(table.props('rows')[0]).toMatchObject({
+      conversationId: 44,
+      policy: 'Priority',
+      labels: ['urgent', 'billing'],
     });
-    expect(wrapper.find('.report-card').text()).toContain('#44 Nora');
-    expect(wrapper.find('.report-card').text()).toContain('Priority');
-    expect(wrapper.find('.report-card').text()).toContain('Ana');
-    expect(wrapper.find('[class~="md:block"]').exists()).toBe(true);
+    expect(table.props('state').page).toBe(2);
+    await table.vm.$emit('update:state', { ...table.props('state'), page: 3 });
+    expect(wrapper.emitted('pageChange')[0]).toEqual([3]);
   });
 
   it('renders saved report metadata and keeps favorite, edit, and open actions', async () => {
