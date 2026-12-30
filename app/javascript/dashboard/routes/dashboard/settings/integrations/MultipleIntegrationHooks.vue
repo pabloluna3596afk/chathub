@@ -76,6 +76,13 @@ const columns = computed(() => {
       sortKey: 'inbox',
       label: t('INTEGRATION_APPS.LIST.INBOX'),
       value: inboxName,
+      filter: {
+        value: inboxName,
+        options: [...new Set(hooks.value.map(inboxName))].map(name => ({
+          value: name,
+          label: name,
+        })),
+      },
     });
   if (!result.length)
     result.push({
