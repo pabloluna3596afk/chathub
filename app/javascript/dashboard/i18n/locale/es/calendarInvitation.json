@@ -6,11 +6,11 @@
     "TEXT_PLACEHOLDER": "Escribe el texto de la invitación",
     "LOCATION_LABEL": "Dirección predeterminada (opcional)",
     "LOCATION_PLACEHOLDER": "Av. Amazonas 123, piso 2. Pregunta por recepción.",
-    "LOCATION_HELP": "Se usa como dirección de las citas de toda esta cuenta, en todos sus calendarios, incluidas las del agente de IA. Déjala vacía si no hay una dirección común.",
+    "LOCATION_HELP": "Para todas las citas de la cuenta, incluidas las de IA. Déjala vacía si no hay dirección común.",
     "INSERT_VARIABLE": "Insertar variable",
     "SEARCH_VARIABLE": "Buscar variable...",
     "PREVIEW": "Así lo verá el cliente",
-    "PREVIEW_NOTE": "Con datos de ejemplo. Las líneas cuyas variables están vacías no aparecen.",
+    "PREVIEW_NOTE": "Con datos de ejemplo. Las líneas sin dato no aparecen.",
     "RESTORE": "Usar el texto por defecto",
     "SAVE": "Guardar",
     "UNSAVED": {
