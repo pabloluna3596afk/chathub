@@ -2,8 +2,8 @@
   "CONTACT_DUPLICATES": {
     "TITLE": "Posible duplicado | {count} posibles duplicados",
     "COMPARE": "Comparar a {name}",
-    "COMPARE_ACTION": "Revisar",
-    "VIEW_ACTION": "Revisar",
+    "COMPARE_ACTION": "Comparar",
+    "VIEW_ACTION": "Ver",
     "VIEW_CANDIDATES": "Ver posibles duplicados",
     "COMPARISON": "Comparar contactos",
     "WARNING": "Al combinar, las conversaciones y los datos se trasladan al contacto que conservas y se elimina el otro contacto. Esta acción no se puede deshacer. Verifica ambas identidades antes de continuar.",
@@ -398,7 +398,6 @@
           "DEFAULTS": "Por defecto",
           "ALL": "Todas"
         },
-        "FILTER": "Filtrar",
         "SORT_BY": {
           "LABEL": "Ordenar por",
           "OPTIONS": {
@@ -443,7 +442,8 @@
             "ERROR_MESSAGE": "No se pudo eliminar el filtro. Inténtalo de nuevo más tarde."
           }
         },
-        "MORE": "Más acciones de contactos"
+        "MORE": "Más acciones de contactos",
+        "FILTER": "Filtrar"
       }
     },
     "TABLE": {
@@ -549,7 +549,6 @@
         },
         "UPDATE_BUTTON": "Actualizar contacto",
         "SUCCESS_MESSAGE": "Contacto actualizado correctamente",
-        "REFRESH_ERROR": "El contacto se guardó, pero no se pudieron actualizar sus bandejas. Reintenta la actualización.",
         "ERROR_MESSAGE": "No se pudo actualizar el contacto. Inténtalo de nuevo más tarde."
       },
       "SOCIAL_MEDIA": {
