@@ -83,13 +83,7 @@ const deleteMessage = computed(() => {
   return ` ${activeResponse.value.name} ? `;
 });
 
-const fetchCustomRoles = async () => {
-  try {
-    await store.dispatch('customRole/getCustomRole');
-  } catch (error) {
-    // Ignore Error
-  }
-};
+const fetchCustomRoles = () => store.dispatch('customRole/getCustomRole');
 
 onMounted(() => {
   store.dispatch('agents/get');

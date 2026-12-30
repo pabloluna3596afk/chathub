@@ -41,6 +41,11 @@ const { currentAccount, updateAccount, isCloudFeatureEnabled } = useAccount();
 const isBasicRole = computed(() => props.selectedRole?.id === 'agent');
 const contactVisibility = ref('none');
 const contactExport = ref(false);
+const contactSettingsChanged = ref(false);
+const contactSelect = ref(null);
+const displayedPermissions = AVAILABLE_CUSTOM_ROLE_PERMISSIONS.filter(
+  permission => permission !== 'contact_manage'
+);
 const exportInPlan = computed(() =>
   isCloudFeatureEnabled('customer_data_export')
 );
@@ -55,6 +60,12 @@ const visibilityOptions = computed(() => [
 const name = ref('');
 const description = ref('');
 const selectedPermissions = ref([]);
+const legacyRestricted = computed(
+  () =>
+    props.selectedRole?.permissions?.includes('contact_manage') &&
+    contactSettingsChanged.value &&
+    !selectedPermissions.value.includes('contact_manage')
+);
 
 const nameInput = ref(null);
 
@@ -124,41 +135,41 @@ watch(
   { deep: true }
 );
 
-watch(
-  () => selectedPermissions.value.includes('contact_manage'),
-  enabled => {
-    if (enabled) {
-      contactVisibility.value = 'all';
-      contactExport.value = true;
-    }
-  }
-);
 const restrictLegacyPermission = () => {
+  contactSettingsChanged.value = true;
   if (contactVisibility.value !== 'all' || !contactExport.value) {
     selectedPermissions.value = selectedPermissions.value.filter(
       p => p !== 'contact_manage'
     );
   }
 };
-const permissionsForSave = computed(() => [
-  ...selectedPermissions.value.filter(
-    p =>
-      !['contact_view_all', 'contact_view_inbox', 'contact_export'].includes(p)
-  ),
-  ...(contactVisibility.value !== 'none'
-    ? [`contact_view_${contactVisibility.value}`]
-    : []),
-  ...(contactExport.value && contactVisibility.value !== 'none'
-    ? ['contact_export']
-    : []),
-]);
+const permissionsForSave = computed(() => {
+  if (props.mode === 'edit' && !contactSettingsChanged.value)
+    return selectedPermissions.value;
+  return [
+    ...selectedPermissions.value.filter(
+      p =>
+        !['contact_view_all', 'contact_view_inbox', 'contact_export'].includes(
+          p
+        )
+    ),
+    ...(contactVisibility.value !== 'none'
+      ? [`contact_view_${contactVisibility.value}`]
+      : []),
+    ...(contactExport.value && contactVisibility.value !== 'none'
+      ? ['contact_export']
+      : []),
+  ];
+});
 
 onMounted(() => {
   if (props.mode === 'edit') {
     populateEditForm();
   }
   // Focus the name input when mounted
-  nameInput.value?.focus();
+  if (isBasicRole.value)
+    contactSelect.value?.$el.querySelector('select').focus();
+  else nameInput.value?.focus();
 });
 
 const getTranslationKey = base => {
@@ -236,7 +247,10 @@ const isSubmitDisabled = computed(
       :header-title="modalTitle"
       :header-content="modalDescription"
     />
-    <form class="flex flex-col w-full" @submit.prevent="handleCustomRole">
+    <form
+      class="flex flex-col w-full !p-3.5"
+      @submit.prevent="handleCustomRole"
+    >
       <div v-if="!isBasicRole" class="w-full">
         <label :class="{ error: v$.name.$error }">
           {{ $t('CUSTOM_ROLE.FORM.NAME.LABEL') }}
@@ -269,7 +283,7 @@ const isSubmitDisabled = computed(
         </label>
         <div class="flex flex-col gap-2.5 mb-4 mt-2">
           <div
-            v-for="permission in AVAILABLE_CUSTOM_ROLE_PERMISSIONS"
+            v-for="permission in displayedPermissions"
             :key="permission"
             class="flex items-center"
           >
@@ -289,14 +303,10 @@ const isSubmitDisabled = computed(
       </div>
 
       <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1.5">
-          <label
-            for="role-contact-visibility"
-            class="text-sm text-n-slate-12"
-            >{{ $t('CUSTOM_ROLE.CONTACT_ACCESS.LABEL') }}</label
-          >
+        <label class="flex flex-col gap-1.5 text-sm text-n-slate-12">
+          <span>{{ $t('CUSTOM_ROLE.CONTACT_ACCESS.LABEL') }}</span>
           <Select
-            id="role-contact-visibility"
+            ref="contactSelect"
             v-model="contactVisibility"
             :options="visibilityOptions"
             :aria-label="$t('CUSTOM_ROLE.CONTACT_ACCESS.LABEL')"
@@ -308,7 +318,7 @@ const isSubmitDisabled = computed(
           >
             {{ $t('CUSTOM_ROLE.CONTACT_ACCESS.INBOX_HELP') }}
           </p>
-        </div>
+        </label>
         <div class="flex items-center justify-between gap-3">
           <div class="flex flex-col gap-1.5">
             <label for="role-contact-export" class="text-sm text-n-slate-12">{{
@@ -342,6 +352,9 @@ const isSubmitDisabled = computed(
           />
         </div>
       </div>
+      <p v-if="legacyRestricted" class="mb-0 mt-3 text-sm text-n-slate-11">
+        {{ $t('CUSTOM_ROLE.CONTACT_ACCESS.LEGACY_WARNING') }}
+      </p>
       <div class="flex flex-row justify-end w-full gap-2 px-0 pt-3.5 pb-0">
         <Button
           intent="secondary"

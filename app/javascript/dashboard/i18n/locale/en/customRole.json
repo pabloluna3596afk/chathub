@@ -115,7 +115,8 @@
       "EXPORT_HELP": "Can download the contacts they can see.",
       "EXPORT_PLAN": "Your plan does not include contact downloads.",
       "SAVE": "Save",
-      "EMPTY": "Contacts from your inboxes will appear here."
+      "EMPTY": "Contacts from your inboxes will appear here.",
+      "LEGACY_WARNING": "This role will also no longer be able to import or merge contacts."
     }
   }
 }

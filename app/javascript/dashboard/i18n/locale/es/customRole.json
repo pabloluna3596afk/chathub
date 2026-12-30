@@ -115,7 +115,8 @@
       "EXPORT_HELP": "Puede bajar la lista de contactos que ve.",
       "EXPORT_PLAN": "Tu plan no incluye la descarga de contactos.",
       "SAVE": "Guardar",
-      "EMPTY": "Aquí verás los contactos de tus bandejas"
+      "EMPTY": "Aquí verás los contactos de tus bandejas",
+      "LEGACY_WARNING": "Este rol también dejará de importar y combinar contactos."
     }
   }
 }
