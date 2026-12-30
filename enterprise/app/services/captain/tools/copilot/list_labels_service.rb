@@ -11,6 +11,6 @@ class Captain::Tools::Copilot::ListLabelsService < Captain::Tools::BaseTool
 
   def active?
     user_has_permission('conversation_manage') || user_has_permission('conversation_unassigned_manage') ||
-      user_has_permission('conversation_participating_manage') || user_has_permission('contact_manage')
+      user_has_permission('conversation_participating_manage') || Captain::Copilot::Resources::Contacts.new(account: @assistant.account, user: @user).readable?
   end
 end

@@ -17,7 +17,11 @@ class Calendar::EventVisibility
 
   def readable?(record)
     return true unless @user.is_a?(User)
-    return true if record&.conversation.blank?
+    if record&.conversation.blank?
+      return true unless record&.contact_id
+
+      return ContactPolicy.new(@context, record.contact).show?
+    end
 
     Pundit.policy!(@context, record.conversation).show?
   end

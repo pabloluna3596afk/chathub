@@ -24,6 +24,6 @@ class Captain::Tools::Copilot::SearchContactsService < Captain::Tools::BaseTool
   end
 
   def active?
-    user_has_permission('contact_manage')
+    Captain::Copilot::Resources::Contacts.new(account: @assistant.account, user: @user).readable?
   end
 end

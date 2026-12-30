@@ -1,5 +1,5 @@
 class DataExports::ContactSelection
-  OPTION_KEYS = %w[column_names payload label export_format].freeze
+  OPTION_KEYS = %w[column_names payload label export_format contact_visibility_signature].freeze
 
   attr_reader :options
 
@@ -27,8 +27,15 @@ class DataExports::ContactSelection
   def contacts
     return Contacts::FilterService.new(@account, @user, options).perform.fetch(:contacts) if options[:payload].present?
 
-    scope = @account.contacts.resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
+    scope = Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform
+                                           .resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
     options[:label].present? ? scope.tagged_with(options[:label], any: true) : scope
+  end
+
+  def visibility_signature
+    ids = contacts.reorder(nil).reselect(:id).distinct.to_sql
+    sql = "SELECT MD5(COALESCE(STRING_AGG(id::text, ',' ORDER BY id), '')) FROM (#{ids}) contact_export_scope"
+    ApplicationRecord.connection.select_value(sql)
   end
 
   def format

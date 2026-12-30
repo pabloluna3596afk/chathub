@@ -62,7 +62,7 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::EnterpriseAcco
   private
 
   def resolved_companies
-    @resolved_companies ||= Current.account.companies
+    @resolved_companies ||= Companies::VisibleContactsCount.call(Current.account.companies, visible_contacts)
   end
 
   def set_current_page
@@ -82,7 +82,7 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::EnterpriseAcco
   end
 
   def fetch_company
-    @company = Current.account.companies.find(params[:id])
+    @company = resolved_companies.find(params[:id])
   end
 
   def company_params

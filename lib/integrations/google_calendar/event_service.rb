@@ -657,7 +657,7 @@ class Integrations::GoogleCalendar::EventService
   def find_contact(contact_id)
     return if contact_id.blank?
 
-    account.contacts.find(contact_id)
+    Contacts::PermissionFilterService.new(account.contacts, user, account).perform.find(contact_id)
   end
 
   def find_conversation(display_id)

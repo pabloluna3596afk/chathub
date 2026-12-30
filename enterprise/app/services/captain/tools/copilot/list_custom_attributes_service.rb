@@ -19,7 +19,7 @@ class Captain::Tools::Copilot::ListCustomAttributesService < Captain::Tools::Bas
 
   def active?
     user_has_permission('conversation_manage') || user_has_permission('conversation_unassigned_manage') ||
-      user_has_permission('conversation_participating_manage') || user_has_permission('contact_manage')
+      user_has_permission('conversation_participating_manage') || Captain::Copilot::Resources::Contacts.new(account: @assistant.account, user: @user).readable?
   end
 
   def conversation_permission?
@@ -34,7 +34,7 @@ class Captain::Tools::Copilot::ListCustomAttributesService < Captain::Tools::Bas
   end
 
   def authorize_resource!(model)
-    return if model == 'contact_attribute' && user_has_permission('contact_manage')
+    return if model == 'contact_attribute' && Captain::Copilot::Resources::Contacts.new(account: @assistant.account, user: @user).readable?
     return if model == 'conversation_attribute' && conversation_permission?
 
     resource_name = model.delete_suffix('_attribute')

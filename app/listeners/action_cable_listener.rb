@@ -121,17 +121,17 @@ class ActionCableListener < BaseListener
 
   def contact_created(event)
     contact, account = extract_contact_and_account(event)
-    broadcast(account, [account_token(account)], CONTACT_CREATED, contact.push_event_data)
+    Contacts::BroadcastJob.perform_later(CONTACT_CREATED, account.id, contact.id)
   end
 
   def contact_updated(event)
     contact, account = extract_contact_and_account(event)
-    broadcast(account, [account_token(account)], CONTACT_UPDATED, contact.push_event_data)
+    Contacts::BroadcastJob.perform_later(CONTACT_UPDATED, account.id, contact.id)
   end
 
   def contact_merged(event)
     contact, account = extract_contact_and_account(event)
-    broadcast(account, [account_token(account)], CONTACT_MERGED, contact.push_event_data)
+    Contacts::BroadcastJob.perform_later(CONTACT_MERGED, account.id, contact.id)
   end
 
   def contact_deleted(event)
@@ -139,7 +139,8 @@ class ActionCableListener < BaseListener
     account = Account.find_by(id: contact_data[:account_id])
     return if account.blank?
 
-    broadcast(account, [account_token(account)], CONTACT_DELETED, contact_data)
+    tokens = account.users.where(pubsub_token: event.data[:recipient_tokens]).pluck(:pubsub_token)
+    broadcast(account, tokens, CONTACT_DELETED, contact_data)
   end
 
   def conversation_mentioned(event)

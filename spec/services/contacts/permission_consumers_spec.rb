@@ -1,0 +1,55 @@
+require 'rails_helper'
+
+RSpec.describe 'Contact permission consumers' do
+  let(:account) { create(:account, settings: { agent_contact_visibility: 'inbox', agent_contact_export: true }) }
+  let(:agent) { create(:user, account: account, role: :agent) }
+  let!(:visible) { create(:contact, account: account, assigned_agent: agent) }
+  let!(:hidden) { create(:contact, account: account) }
+
+  it 'filters explicit and select-all bulk selections with the same rule' do
+    explicit = Contacts::BulkSelectionResolver.new(account: account, user: agent, params: { ids: [visible.id, hidden.id] })
+    all = Contacts::BulkSelectionResolver.new(account: account, user: agent, params: { select_all: true })
+    expect(explicit.contact_ids).to eq([visible.id])
+    expect(all.contact_ids).to eq([visible.id])
+  end
+
+  it 'does not include hidden contacts in a download or its signature' do
+    selection = DataExports::ContactSelection.new(account: account, user: agent, options: {})
+    expect(selection.contacts).to contain_exactly(visible)
+    previous = selection.visibility_signature
+    hidden.update!(assigned_agent: agent)
+    expect(selection.visibility_signature).not_to eq(previous)
+  end
+
+  it 'revokes a saved download when the member loses a previously exported contact' do
+    account.enable_features!('customer_data_export')
+    selection = DataExports::ContactSelection.new(account: account, user: agent, options: {})
+    export = create(:data_export, account: account, initiated_by: agent,
+                                  export_options: { column_names: ['name'], contact_visibility_signature: selection.visibility_signature })
+    expect(export.requester_authorized?).to be(true)
+    visible.update!(assigned_agent: nil)
+    expect(export.requester_authorized?).to be(false)
+  end
+
+  it 'requires the existing download entitlement even when the administrator grants export' do
+    account.disable_features!('customer_data_export')
+    membership = account.account_users.find_by!(user: agent)
+    context = { user: agent, account: account, account_user: membership }
+    expect(ContactPolicy.new(context, Contact).export?).to be(true)
+    expect(DataExportPolicy.new(context, DataExport).create?).to be(false)
+  end
+
+  it 'does not broadcast identity updates to hidden-contact agents' do
+    admin = create(:user, account: account, role: :administrator)
+    expect(Contacts::AudienceService.tokens(hidden)).to contain_exactly(admin.pubsub_token)
+    expect(Contacts::AudienceService.tokens(visible)).to contain_exactly(admin.pubsub_token, agent.pubsub_token)
+  end
+
+  it 'rechecks permissions when a queued contact broadcast runs' do
+    account.update!(settings: { agent_contact_visibility: 'all' })
+    account.update!(settings: { agent_contact_visibility: 'inbox' })
+    allow(ActionCableBroadcastJob).to receive(:perform_now)
+    Contacts::BroadcastJob.perform_now(Events::Types::CONTACT_UPDATED, account.id, hidden.id)
+    expect(ActionCableBroadcastJob).to have_received(:perform_now).with([], Events::Types::CONTACT_UPDATED, anything)
+  end
+end

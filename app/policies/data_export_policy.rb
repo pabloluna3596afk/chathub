@@ -54,7 +54,12 @@ class DataExportPolicy < ApplicationPolicy
     return false unless contacts?
 
     Contacts::OwnerFeatureGate.validate_surface!(account, columns: record.export_options['column_names'], payload: record.export_options['payload'])
-    true
+    signature = record.export_options['contact_visibility_signature']
+    access = Contacts::PermissionFilterService.new(account.contacts, user, account, membership: account_user)
+    return access.visibility == 'all' if signature.blank?
+
+    selection = DataExports::ContactSelection.new(account: account, user: user, options: record.export_options)
+    signature == selection.visibility_signature
   rescue CustomExceptions::ContactOwner
     false
   end

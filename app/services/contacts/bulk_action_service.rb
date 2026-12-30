@@ -6,6 +6,10 @@ class Contacts::BulkActionService
   end
 
   def perform
+    membership = @account.account_users.find_by(user_id: @user.id)
+    policy = ContactPolicy.new({ user: @user, account: @account, account_user: membership }, Contact)
+    raise Pundit::NotAuthorizedError unless policy.public_send(delete_requested? ? :destroy? : :update?)
+
     return delete_contacts if delete_requested?
     return assign_labels if labels_to_add.any?
     return remove_labels if labels_to_remove.any?

@@ -12,7 +12,7 @@ module Reports::PanelPopulation
   end
 
   def contact_population
-    @contact_population ||= apply_conditions(@account.contacts, contact_filter_payload, :contact)
+    @contact_population ||= apply_conditions(Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform, contact_filter_payload, :contact)
   end
 
   def filtered_contact_ids

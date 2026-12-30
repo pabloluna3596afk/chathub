@@ -13,6 +13,7 @@ class Api::V1::AccountsController < Api::BaseController
   before_action :check_authorization, except: [:create]
   before_action :validate_mfa_enforcement_setting, only: [:update]
   before_action :validate_contact_owner_settings, only: [:update]
+  before_action :validate_contact_permissions_settings, only: [:update]
   before_action :validate_proactive_alerts_setting, only: [:update]
 
   rescue_from CustomExceptions::Account::InvalidEmail,
@@ -87,6 +88,12 @@ class Api::V1::AccountsController < Api::BaseController
   end
 
   private
+
+  def validate_contact_permissions_settings
+    valid_visibility = !params.key?(:agent_contact_visibility) || %w[all inbox].include?(params[:agent_contact_visibility])
+    valid_export = !params.key?(:agent_contact_export) || [true, false].include?(params[:agent_contact_export])
+    render_could_not_create_error('Invalid contact permissions') unless valid_visibility && valid_export
+  end
 
   def validate_contact_owner_settings
     requested = params.slice(*AccountContactOwner::SETTINGS_VALIDATORS.keys)
@@ -198,7 +205,7 @@ class Api::V1::AccountsController < Api::BaseController
     [*AccountContactOwner::SETTINGS_VALIDATORS.keys, :auto_resolve_after, :auto_resolve_message, :auto_resolve_ignore_waiting,
      :audio_transcriptions, :audio_transcription_mode, :label_suggestion_mode, :auto_resolve_label,
      :auto_translate, :translation_provider,
-     :business_rules_paused, :reporting_timezone, :enforce_mfa, :captain_template_daily_cap, {
+     :agent_contact_visibility, :agent_contact_export, :business_rules_paused, :reporting_timezone, :enforce_mfa, :captain_template_daily_cap, {
        business_rules: [:id, :preset_id, :type, :enabled, :name, { config: {} },
                         { conditions: [:attribute_key, :filter_operator, :query_operator, :custom_attribute_type,
                                        { values: [] }] }]

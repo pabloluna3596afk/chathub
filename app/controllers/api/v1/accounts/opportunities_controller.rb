@@ -36,7 +36,7 @@ class Api::V1::Accounts::OpportunitiesController < Api::V1::Accounts::BaseContro
   end
 
   def create
-    contact = Current.account.contacts.find(params[:contact_id])
+    contact = visible_contacts.find(params[:contact_id])
     conversation = requested_conversation
     attributes = assign_requested_assignee(opportunity_params.slice(:pipeline_stage_id, :amount), conversation&.inbox_id)
     return if performed?

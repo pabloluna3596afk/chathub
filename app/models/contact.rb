@@ -76,6 +76,7 @@ class Contact < ApplicationRecord
   after_create_commit :dispatch_create_event, :ip_lookup
   after_update_commit :dispatch_update_event
   after_update_commit :enqueue_contact_formula_recompute, if: :saved_change_to_custom_attributes?
+  before_destroy :capture_contact_event_recipients, prepend: true
   after_destroy_commit :dispatch_destroy_event
   before_save :sync_contact_attributes
   before_save :clear_shopify_customer, if: -> { will_save_change_to_email? || will_save_change_to_phone_number? }
@@ -356,13 +357,17 @@ class Contact < ApplicationRecord
     )
   end
 
+  def capture_contact_event_recipients
+    @contact_event_recipients = Contacts::AudienceService.tokens(self)
+  end
+
   def dispatch_destroy_event
     # Pass serialized data instead of ActiveRecord object to avoid DeserializationError
     # when the async EventDispatcherJob runs after the contact has been deleted
     Rails.configuration.dispatcher.dispatch(
       CONTACT_DELETED,
       Time.zone.now,
-      contact_data: push_event_data.merge(account_id: account_id)
+      contact_data: { id: id, account_id: account_id }, recipient_tokens: @contact_event_recipients
     )
   end
 
