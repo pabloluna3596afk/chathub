@@ -37,7 +37,7 @@ class DataExports::ContactSelection
               Contacts::FilterService.new(@account, @user, options).perform.fetch(:contacts)
             else
               visible = Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform
-                                                        .resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
+                                                         .resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
               options[:label].present? ? visible.tagged_with(options[:label], any: true) : visible
             end
     @upper_id ? scope.where(id: ..@upper_id) : scope

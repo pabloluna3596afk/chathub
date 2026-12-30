@@ -25,7 +25,7 @@ RSpec.describe Contacts::PermissionFilterService, 'permission consumers' do
     account.enable_features!('customer_data_export')
     selection = DataExports::ContactSelection.new(account: account, user: agent, options: {})
     export = account.data_exports.create!(name: 'Contacts', initiated_by: agent,
-                                  export_options: { column_names: ['name'], contact_visibility_signature: selection.visibility_signature })
+                                          export_options: { column_names: ['name'], contact_visibility_signature: selection.visibility_signature })
     expect(export.requester_authorized?).to be(true)
     visible.update!(assigned_agent: nil)
     expect(export.requester_authorized?).to be(false)
@@ -43,8 +43,8 @@ RSpec.describe Contacts::PermissionFilterService, 'permission consumers' do
     account.enable_features!('customer_data_export')
     selection = DataExports::ContactSelection.new(account: account, user: agent, options: {})
     export = account.data_exports.create!(name: 'Contacts', initiated_by: agent,
-                                         export_options: { column_names: ['name'], contact_selection_max_id: visible.id,
-                                                           contact_visibility_signature: selection.visibility_signature(upper_id: visible.id) })
+                                          export_options: { column_names: ['name'], contact_selection_max_id: visible.id,
+                                                            contact_visibility_signature: selection.visibility_signature(upper_id: visible.id) })
     create(:contact, account: account, assigned_agent: agent, email: 'new@local.test')
     expect(export.requester_authorized?).to be(true)
     expect(DataExports::ContactSelection.for_export(export).contacts).to contain_exactly(visible)

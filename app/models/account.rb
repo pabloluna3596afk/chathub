@@ -297,7 +297,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   def settings_for_api
     { 'agent_contact_visibility' => 'all', 'agent_contact_export' => false }.merge(settings.except('proactive_alerts'))
-                                                                     .merge('audio_transcription_mode' => audio_transcription_mode)
+                                                                            .merge('audio_transcription_mode' => audio_transcription_mode)
   end
 
   private

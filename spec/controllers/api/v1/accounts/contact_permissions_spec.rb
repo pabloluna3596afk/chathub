@@ -95,7 +95,7 @@ RSpec.describe 'Contact permissions API', type: :request do
     create(:inbox_member, inbox: inbox, user: agent)
     expect do
       post "/api/v1/accounts/#{account.id}/conversations", headers: headers,
-                                                          params: { contact_id: hidden.id, inbox_id: inbox.id }, as: :json
+                                                           params: { contact_id: hidden.id, inbox_id: inbox.id }, as: :json
     end.not_to change(account.conversations, :count)
     expect(response).to have_http_status(:not_found)
   end
@@ -103,7 +103,7 @@ RSpec.describe 'Contact permissions API', type: :request do
   it 'rejects a bulk selection containing a hidden ID before queueing it' do
     expect do
       post "/api/v1/accounts/#{account.id}/bulk_actions", headers: headers,
-                                                         params: { type: 'Contact', ids: [hidden.id], labels: { add: ['test'] } }, as: :json
+                                                          params: { type: 'Contact', ids: [hidden.id], labels: { add: ['test'] } }, as: :json
     end.not_to have_enqueued_job(Contacts::BulkActionJob)
     expect(response).to have_http_status(:not_found)
   end
@@ -119,14 +119,14 @@ RSpec.describe 'Contact permissions API', type: :request do
 
   it 'lets the administrator save the basic permissions without a plan feature' do
     patch "/api/v1/accounts/#{account.id}", headers: admin.create_new_auth_token,
-                                           params: { agent_contact_visibility: 'all', agent_contact_export: false }, as: :json
+                                            params: { agent_contact_visibility: 'all', agent_contact_export: false }, as: :json
     expect(response).to have_http_status(:ok)
     expect(account.reload.settings).to include('agent_contact_visibility' => 'all', 'agent_contact_export' => false)
   end
 
   it 'prevents agents from changing their permissions' do
     patch "/api/v1/accounts/#{account.id}", headers: headers,
-                                           params: { agent_contact_visibility: 'all' }, as: :json
+                                            params: { agent_contact_visibility: 'all' }, as: :json
     expect(response).to have_http_status(:unauthorized)
     expect(account.reload.settings['agent_contact_visibility']).to eq('inbox')
   end
