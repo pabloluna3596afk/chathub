@@ -9,7 +9,7 @@ RSpec.describe Message do
   it 'does not infer an explanation from an AI author or handoff metadata' do
     message.update!(content_attributes: { captain_handoff: { reason_category: 'customer_request' } })
     expect(message.reload.captain_decision_available?).to be false
-    expect(message.push_event_data[:captain_decision_available]).to be false
+    expect(message.dashboard_event_data[:captain_decision_available]).to be false
   end
 
   it 'advertises an anchored explanation and excludes deleted messages' do
@@ -50,5 +50,60 @@ RSpec.describe Message do
     decision = create(:captain_decision, account: account, conversation: conversation, assistant: assistant, anchor_message: message)
     decision.destroy!
     expect(message.reload.captain_decision_available?).to be false
+  end
+
+  it 'only includes explanation availability in dashboard payloads' do
+    create(:captain_decision, account: account, conversation: conversation, assistant: assistant, anchor_message: message)
+
+    expect(message.dashboard_event_data[:captain_decision_available]).to be true
+    expect(message.push_event_data).not_to have_key(:captain_decision_available)
+    expect(message.widget_push_event_data).not_to have_key(:captain_decision_available)
+    expect(message.webhook_push_event_data).not_to have_key(:captain_decision_available)
+  end
+
+  it 'broadcasts once when multiple explanations are attached in one transaction' do
+    message
+    allow(ActionCableListener.instance).to receive(:message_updated)
+
+    Captain::Decision.transaction do
+      create_list(:captain_decision, 3, account: account, conversation: conversation, assistant: assistant, anchor_message: message)
+    end
+
+    expect(ActionCableListener.instance).to have_received(:message_updated).once
+  end
+
+  it 'does not broadcast additional explanations or edits while availability stays true' do
+    create(:captain_decision, account: account, conversation: conversation, assistant: assistant, anchor_message: message)
+    allow(ActionCableListener.instance).to receive(:message_updated)
+
+    extra = create(:captain_decision, account: account, conversation: conversation, assistant: assistant, anchor_message: message)
+    extra.update!(reason_text: 'Updated explanation')
+    extra.destroy!
+
+    expect(ActionCableListener.instance).not_to have_received(:message_updated)
+  end
+
+  it 'broadcasts once when the last explanations are deleted in one transaction' do
+    decisions = create_list(:captain_decision, 3, account: account, conversation: conversation, assistant: assistant, anchor_message: message)
+    allow(ActionCableListener.instance).to receive(:message_updated)
+
+    Captain::Decision.transaction { decisions.each(&:destroy!) }
+
+    expect(ActionCableListener.instance).to have_received(:message_updated).once
+  end
+
+  it 'refreshes both messages when their only explanation moves' do
+    other = create(:message, conversation: conversation, account: account, inbox: conversation.inbox)
+    decision = create(:captain_decision, account: account, conversation: conversation, assistant: assistant, anchor_message: message)
+    allow(ActionCableListener.instance).to receive(:message_updated)
+
+    decision.update!(anchor_message: other)
+
+    expect(ActionCableListener.instance).to have_received(:message_updated).with(
+      an_object_having_attributes(data: include(message: an_object_having_attributes(id: message.id)))
+    ).once
+    expect(ActionCableListener.instance).to have_received(:message_updated).with(
+      an_object_having_attributes(data: include(message: an_object_having_attributes(id: other.id)))
+    ).once
   end
 end
