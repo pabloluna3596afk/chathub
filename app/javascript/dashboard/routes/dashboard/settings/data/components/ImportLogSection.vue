@@ -1,7 +1,7 @@
 <script setup>
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { BaseTable } from 'dashboard/components-next/table';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 defineProps({
   title: {
@@ -24,7 +24,7 @@ defineProps({
     type: String,
     default: '',
   },
-  headers: {
+  columns: {
     type: Array,
     default: () => [],
   },
@@ -88,15 +88,11 @@ defineEmits(['toggle', 'download']);
             {{ emptyMessage }}
           </p>
           <template v-else>
-            <BaseTable
-              class="[&_td:first-child]:ps-4 [&_th:first-child]:ps-4 [&_th]:text-n-slate-11 [&_thead]:border-t-0"
-              :headers="headers"
-              :items="items"
-            >
-              <template #row="{ items: rows }">
-                <slot name="row" :items="rows" />
+            <CompactTable :label="title" :columns="columns" :rows="items">
+              <template v-for="(_, name) in $slots" #[name]="scope">
+                <slot :name="name" v-bind="scope" />
               </template>
-            </BaseTable>
+            </CompactTable>
           </template>
         </div>
       </div>

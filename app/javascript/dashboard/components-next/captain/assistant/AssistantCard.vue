@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
+import { ROW_ACTIONS_CLASS, closeRowMenu } from 'dashboard/helper/rowActions';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { usePolicy } from 'dashboard/composables/usePolicy';
@@ -83,7 +84,7 @@ const handleAction = ({ action, value }) => {
 </script>
 
 <template>
-  <CardLayout>
+  <CardLayout class="group/row">
     <div class="flex justify-between w-full gap-1">
       <div class="flex items-center gap-2 min-w-0">
         <Avatar :name="name" :src="avatarUrl" :size="24" />
@@ -95,6 +96,8 @@ const handleAction = ({ action, value }) => {
         <div
           v-on-clickaway="() => toggleDropdown(false)"
           class="relative flex items-center group"
+          :class="showActionsDropdown ? 'opacity-100' : ROW_ACTIONS_CLASS"
+          @keydown.esc.stop.prevent="closeRowMenu($event, toggleDropdown)"
         >
           <Button
             icon="i-lucide-ellipsis-vertical"
@@ -102,6 +105,8 @@ const handleAction = ({ action, value }) => {
             ghost
             size="xs"
             class="rounded-md group-hover:bg-n-alpha-2"
+            :aria-expanded="showActionsDropdown"
+            :aria-label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
             @click="toggleDropdown()"
           />
           <DropdownMenu

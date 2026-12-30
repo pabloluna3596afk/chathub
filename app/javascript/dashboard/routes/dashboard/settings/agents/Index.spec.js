@@ -4,9 +4,19 @@ import CompactTable from 'dashboard/components-next/compact-table/CompactTable.v
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: {} }),
+  useRoute: () => ({ path: '/settings/agents', query: {} }),
   useRouter: () => ({ replace: vi.fn() }),
 }));
+vi.mock('@vueuse/core', async importOriginal => {
+  const actual = await importOriginal();
+  const { ref } = await import('vue');
+  return {
+    ...actual,
+    useElementSize: () => ({ width: ref(1440), height: ref(1000) }),
+  };
+});
+
+beforeEach(() => sessionStorage.clear());
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ currentAccount: { value: {} } }),
 }));

@@ -1,4 +1,5 @@
 <script setup>
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -52,7 +53,7 @@ const labelColorClass = computed(() => {
 
 <template>
   <div
-    class="relative w-full rounded-lg border bg-transparent transition-colors group/outlined overflow-visible"
+    class="group/row relative w-full rounded-lg border bg-transparent transition-colors group/outlined overflow-visible"
     :class="[
       borderClass,
       tall ? 'min-h-9 py-2' : 'min-h-9',
@@ -81,7 +82,8 @@ const labelColorClass = computed(() => {
       </div>
       <div
         v-if="$slots.trailing"
-        class="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/outlined:opacity-100"
+        class="flex items-center gap-0.5 shrink-0"
+        :class="ROW_ACTIONS_CLASS"
       >
         <slot name="trailing" />
       </div>

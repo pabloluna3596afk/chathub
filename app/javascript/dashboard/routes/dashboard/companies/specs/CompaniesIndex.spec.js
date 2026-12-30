@@ -17,7 +17,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
 vi.mock('dashboard/stores/companies', () => ({
   useCompaniesStore: () => ({
     getCompaniesList: store.records,
-    getMeta: { totalCount: store.records.length },
+    getMeta: { totalCount: 100 },
     getUIFlags: { fetchingList: store.fetching, creatingItem: false },
     get: store.get,
     search: store.search,
@@ -49,7 +49,9 @@ const mountIndex = async () => {
           emits: ['search', 'update:currentPage', 'update:sort', 'create'],
         },
         CompaniesTable: {
-          props: ['companies'],
+          name: 'CompaniesTable',
+          props: ['companies', 'state'],
+          emits: ['update:state'],
           template:
             '<article v-for="company in companies" :key="company.id">{{ company.name }}</article>',
         },
@@ -94,9 +96,8 @@ describe('CompaniesIndex load errors', () => {
     store.search
       .mockRejectedValueOnce(new Error('Refresh failed'))
       .mockResolvedValueOnce();
-    wrapper
-      .findComponent({ name: 'CompaniesListLayout' })
-      .vm.$emit('update:currentPage', 3);
+    const table = wrapper.findComponent({ name: 'CompaniesTable' });
+    table.vm.$emit('update:state', { ...table.props('state'), page: 2 });
     await flushPromises();
 
     expect(wrapper.get('[role="alert"]').text()).not.toContain(
@@ -109,8 +110,8 @@ describe('CompaniesIndex load errors', () => {
     expect(store.search).toHaveBeenCalledTimes(3);
     expect(store.search).toHaveBeenLastCalledWith({
       search: 'North',
-      page: 3,
-      sort: 'name',
+      page: 2,
+      sort: '-name',
     });
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
     wrapper.unmount();
@@ -136,7 +137,10 @@ describe('CompaniesIndex load errors', () => {
     });
     await flushPromises();
 
-    expect(wrapper.get('tbody[aria-hidden="true"]').exists()).toBe(true);
+    expect(
+      wrapper.findAll('tbody[aria-hidden="true"], li[aria-hidden="true"]')
+        .length
+    ).toBeGreaterThan(0);
     expect(
       wrapper.get('[data-testid="companies-content"]').attributes('aria-busy')
     ).toBe('true');

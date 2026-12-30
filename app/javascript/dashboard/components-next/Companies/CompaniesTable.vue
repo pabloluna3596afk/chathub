@@ -4,16 +4,17 @@ import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 
 defineProps({
   companies: { type: Array, default: () => [] },
-  activeSort: { type: String, default: 'name' },
-  activeOrdering: { type: String, default: '' },
+  total: { type: Number, default: 0 },
+  unfilteredTotal: { type: Number, default: null },
   isLoading: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
 });
-const emit = defineEmits(['showCompany', 'update:sort']);
+const emit = defineEmits(['showCompany']);
+const state = defineModel('state', { type: Object, required: true });
 
 const { t, locale } = useI18n();
 const exactTimestamp = useExactTimestamp();
@@ -31,12 +32,18 @@ const columns = computed(() => [
     label: t('COMPANIES.SORT_BY.OPTIONS.NAME'),
     sortKey: 'name',
     value: companyName,
-    class: 'w-2/5',
+    priority: 'essential',
+    minWidth: 12,
+    name: true,
   },
   {
     key: 'domain',
     label: t('COMPANIES.SORT_BY.OPTIONS.DOMAIN'),
     sortKey: 'domain',
+    priority: 'essential',
+    minWidth: 12,
+    maxWidth: 20,
+    subtitle: true,
   },
   {
     key: 'contactsCount',
@@ -44,40 +51,41 @@ const columns = computed(() => [
     sortKey: 'contacts_count',
     numeric: true,
     value: contactsCount,
-    class: 'w-[7.5rem]',
+    priority: 'useful',
+    minWidth: 8,
+    maxWidth: 10,
   },
   {
     key: 'lastActivityAt',
     label: t('COMPANIES.SORT_BY.OPTIONS.LAST_ACTIVITY_AT'),
     sortKey: 'last_activity_at',
     numeric: true,
-    class: 'w-[11rem]',
+    priority: 'useful',
+    minWidth: 12,
+    maxWidth: 16,
+    value: lastActivity,
   },
 ]);
-
-const summary = company =>
-  [
-    company.domain,
-    contactsCount(company) &&
-      t('COMPANIES.CONTACTS_COUNT', { n: contactsCount(company) }),
-  ]
-    .filter(Boolean)
-    .join(' · ');
 </script>
 
 <template>
-  <CompactTable
+  <ListTable
+    v-model:state="state"
+    server-side
+    fill
+    :total="total"
+    :unfiltered-total="unfilteredTotal"
+    :per-page-options="[25]"
+    :count-label="count => t('COMPANIES.COUNT', count, { n: count })"
+    :search-placeholder="t('COMPANIES.SEARCH_PLACEHOLDER')"
     clickable
     :label="t('COMPANIES.HEADER')"
     :columns="columns"
     :rows="companies"
     :row-label="companyName"
-    :active-sort="activeSort"
-    :active-ordering="activeOrdering"
     :is-loading="isLoading"
     :is-updating="isUpdating"
     @row-click="emit('showCompany', $event.id)"
-    @update:sort="emit('update:sort', $event)"
   >
     <template #leading="{ row: company, size }">
       <Avatar
@@ -101,15 +109,11 @@ const summary = company =>
     <template #cell-lastActivityAt="{ row: company }">
       <span
         v-if="company.lastActivityAt"
-        class="block truncate"
+        class="block whitespace-nowrap"
         :data-tip="exactTimestamp(company.lastActivityAt)"
       >
         {{ lastActivity(company) }}
       </span>
     </template>
-    <template #meta="{ row: company }">{{ summary(company) }}</template>
-    <template #trailing="{ row: company }">
-      {{ lastActivity(company) }}
-    </template>
-  </CompactTable>
+  </ListTable>
 </template>

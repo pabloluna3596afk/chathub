@@ -8,12 +8,12 @@ import { picoSearch } from '@chatwoot/pico-search';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import PanelIaStateLegend from 'dashboard/components-next/PanelIa/PanelIaStateLegend.vue';
 import AgentBotModal from './components/AgentBotModal.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 
 const MODAL_TYPES = {
   CREATE: 'create',
@@ -27,20 +27,38 @@ const agentBots = useMapGetter('agentBots/getBots');
 const uiFlags = useMapGetter('agentBots/getUIFlags');
 
 const selectedBot = ref({});
-const searchQuery = ref('');
 const loading = ref({});
 const modalType = ref(MODAL_TYPES.CREATE);
 const agentBotModalRef = ref(null);
 const agentBotDeleteDialogRef = ref(null);
 
 const columns = computed(() => [
-  { key: 'name', label: t('AGENT_BOTS.LIST.TABLE_HEADER.DETAILS') },
   {
+    priority: 'essential',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    key: 'name',
+    sortKey: 'name',
+    label: t('AGENT_BOTS.LIST.TABLE_HEADER.DETAILS'),
+  },
+  {
+    priority: 'useful',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    subtitle: true,
     key: 'description',
     label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
   },
   {
+    priority: 'extra',
+    minWidth: 16,
+    maxWidth: 24,
+    name: true,
+    subtitle: true,
     key: 'url',
+    sortKey: 'url',
     label: t('AGENT_BOTS.LIST.TABLE_HEADER.URL'),
     value: row => row.outgoing_url || row.bot_config?.webhook_url,
   },
@@ -64,11 +82,8 @@ const rowActions = bot =>
       ];
 const selectedBotName = computed(() => selectedBot.value?.name || '');
 
-const filteredAgentBots = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return agentBots.value;
-  return picoSearch(agentBots.value, query, ['name', 'description']);
-});
+const searchRecords = (items, query) =>
+  picoSearch(items, query, ['name', 'description']);
 
 const openAddModal = () => {
   modalType.value = MODAL_TYPES.CREATE;
@@ -123,17 +138,9 @@ const handleAction = ({ row, action }) => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="t('AGENT_BOTS.HEADER')"
         :description="t('AGENT_BOTS.DESCRIPTION')"
         :link-text="t('AGENT_BOTS.LEARN_MORE')"
-        :search-placeholder="t('AGENT_BOTS.SEARCH_PLACEHOLDER')"
-        :count="filteredAgentBots.length"
-        :total-label="
-          agentBots.length
-            ? $t('AGENT_BOTS.COUNT', { n: agentBots.length })
-            : ''
-        "
         feature-name="agent_bots"
       >
         <template #actions>
@@ -153,17 +160,17 @@ const handleAction = ({ row, action }) => {
       />
     </template>
     <template #body>
-      <CompactTable
+      <ListTable
+        :search="searchRecords"
+        :search-placeholder="$t('AGENT_BOTS.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('AGENT_BOTS.COUNT', { n: count })"
         :label="$t('AGENT_BOTS.HEADER')"
         :columns="columns"
-        :rows="filteredAgentBots"
+        :rows="agentBots"
         :row-actions="rowActions"
         :empty-message="t('AGENT_BOTS.LIST.404')"
         @action="handleAction"
       >
-        <template v-if="searchQuery.trim()" #empty>
-          <ListNoResults :query="searchQuery" @clear="searchQuery = ''" />
-        </template>
         <template #leading="{ row, size }">
           <Avatar :name="row.name || ''" :src="row.thumbnail" :size="size" />
         </template>
@@ -176,12 +183,7 @@ const handleAction = ({ row, action }) => {
           {{ row.description }} &middot;
           {{ row.outgoing_url || row.bot_config?.webhook_url }}
         </template>
-        <template #trailing="{ row }">
-          <span v-if="row.system_bot">{{
-            $t('AGENT_BOTS.GLOBAL_BOT_BADGE')
-          }}</span>
-        </template>
-      </CompactTable>
+      </ListTable>
     </template>
 
     <AgentBotModal

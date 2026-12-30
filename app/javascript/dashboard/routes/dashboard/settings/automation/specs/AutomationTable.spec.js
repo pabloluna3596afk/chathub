@@ -4,7 +4,24 @@ import CompactTable from 'dashboard/components-next/compact-table/CompactTable.v
 import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
 import AutomationTable from '../AutomationTable.vue';
 
-const language = vi.hoisted(() => ({ locale: null }));
+const language = vi.hoisted(() => ({ locale: null, width: null }));
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ path: '/settings/automation' }),
+}));
+vi.mock('@vueuse/core', async importOriginal => {
+  const actual = await importOriginal();
+  const { ref: vueRef } = await import('vue');
+  return {
+    ...actual,
+    useElementSize: () => ({ width: language.width, height: vueRef(1000) }),
+  };
+});
+
+beforeEach(() => {
+  sessionStorage.clear();
+  language.width = ref(1440);
+});
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -109,6 +126,12 @@ it('localizes desktop and mobile dates and reacts to language changes', async ()
     table.props('columns').find(column => column.key === 'created_on');
   expect(dateColumn().value(row)).toBe('24 dic 2026, 5:31');
   expect(wrapper.text()).toContain('24 dic 2026, 5:31');
+  await table.vm.$emit('update:sort', { sort: 'created_on', order: '' });
+  language.width.value = 300;
+  await nextTick();
+  expect(wrapper.get('[data-compact-card]').text()).toContain(
+    '24 dic 2026, 5:31'
+  );
   language.locale.value = 'en';
   await nextTick();
   expect(dateColumn().value(row)).toBe('Dec 24, 2026, 5:31 AM');

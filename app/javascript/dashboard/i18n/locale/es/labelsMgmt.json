@@ -1,5 +1,23 @@
 {
   "LABEL_MGMT": {
+    "BULK": {
+      "SELECT_ALL": "Seleccionar etiquetas visibles",
+      "SELECT": "Seleccionar {title}",
+      "SELECTED": "{n} seleccionada | {n} seleccionadas",
+      "DELETE": "Eliminar",
+      "CLEAR": "Limpiar",
+      "TITLE": "Eliminar etiquetas",
+      "CONFIRM": "Eliminar {n} etiqueta | Eliminar {n} etiquetas",
+      "LOADING": "Consultando el uso de las etiquetas…",
+      "PREVIEW_ERROR": "No se pudo consultar el uso. Cierra esta ventana e inténtalo de nuevo.",
+      "IMPACT": "Etiquetas seleccionadas: {n}. Contactos: {contacts}; conversaciones: {conversations}; automatizaciones: {automations}; macros: {macros}.",
+      "AUTOMATIONS": "Automatizaciones que usan estas etiquetas",
+      "MACROS": "Macros que usan estas etiquetas",
+      "REVIEW_RULES": "Estas automatizaciones y macros conservarán referencias a etiquetas eliminadas. Revísalas después de eliminar.",
+      "IRREVERSIBLE": "Las etiquetas se quitarán de los contactos y las conversaciones. Esta acción no se puede deshacer.",
+      "SUCCESS": "Se eliminó {n} etiqueta. | Se eliminaron {n} etiquetas.",
+      "FAILED": "No se pudieron eliminar estas etiquetas. Siguen seleccionadas; revisa la lista antes de volver a intentarlo."
+    },
     "HEADER": "Etiquetas",
     "HEADER_BTN_TXT": "Añadir etiqueta",
     "LOADING": "Obteniendo etiquetas",

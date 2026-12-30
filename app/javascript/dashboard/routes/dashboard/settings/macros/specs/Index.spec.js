@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import Index from '../Index.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 
 const { macros, dispatch, accountState } = vi.hoisted(() => ({
   accountState: {
@@ -128,6 +129,7 @@ const mountIndex = () => {
       mocks: { $t: key => key },
       plugins: [router],
       stubs: {
+        ListTable: false,
         ListCard: false,
         EmptyStateLayout: {
           name: 'EmptyStateLayout',
@@ -155,7 +157,24 @@ const mountIndex = () => {
 };
 
 describe('Macros responsive list', () => {
+  it('keeps the folder default order before a person chooses a column', () => {
+    macros.reverse();
+    let wrapper;
+    try {
+      ({ wrapper } = mountIndex());
+      expect(
+        wrapper
+          .getComponent(CompactTable)
+          .props('rows')
+          .map(row => row.id)
+      ).toEqual([1, 2]);
+    } finally {
+      wrapper?.unmount();
+      macros.reverse();
+    }
+  });
   beforeEach(() => {
+    sessionStorage.clear();
     dispatch.mockClear();
     accountState.features = { macros: true };
     accountState.isCloud = true;
@@ -181,7 +200,7 @@ describe('Macros responsive list', () => {
       'delete',
     ]);
     await wrapper
-      .getComponent({ name: 'BaseSettingsHeader' })
+      .getComponent(ListToolbar)
       .vm.$emit('update:searchQuery', 'Close');
     expect(table.props('rows')).toEqual([macros[0]]);
     wrapper.unmount();
@@ -189,12 +208,12 @@ describe('Macros responsive list', () => {
 
   it('filters my macros by the creator the server sends, and by several folders', async () => {
     const { wrapper } = mountIndex();
-    const header = wrapper.getComponent({ name: 'BaseSettingsHeader' });
+    const header = wrapper.getComponent(ListToolbar);
     const rows = () => wrapper.getComponent(CompactTable).props('rows');
-    header.vm.$emit('filterChange', 'visibility', 'mine');
+    header.vm.$emit('filterChange', 'audience', ['mine']);
     await flushPromises();
     expect(rows()).toEqual([macros[1]]);
-    header.vm.$emit('filterChange', 'visibility', 'global');
+    header.vm.$emit('filterChange', 'audience', ['global']);
     await flushPromises();
     expect(rows()).toEqual([macros[0]]);
     header.vm.$emit('clear');

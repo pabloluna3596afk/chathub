@@ -5,10 +5,9 @@ import EditAutomationRule from './EditAutomationRule.vue';
 import AttributeRequirementDialog from './AttributeRequirementDialog.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref, watch } from 'vue';
-import { until } from '@vueuse/core';
+import { until, useSessionStorage } from '@vueuse/core';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { usePolicy } from 'dashboard/composables/usePolicy';
@@ -18,7 +17,6 @@ import {
   useStoreGetters,
   useStore,
 } from 'dashboard/composables/store';
-import { picoSearch } from '@chatwoot/pico-search';
 import AutomationTable from './AutomationTable.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
@@ -53,8 +51,10 @@ const attributeRequirementDialogRef = ref(null);
 const contactRecipeDialogRef = ref(null);
 const showDeleteConfirmationPopup = ref(false);
 const selectedAutomation = ref({});
-const searchQuery = ref('');
-const eventTypeTab = ref('event');
+const eventTypeTab = useSessionStorage(
+  `automations:${getters.getCurrentAccountId.value}:event-type`,
+  'event'
+);
 const toggleModalTitle = ref(t('AUTOMATION.TOGGLE.ACTIVATION_TITLE'));
 const toggleModalDescription = ref(
   t('AUTOMATION.TOGGLE.ACTIVATION_DESCRIPTION')
@@ -80,12 +80,6 @@ const tabFilteredRecords = computed(() => {
     return all.filter(r => r.event_name === 'time_triggered');
   }
   return all.filter(r => r.event_name !== 'time_triggered');
-});
-
-const filteredRecords = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return tabFilteredRecords.value;
-  return picoSearch(tabFilteredRecords.value, query, ['name', 'description']);
 });
 
 const uiFlags = computed(() => getters['automations/getUIFlags'].value);
@@ -143,10 +137,10 @@ const isDelayedAutomationsEnabled = computed(() =>
 );
 
 const instantRecords = computed(() =>
-  filteredRecords.value.filter(automation => !automation.execution_delay)
+  tabFilteredRecords.value.filter(automation => !automation.execution_delay)
 );
 const delayedRecords = computed(() =>
-  filteredRecords.value.filter(automation => automation.execution_delay)
+  tabFilteredRecords.value.filter(automation => automation.execution_delay)
 );
 
 // Accounts that can't create delayed rules, and have none left over, just see the plain list.
@@ -156,7 +150,10 @@ const showTabs = computed(
     records.value.some(automation => automation.execution_delay)
 );
 
-const runTypeTab = ref('instant');
+const runTypeTab = useSessionStorage(
+  `automations:${accountId.value}:run-type`,
+  'instant'
+);
 
 const tabs = computed(() => [
   {
@@ -177,20 +174,11 @@ const activeTabIndex = computed(() =>
 
 const visibleRecords = computed(() => {
   if (eventTypeTab.value === 'time' || !showTabs.value) {
-    return filteredRecords.value;
+    return tabFilteredRecords.value;
   }
   return runTypeTab.value === 'delayed'
     ? delayedRecords.value
     : instantRecords.value;
-});
-
-// Rules of the tab on screen before searching.
-const visibleTotal = computed(() => {
-  const inTab = tabFilteredRecords.value;
-  if (eventTypeTab.value === 'time' || !showTabs.value) return inTab.length;
-  const isDelayed = runTypeTab.value === 'delayed';
-  return inTab.filter(rule => Boolean(rule.execution_delay) === isDelayed)
-    .length;
 });
 
 const noDataMessage = computed(() => {
@@ -541,25 +529,11 @@ const toggleAutomation = async ({ id, name, status }) => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('AUTOMATION.HEADER')"
         :description="$t('AUTOMATION.DESCRIPTION')"
         :link-text="$t('AUTOMATION.LEARN_MORE')"
-        :search-placeholder="$t('AUTOMATION.SEARCH_PLACEHOLDER')"
-        :count="visibleRecords.length"
-        :total-label="
-          visibleTotal ? $t('AUTOMATION.COUNT', { n: visibleTotal }) : ''
-        "
         feature-name="automation"
       >
-        <template v-if="showTabs && eventTypeTab === 'event'" #tabs>
-          <TabBar
-            size="md"
-            :tabs="tabs"
-            :initial-active-tab="activeTabIndex"
-            @tab-changed="onTabChanged"
-          />
-        </template>
         <template #actions>
           <SettingsHeaderAction
             :label="$t('AUTOMATION.HEADER_BTN_TXT')"
@@ -567,6 +541,13 @@ const toggleAutomation = async ({ id, name, status }) => {
           />
         </template>
       </BaseSettingsHeader>
+      <TabBar
+        v-if="showTabs && eventTypeTab === 'event'"
+        size="md"
+        :tabs="tabs"
+        :initial-active-tab="activeTabIndex"
+        @tab-changed="onTabChanged"
+      />
     </template>
     <template #loading>
       <AutomationTable is-loading />
@@ -629,14 +610,9 @@ const toggleAutomation = async ({ id, name, status }) => {
           />
         </div>
       </div>
-
-      <ListNoResults
-        v-if="searchQuery.trim() && !visibleRecords.length"
-        :query="searchQuery"
-        @clear="searchQuery = ''"
-      />
       <AutomationTable
-        v-else
+        :key="`${eventTypeTab}:${runTypeTab}`"
+        :state-key="`${eventTypeTab}:${runTypeTab}`"
         :rows="visibleRecords"
         :loading="loading"
         :empty-message="noDataMessage"

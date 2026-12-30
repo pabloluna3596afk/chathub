@@ -147,3 +147,34 @@ describe('#mutations', () => {
     });
   });
 });
+
+describe('contact list metadata', () => {
+  it('preserves the legacy page count and stores exact totals separately', () => {
+    const state = { meta: {} };
+    mutations[types.SET_CONTACT_META](state, {
+      count: 15,
+      total_count: 31,
+      unfiltered_count: 80,
+      current_page: 2,
+      has_more: true,
+    });
+    expect(state.meta).toEqual({
+      count: 15,
+      totalCount: 31,
+      unfilteredCount: 80,
+      currentPage: 2,
+      hasMore: true,
+    });
+  });
+
+  it('does not keep a prior search total when an index or filtered response arrives', () => {
+    const state = { meta: { totalCount: 31, unfilteredCount: 80 } };
+    mutations[types.SET_CONTACT_META](state, {
+      count: 4,
+      unfiltered_count: 80,
+      current_page: 1,
+    });
+    expect(state.meta.totalCount).toBe(4);
+    expect(state.meta.unfilteredCount).toBe(80);
+  });
+});

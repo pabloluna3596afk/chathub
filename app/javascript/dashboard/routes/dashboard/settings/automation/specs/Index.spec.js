@@ -1,6 +1,7 @@
 import { shallowMount } from '@vue/test-utils';
 import { vi } from 'vitest';
 import Index from '../Index.vue';
+import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 
 const { accountState, dispatch, routerPush } = vi.hoisted(() => ({
   accountState: {
@@ -71,11 +72,30 @@ const mountIndex = () =>
 
 describe('Automations plan access', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     accountState.features = {};
     accountState.isCloud = true;
     accountState.userType = 'User';
     dispatch.mockClear();
     routerPush.mockClear();
+  });
+
+  it('returns to the selected time queue after leaving the list', async () => {
+    accountState.features.delayed_automations = true;
+    let wrapper = mountIndex();
+    const eventTabs = wrapper
+      .findAllComponents(TabBar)
+      .find(bar => bar.props('tabs').some(tab => tab.key === 'time'));
+    await eventTabs.vm.$emit('tabChanged', { key: 'time' });
+    wrapper.unmount();
+    wrapper = mountIndex();
+    expect(
+      wrapper
+        .findAllComponents(TabBar)
+        .find(bar => bar.props('tabs').some(tab => tab.key === 'time'))
+        .props('initialActiveTab')
+    ).toBe(1);
+    wrapper.unmount();
   });
 
   it('shows the upgrade preamble and billing action when plan flags are missing', async () => {

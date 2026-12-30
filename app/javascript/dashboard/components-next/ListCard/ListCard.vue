@@ -1,5 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
 import CardLayout from '../CardLayout.vue';
 import MenuPopover from '../dropdown-menu/MenuPopover.vue';
 import Button from '../button/Button.vue';
@@ -16,7 +17,7 @@ const { t } = useI18n();
 <template>
   <CardLayout
     padding="compact"
-    class="min-w-0 dark:bg-n-solid-3"
+    class="group/row min-w-0 dark:bg-n-solid-3"
     data-list-card
   >
     <div
@@ -44,6 +45,7 @@ const { t } = useI18n();
       <MenuPopover
         v-if="menuItems.length"
         class="col-start-3 row-start-1 shrink-0 -mt-2 md:col-start-4 md:mt-0"
+        :class="ROW_ACTIONS_CLASS"
         :menu-items="menuItems"
         :label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
         panel-class="w-56 max-w-[calc(100vw-2rem)] !bg-n-solid-3 shadow-lg"

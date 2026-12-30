@@ -22,4 +22,8 @@ class LabelPolicy < ApplicationPolicy
   def destroy?
     @account_user.administrator?
   end
+
+  def deletion_preview?
+    destroy?
+  end
 end

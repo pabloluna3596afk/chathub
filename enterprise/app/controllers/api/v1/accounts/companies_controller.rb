@@ -16,6 +16,7 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::EnterpriseAcco
   def index
     @companies = fetch_companies(resolved_companies)
     @companies_count = @companies.total_count
+    @unfiltered_companies_count = @companies_count
   end
 
   def search
@@ -24,6 +25,7 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::EnterpriseAcco
                     status: :unprocessable_entity
     end
 
+    @unfiltered_companies_count = resolved_companies.count
     companies = resolved_companies.search_by_name_or_domain(params[:q])
     @companies = fetch_companies(companies)
     @companies_count = @companies.total_count

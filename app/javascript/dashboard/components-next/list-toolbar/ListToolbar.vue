@@ -29,6 +29,8 @@ const props = defineProps({
   totalLabel: { type: String, default: '' },
   totalCount: { type: Number, default: null },
   hasFooter: { type: Boolean, default: false },
+  contextFiltered: { type: Boolean, default: false },
+  managedClear: { type: Boolean, default: false },
   compactFilters: { type: Boolean, default: false },
   responsiveFilters: { type: Boolean, default: false },
   preserveInlineFilters: { type: Boolean, default: false },
@@ -54,13 +56,16 @@ const unsetFilters = computed(() =>
   props.filters.filter(filter => !hasValue(filter))
 );
 const isFiltered = computed(
-  () => Boolean(searchQuery.value.trim()) || props.filters.some(isNarrowing)
+  () =>
+    props.contextFiltered ||
+    Boolean(searchQuery.value.trim()) ||
+    props.filters.some(isNarrowing)
 );
 const usesPanel = computed(
   () =>
     !props.responsiveFilters &&
     (isMobile.value || props.compactFilters) &&
-    props.filters.length > 1
+    props.filters.length >= (props.compactFilters ? 1 : 2)
 );
 const showCount = computed(
   () =>
@@ -101,7 +106,8 @@ const fit = async () => {
   if (props.responsiveFilters && !props.preserveInlineFilters) {
     usesResponsivePanel.value = false;
     await nextTick();
-    if (run === fitting) usesResponsivePanel.value = overflows();
+    if (run === fitting)
+      usesResponsivePanel.value = isMobile.value || overflows();
     return;
   }
   usesResponsivePanel.value = false;
@@ -120,17 +126,7 @@ const fit = async () => {
     // eslint-disable-next-line no-await-in-loop
     await nextTick();
   }
-  if (
-    run === fitting &&
-    props.responsiveFilters &&
-    collapsed.value &&
-    !inlineFilters.value.length
-  ) {
-    usesResponsivePanel.value = true;
-  } else if (run === fitting && overflows()) {
-    if (props.responsiveFilters) usesResponsivePanel.value = true;
-    else wraps.value = true;
-  }
+  if (run === fitting && overflows()) wraps.value = true;
 };
 watch(
   () => [
@@ -162,7 +158,7 @@ const focusStart = async () => {
     ?.focus({ preventScroll: true });
 };
 const clearFromPanel = () => {
-  searchQuery.value = '';
+  if (!props.managedClear) searchQuery.value = '';
   emit('clear');
 };
 const clearAll = () => {
@@ -225,7 +221,11 @@ const chipValue = filter => {
         isMobile || usesResponsivePanel ? 'flex-1 basis-0' : 'shrink basis-80'
       "
     />
-    <div v-if="responsiveFilters" v-show="usesResponsivePanel" class="shrink-0">
+    <div
+      v-if="responsiveFilters && filters.length"
+      v-show="usesResponsivePanel"
+      class="shrink-0"
+    >
       <ListResponsiveFilterPanel
         ref="mobilePanel"
         :filters="filters"
