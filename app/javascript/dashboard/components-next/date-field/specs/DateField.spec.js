@@ -14,6 +14,33 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('DateField', () => {
+  it.each([1000, 240])(
+    'uses the available viewport height for the calendar at %s px',
+    async viewportHeight => {
+      const previousHeight = window.innerHeight;
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: viewportHeight,
+      });
+      const wrapper = mountField({ editable: true });
+      try {
+        await wrapper.get('[aria-haspopup]').trigger('click');
+        await flushPromises();
+        const maximum = Number.parseFloat(
+          wrapper.get('[data-menu-popover]').element.style.maxHeight
+        );
+        expect(maximum).toBeGreaterThan(0);
+        expect(maximum).toBeLessThan(viewportHeight);
+        if (viewportHeight === 1000) expect(maximum).toBeGreaterThan(500);
+      } finally {
+        wrapper.unmount();
+        Object.defineProperty(window, 'innerHeight', {
+          configurable: true,
+          value: previousHeight,
+        });
+      }
+    }
+  );
   it('accepts a typed date and rejects an impossible day', async () => {
     const wrapper = mountField({ editable: true });
     await wrapper.get('[aria-haspopup]').trigger('click');

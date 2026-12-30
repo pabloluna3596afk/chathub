@@ -157,6 +157,7 @@ watch(open, () => {
     <MenuPopover
       v-model:open="open"
       align="start"
+      :max-height="Number.POSITIVE_INFINITY"
       panel-class="w-[21.25rem] sm:w-72 max-w-[calc(100vw-2rem)]"
       :label="label"
     >
