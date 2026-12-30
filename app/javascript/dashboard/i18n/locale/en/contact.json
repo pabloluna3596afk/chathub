@@ -826,7 +826,7 @@
         "EMPTY_STATE": "No templates found",
         "TEMPLATE_PARSER": {
           "TEMPLATE_NAME": "WhatsApp template: {templateName}",
-          "VARIABLES": "Variables",
+          "VARIABLES": "Data",
           "BACK": "Go back",
           "SEND_MESSAGE": "Send message"
         }

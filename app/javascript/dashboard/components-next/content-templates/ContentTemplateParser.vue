@@ -1,6 +1,6 @@
 <script setup>
 import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, useSlots, watch } from 'vue';
 import { useVuelidate } from '@vuelidate/core';
 import { requiredIf } from '@vuelidate/validators';
 import { useI18n } from 'vue-i18n';
@@ -13,9 +13,23 @@ import {
 } from '@chatwoot/utils';
 
 import Input from 'dashboard/components-next/input/Input.vue';
-import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
+import ChatPreview from 'dashboard/components-next/whatsapp/send-center/ChatPreview.vue';
+import EditableBody from 'dashboard/components-next/whatsapp/send-center/EditableBody.vue';
+import VariablePreviewDiagnostics from 'dashboard/components-next/variable/VariablePreviewDiagnostics.vue';
+import { templateFieldLabel } from 'dashboard/components-next/whatsapp/send-center/helpers';
+import { useSystemVariables } from 'dashboard/components-next/whatsapp/send-center/useSystemVariables';
+import { withVariableExamples } from 'dashboard/components-next/variable/variableExamples';
+import { useResolvedVariableTexts } from 'dashboard/composables/useResolvedVariableTexts';
+import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
+import {
+  bindingForExpression,
+  variableLabel,
+} from 'dashboard/components-next/variable/variablePresentation';
 
 const props = defineProps({
+  resolveContext: { type: Object, default: null },
+  inboxId: { type: Number, default: null },
+  variableFilter: { type: Function, default: () => true },
   template: {
     type: Object,
     default: () => ({}),
@@ -31,9 +45,56 @@ const emit = defineEmits(['sendMessage', 'resetTemplate', 'back']);
 
 const VARIABLE_PATTERN = /{{([^}]+)}}/g;
 
-const { t } = useI18n();
+const { t, te } = useI18n();
+const slots = useSlots();
+const { bindings, status: catalogStatus } = useTemplateBindings('message');
 
 const processedParams = ref({});
+const { results, failed, isPending } = useResolvedVariableTexts(
+  computed(() => Object.values(processedParams.value)),
+  computed(() => props.resolveContext),
+  computed(() => props.inboxId)
+);
+const previewValue = value => {
+  if (!props.resolveContext) return withVariableExamples(value);
+  if (props.resolveContext.contact || props.resolveContext.conversation)
+    return results.value[value]?.value ?? value;
+  return String(value ?? '').replace(/\{\{[^{}]+\}\}/g, expression => {
+    const binding = bindingForExpression(expression, bindings.value);
+    return binding ? variableLabel(binding, t, te) : expression;
+  });
+};
+const editor = ref(null);
+const fieldHint = ref('');
+const fieldLabel = (key, index) =>
+  templateFieldLabel(
+    key,
+    index,
+    bindings.value,
+    props.template.variable_bindings,
+    t,
+    te
+  );
+const { options: systemVariables, status: variablesStatus } =
+  useSystemVariables(
+    computed(() => (slots.preview ? [] : bindings.value)),
+    computed(() => props.resolveContext || {}),
+    computed(() => props.inboxId)
+  );
+const advance = field => {
+  const fields = [
+    ...editor.value.$el.querySelectorAll('[data-template-field]'),
+  ];
+  fields[fields.indexOf(field) + 1]?.focus();
+};
+const previewValues = computed(() =>
+  Object.fromEntries(
+    Object.entries(processedParams.value).map(([key, value]) => [
+      key,
+      previewValue(value),
+    ])
+  )
+);
 
 const languageLabel = computed(() => {
   return `${t('CONTENT_TEMPLATES.PARSER.LANGUAGE')}: ${props.template.language || 'en'}`;
@@ -85,7 +146,10 @@ const renderedTemplate = computed(() => {
 
 // Completeness validation is shared with the mobile app via @chatwoot/utils.
 const isFormInvalid = computed(
-  () => !isTwilioComplete(props.template, processedParams.value)
+  () =>
+    !isTwilioComplete(props.template, processedParams.value) ||
+    isPending.value ||
+    failed.value
 );
 
 const v$ = useVuelidate(
@@ -168,6 +232,7 @@ const invalidBodyKeys = computed(() =>
 );
 
 defineExpose({
+  invalidBodyKeys,
   missingField,
   processedParams,
   hasVariables,
@@ -187,7 +252,8 @@ defineExpose({
       name="preview"
       :body="renderedTemplate"
       :body-text="templateBody"
-      :body-values="processedParams"
+      :body-values="previewValues"
+      :body-sources="processedParams"
       :invalid-body-keys="invalidBodyKeys"
       :set-body-value="(key, value) => (processedParams[key] = value)"
       :insert-body-variable="
@@ -196,10 +262,7 @@ defineExpose({
             `${processedParams[key] ? ' ' : ''}${expression}`)
       "
     >
-      <div
-        data-template-preview
-        class="flex flex-col gap-4 p-4 mb-4 rounded-lg bg-n-alpha-black2"
-      >
+      <div data-template-preview class="flex min-w-0 flex-col gap-3 mb-4">
         <div class="flex justify-between items-center">
           <h3 class="text-sm font-medium text-n-slate-12">
             {{ template.friendly_name }}
@@ -209,13 +272,30 @@ defineExpose({
           </span>
         </div>
 
-        <div class="flex flex-col gap-2">
-          <div class="rounded-md">
-            <div class="text-sm whitespace-pre-wrap text-n-slate-12">
-              {{ renderedTemplate }}
-            </div>
-          </div>
-        </div>
+        <ChatPreview
+          class="font-normal"
+          :body="renderedTemplate"
+          :field-hint="fieldHint"
+        >
+          <EditableBody
+            ref="editor"
+            class="text-sm whitespace-pre-wrap text-n-slate-12"
+            :text="templateBody"
+            :values="previewValues"
+            :expressions="processedParams"
+            :label-for="fieldLabel"
+            :bindings="bindings"
+            :catalog-status="catalogStatus"
+            :system-variables="systemVariables"
+            :variable-filter="variableFilter"
+            :variables-status="variablesStatus"
+            :attempted="v$.$dirty"
+            @change="(key, value) => (processedParams[key] = value)"
+            @select="(key, expression) => (processedParams[key] = expression)"
+            @advance="advance"
+            @hint="fieldHint = $event"
+          />
+        </ChatPreview>
 
         <div class="text-xs text-n-slate-11">
           {{ categoryLabel }}
@@ -227,6 +307,9 @@ defineExpose({
       data-template-fields
       :class="NATIVE_SCROLLBAR_CLASS"
     >
+      <p v-if="failed" class="mb-2 text-sm text-n-ruby-11">
+        {{ $t('WHATSAPP_TEMPLATES.PARSER.PREVIEW_FAILED') }}
+      </p>
       <!-- Media URL for media templates -->
       <div v-if="hasMediaVariable" class="mb-4">
         <p class="mb-2.5 text-sm font-semibold">
@@ -245,34 +328,7 @@ defineExpose({
         </div>
       </div>
 
-      <!-- Body Variables Section -->
-      <template v-if="!$slots['body-fields']">
-        <div v-if="hasVariables">
-          <p class="mb-2.5 text-sm font-semibold">
-            {{ $t('CONTENT_TEMPLATES.PARSER.VARIABLES_LABEL') }}
-          </p>
-          <div
-            v-for="variable in variablePattern"
-            :key="`variable-${variable}`"
-            class="flex items-center mb-2.5"
-          >
-            <TemplateVariableInput
-              v-model="processedParams[variable]"
-              class="flex-1"
-              :placeholder="
-                t('CONTENT_TEMPLATES.PARSER.VARIABLE_PLACEHOLDER', {
-                  variable: variable,
-                })
-              "
-              @select="
-                processedParams[variable] +=
-                  `${processedParams[variable] ? ' ' : ''}${$event.expression}`
-              "
-            />
-          </div>
-        </div>
-      </template>
-      <slot name="body-fields" />
+      <VariablePreviewDiagnostics :texts="Object.values(processedParams)" />
       <p
         v-if="v$.$dirty && (v$.$invalid || isFormInvalid)"
         class="p-2.5 text-center rounded-md bg-n-ruby-9/20 text-n-ruby-9"

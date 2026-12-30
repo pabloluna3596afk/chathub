@@ -667,7 +667,11 @@ const missingFields = computed(() => {
 
       <div class="flex flex-col gap-3.5 lg:sticky lg:top-3.5 min-w-0">
         <MessagePreviewCard
+          v-model:source-params="state.processedParams"
+          :inbox-id="state.inboxId"
+          :attempted="!isDraft"
           :template="lastPreview?.template ?? selectedTemplate"
+          :source-template="selectedTemplate"
           :processed-params="lastPreview?.processed_params ?? {}"
           :contact="lastPreview?.contact"
           :is-loading="isAudienceLoading"

@@ -245,11 +245,6 @@ const insertMessageVariable = liquid =>
         <label class="text-sm font-medium text-n-slate-12">
           {{ t('CAMPAIGN.LIVE_CHAT.CREATE.FORM.MESSAGE.LABEL') }}
         </label>
-        <InsertVariableButton
-          context="campaign"
-          @insert="insertMessageVariable"
-          @close="messageEditor.focusSelection()"
-        />
       </div>
       <Editor
         ref="messageEditor"
@@ -260,7 +255,15 @@ const insertMessageVariable = liquid =>
         enable-variables
         variable-context="campaign"
         :enable-canned-responses="false"
-      />
+      >
+        <template #footer>
+          <InsertVariableButton
+            context="campaign"
+            @insert="insertMessageVariable"
+            @close="messageEditor.focusSelection()"
+          />
+        </template>
+      </Editor>
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2">

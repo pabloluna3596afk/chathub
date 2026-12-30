@@ -223,8 +223,8 @@
       "CUSTOM_ATTRIBUTE_USE_TODAY": "Usar fecha de hoy",
       "CUSTOM_ATTRIBUTE_USE_NOW": "Usar fecha y hora actuales",
       "CUSTOM_ATTRIBUTE_DATETIME_DYNAMIC_NOW": "Fecha y hora dinámica: ahora",
-      "CUSTOM_ATTRIBUTE_DATETIME_DYNAMIC_HELP": "Se resuelve cuando corre la automatización o macro. Usa ahora, ahora más N días, o variables como {'{'}{'{'} contact.custom_attribute.foo {'}'}{'}'}.",
-      "VARIABLES_HINT": "Usa el botón de variables para insertar nombre del contacto, atributos personalizados o fechas",
+      "CUSTOM_ATTRIBUTE_DATETIME_DYNAMIC_HELP": "Se resuelve al ejecutar la automatización o macro. Usa now, now plus N days o elige un dato con Insertar dato.",
+      "VARIABLES_HINT": "Usa Insertar dato para elegir nombre, atributos o fechas.",
       "WHATSAPP_TEMPLATE": {
         "INBOX_LABEL": "Bandeja de WhatsApp",
         "INBOX_PLACEHOLDER": "Selecciona una bandeja de WhatsApp",
@@ -233,7 +233,7 @@
         "TEMPLATE_LABEL": "Plantilla",
         "TEMPLATE_PLACEHOLDER": "Selecciona una plantilla",
         "TEMPLATE_DISABLED": "Primero selecciona una bandeja",
-        "VARIABLES_HINT": "Usa variables Liquid como contact.name en los campos de la plantilla."
+        "VARIABLES_HINT": "Usa Insertar dato para elegir nombre, atributos o fechas."
       },
       "DELAY_SECONDS_LABEL": "Espera (segundos)",
       "MARK_READ_TYPING_LABEL": "Marcar como leído y mostrar escribiendo",
@@ -265,7 +265,7 @@
       "FILTER_OPERATOR_REQUIRED": "El operador de filtro es requerido",
       "VALUE_REQUIRED": "El valor es requerido",
       "VALUE_MUST_BE_BETWEEN_1_AND_998": "El valor debe ser entre 1 y 998",
-      "ACTION_PARAMETERS_REQUIRED": "Se requieren parámetros de acción",
+      "ACTION_PARAMETERS_REQUIRED": "Completa los campos de la acción",
       "ATLEAST_ONE_CONDITION_REQUIRED": "Se requiere al menos una condición",
       "ATLEAST_ONE_ACTION_REQUIRED": "Se requiere al menos una acción"
     },

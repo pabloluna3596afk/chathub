@@ -106,7 +106,7 @@ provide('dialogFooterTarget', footerRef);
 const widthClass = computed(() => {
   const classesMap = {
     contacts: 'w-[min(100vw-2rem,35rem)]',
-    sendCenter: 'w-[min(100vw-2rem,58rem)] max-w-none',
+    sendCenter: 'w-[calc(100vw-2rem)] max-w-[58rem]',
     calendar: 'w-[min(100vw-2rem,39rem)]',
     '3xl': 'w-[min(100vw-2rem,48rem)]',
     '2xl': 'w-[min(100vw-2rem,42rem)]',
@@ -164,7 +164,8 @@ const dismiss = async () => {
 
 // Only close if the close event originated from this dialog,
 // not from a child dialog (e.g. ProseMirror prompt) bubbling up.
-const handleDialogClose = e => e.target === dialogRef.value && close();
+const handleDialogClose = e =>
+  e.target === dialogRef.value && !dialogRef.value.open && close();
 
 // Only close on click-outside if this dialog is the topmost one.
 // Ignore teleported field menus (siblings of the form, still in <dialog>).
@@ -204,78 +205,81 @@ defineExpose({ open, close });
       @close.prevent="handleDialogClose"
       @cancel.prevent="$event.target === dialogRef && dismiss()"
     >
-      <OnClickOutside @trigger="handleClickOutside">
-        <form
-          ref="dialogContentRef"
-          class="relative"
-          :class="formClass"
-          @submit.prevent="confirm"
-          @click.stop
-        >
-          <div
-            v-if="title || description || $slots.description"
-            class="flex flex-col gap-2 shrink-0"
+      <!-- Field portals stay outside the conditional form's DOM anchors. -->
+      <div class="contents">
+        <OnClickOutside v-if="isOpen" @trigger="handleClickOutside">
+          <form
+            ref="dialogContentRef"
+            class="relative"
+            :class="formClass"
+            @submit.prevent="confirm"
+            @click.stop
           >
-            <h3
-              v-if="title"
-              :id="titleId"
-              class="text-base font-medium leading-6 text-n-slate-12"
+            <div
+              v-if="title || description || $slots.description"
+              class="flex flex-col gap-2 shrink-0"
             >
-              {{ title }}
-            </h3>
-            <div v-if="description || $slots.description" :id="descriptionId">
-              <slot name="description">
-                <p v-if="description" class="mb-0 text-sm text-n-slate-11">
-                  {{ description }}
-                </p>
+              <h3
+                v-if="title"
+                :id="titleId"
+                class="text-base font-medium leading-6 text-n-slate-12"
+              >
+                {{ title }}
+              </h3>
+              <div v-if="description || $slots.description" :id="descriptionId">
+                <slot name="description">
+                  <p v-if="description" class="mb-0 text-sm text-n-slate-11">
+                    {{ description }}
+                  </p>
+                </slot>
+              </div>
+            </div>
+            <!-- Explicit max-height so the scrollbar appears when fields overflow -->
+            <OverlayScrollArea
+              v-if="isOpen && scrollBody"
+              data-dialog-scroll-body
+              class="-mx-3.5 max-h-[calc(90dvh-11rem)]"
+              :class="{ '-my-0.5': compact }"
+              :content-class="compact ? 'px-3.5 py-0.5' : 'px-3.5'"
+            >
+              <slot />
+            </OverlayScrollArea>
+            <slot v-else-if="isOpen" />
+            <div
+              ref="footerRef"
+              class="shrink-0 empty:hidden"
+              :class="{ 'pt-4 border-t border-n-weak': scrollBody && !compact }"
+            >
+              <slot name="footer">
+                <div
+                  v-if="showCancelButton || showConfirmButton"
+                  class="flex items-center justify-end w-full gap-2 max-md:gap-3"
+                >
+                  <Button
+                    v-if="showCancelButton"
+                    variant="faded"
+                    color="slate"
+                    :label="cancelButtonLabel || t('DIALOG.BUTTONS.CANCEL')"
+                    :class="{ 'max-md:flex-1 max-md:min-h-ctl-lg': !compact }"
+                    type="button"
+                    :disabled="isLoading"
+                    @click="dismiss"
+                  />
+                  <Button
+                    v-if="showConfirmButton"
+                    :color="type === 'edit' ? 'blue' : 'ruby'"
+                    :label="confirmButtonLabel || t('DIALOG.BUTTONS.CONFIRM')"
+                    :class="{ 'max-md:flex-1 max-md:min-h-ctl-lg': !compact }"
+                    :is-loading="isLoading"
+                    :disabled="disableConfirmButton || isLoading"
+                    type="submit"
+                  />
+                </div>
               </slot>
             </div>
-          </div>
-          <!-- Explicit max-height so the scrollbar appears when fields overflow -->
-          <OverlayScrollArea
-            v-if="isOpen && scrollBody"
-            data-dialog-scroll-body
-            class="-mx-3.5 max-h-[calc(90dvh-11rem)]"
-            :class="{ '-my-0.5': compact }"
-            :content-class="compact ? 'px-3.5 py-0.5' : 'px-3.5'"
-          >
-            <slot />
-          </OverlayScrollArea>
-          <slot v-else-if="isOpen" />
-          <div
-            ref="footerRef"
-            class="shrink-0 empty:hidden"
-            :class="{ 'pt-4 border-t border-n-weak': scrollBody && !compact }"
-          >
-            <slot name="footer">
-              <div
-                v-if="showCancelButton || showConfirmButton"
-                class="flex items-center justify-end w-full gap-2 max-md:gap-3"
-              >
-                <Button
-                  v-if="showCancelButton"
-                  variant="faded"
-                  color="slate"
-                  :label="cancelButtonLabel || t('DIALOG.BUTTONS.CANCEL')"
-                  class="max-md:flex-1 max-md:min-h-ctl-lg"
-                  type="button"
-                  :disabled="isLoading"
-                  @click="dismiss"
-                />
-                <Button
-                  v-if="showConfirmButton"
-                  :color="type === 'edit' ? 'blue' : 'ruby'"
-                  :label="confirmButtonLabel || t('DIALOG.BUTTONS.CONFIRM')"
-                  class="max-md:flex-1 max-md:min-h-ctl-lg"
-                  :is-loading="isLoading"
-                  :disabled="disableConfirmButton || isLoading"
-                  type="submit"
-                />
-              </div>
-            </slot>
-          </div>
-        </form>
-      </OnClickOutside>
+          </form>
+        </OnClickOutside>
+      </div>
     </dialog>
   </TeleportWithDirection>
 </template>

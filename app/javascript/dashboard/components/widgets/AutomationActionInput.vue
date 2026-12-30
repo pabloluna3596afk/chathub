@@ -382,20 +382,17 @@ export default {
         enable-variables
         :placeholder="$t('AUTOMATION.ACTION.TEAM_MESSAGE_INPUT_PLACEHOLDER')"
         class="[&_.ProseMirror-menubar]:hidden px-3 py-1 bg-n-alpha-1 rounded-lg outline outline-1 outline-n-weak dark:outline-n-strong"
-      />
-      <div
-        v-if="inputType === 'textarea'"
-        class="flex flex-wrap items-center justify-between gap-2 mt-1"
       >
-        <span class="min-w-0 flex-1 basis-40 text-xs text-n-slate-11">
-          {{ $t('AUTOMATION.ACTION.VARIABLES_HINT') }}
-        </span>
-        <InsertVariableButton
-          context="automation"
-          @insert="insertMessageVariable"
-          @close="$refs.messageEditor.focusEditorInputField(null)"
-        />
-      </div>
+        <template #footer>
+          <div class="flex items-center py-1">
+            <InsertVariableButton
+              context="automation"
+              @insert="insertMessageVariable"
+              @close="$refs.messageEditor.focusEditorInputField(null)"
+            />
+          </div>
+        </template>
+      </WootMessageEditor>
       <div
         v-if="showDeliveryOptions"
         class="flex flex-col gap-1.5 rounded-lg border border-dashed border-n-weak px-3 py-2"

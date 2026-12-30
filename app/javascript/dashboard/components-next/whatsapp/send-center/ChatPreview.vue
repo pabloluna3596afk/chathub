@@ -39,6 +39,9 @@ useResizeObserver([viewport, message], measure);
           :buttons="buttons"
           :header-media="headerMedia"
         >
+          <template v-if="$slots['button-label']" #button-label="button">
+            <slot name="button-label" v-bind="button" />
+          </template>
           <template #header>
             <slot name="header">
               <WhatsAppText

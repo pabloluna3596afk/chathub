@@ -10,6 +10,7 @@ import ContentTemplateForm from './ContentTemplateForm.vue';
 import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
+  contact: { type: Object, default: null },
   inboxId: {
     type: Number,
     required: true,
@@ -61,12 +62,7 @@ const handleSendMessage = (template, hide) => {
 </script>
 
 <template>
-  <Popover
-    align="start"
-    disable-mobile-view
-    @show="handlePopoverShow"
-    @hide="handlePopoverHide"
-  >
+  <Popover align="start" @show="handlePopoverShow" @hide="handlePopoverHide">
     <Button
       icon="i-ph-whatsapp-logo"
       :label="t('COMPOSE_NEW_CONVERSATION.FORM.TWILIO_OPTIONS.LABEL')"
@@ -115,6 +111,8 @@ const handleSendMessage = (template, hide) => {
       <ContentTemplateForm
         v-else
         :template="selectedTemplate"
+        :contact="contact"
+        :inbox-id="inboxId"
         @send-message="payload => handleSendMessage(payload, hide)"
         @back="handleBack"
       />

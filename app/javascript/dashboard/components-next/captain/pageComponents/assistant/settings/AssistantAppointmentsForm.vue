@@ -78,7 +78,7 @@ const {
   linkedInboxRecords,
   inboxesLoading,
   inboxesFailed,
-} = useApprovedTemplates(props.assistant?.id);
+} = useApprovedTemplates(() => props.assistant?.id);
 const appointmentDraft = reactive({});
 const updateAppointment = (inboxId, value) => {
   appointmentDraft[inboxId] = value;

@@ -1,9 +1,12 @@
 <script setup>
+import { computed } from 'vue';
 import ContentTemplateParser from 'dashboard/components-next/content-templates/ContentTemplateParser.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
 
-defineProps({
+const props = defineProps({
+  contact: { type: Object, default: null },
+  inboxId: { type: Number, default: null },
   template: {
     type: Object,
     default: () => ({}),
@@ -13,6 +16,7 @@ defineProps({
 const emit = defineEmits(['sendMessage', 'back']);
 
 const { t } = useI18n();
+const resolveContext = computed(() => ({ contact: props.contact }));
 
 const handleSendMessage = payload => {
   emit('sendMessage', payload);
@@ -24,10 +28,14 @@ const handleBack = () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 px-4 pt-6 pb-5 items-start w-[28.75rem]">
+  <div
+    class="flex flex-col gap-4 px-4 pt-6 pb-5 items-start w-[28.75rem] max-w-[calc(100vw-2rem)]"
+  >
     <div class="w-full">
       <ContentTemplateParser
         :template="template"
+        :resolve-context="resolveContext"
+        :inbox-id="inboxId"
         @send-message="handleSendMessage"
         @back="handleBack"
       >
