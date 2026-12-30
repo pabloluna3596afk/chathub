@@ -2,6 +2,7 @@ class Integrations::GoogleCalendar::Client
   BASE_URL = 'https://www.googleapis.com/calendar/v3'
   TIMEOUT = 30
   TIMEZONE = 'America/Guayaquil'
+  EVENT_DEFAULTS = { description: nil, extended_properties: {}, include_meet: false, attendee_email: nil, timezone: TIMEZONE }.freeze
 
   class Error < StandardError
     attr_reader :code, :body
@@ -77,13 +78,14 @@ class Integrations::GoogleCalendar::Client
     end
   end
 
-  def create_event(calendar_id:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false,
-                   attendee_email: nil, timezone: TIMEZONE, event_id: nil)
-    body = event_body(summary:, start_at:, end_at:, description:, extended_properties:, include_meet:, attendee_email:, timezone:)
+  # event: summary, start_at, end_at and optionally description, extended_properties, include_meet, attendee_email, timezone.
+  def create_event(calendar_id:, event_id: nil, **event)
+    event = EVENT_DEFAULTS.merge(event)
+    body = event_body(**event)
     body[:id] = event_id if event_id
     params = {}
-    params[:conferenceDataVersion] = 1 if include_meet
-    params[:sendUpdates] = 'all' if attendee_email.present?
+    params[:conferenceDataVersion] = 1 if event[:include_meet]
+    params[:sendUpdates] = 'all' if event[:attendee_email].present?
     post(events_path(calendar_id), body, params)
   end
 
@@ -93,12 +95,13 @@ class Integrations::GoogleCalendar::Client
     patch(event_path(calendar_id, event_id), { description: description }, { sendUpdates: 'none' })
   end
 
-  def update_event(calendar_id:, event_id:, etag:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false,
-                   attendee_email: nil, timezone: TIMEZONE, notify_attendees: nil)
-    body = event_body(summary:, start_at:, end_at:, description:, extended_properties:, include_meet:, attendee_email:, timezone:)
+  # event: same fields as create_event.
+  def update_event(calendar_id:, event_id:, etag:, notify_attendees: nil, **event)
+    event = EVENT_DEFAULTS.merge(event)
+    body = event_body(**event)
     params = {}
-    params[:conferenceDataVersion] = 1 if include_meet
-    notify_attendees = attendee_email.present? if notify_attendees.nil?
+    params[:conferenceDataVersion] = 1 if event[:include_meet]
+    notify_attendees = event[:attendee_email].present? if notify_attendees.nil?
     params[:sendUpdates] = notify_attendees ? 'all' : 'none'
     headers = etag.present? ? { 'If-Match' => etag } : {}
     patch(event_path(calendar_id, event_id), body, params, headers)

@@ -23,6 +23,15 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
       account.update!(locale: language)
       expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(4)
       expect(service.status['results'].values.pluck('status')).to eq(%w[created created created created])
+      expect(account.whatsapp_template_drafts.pluck(:name)).to match_array(%w[cita_confirmacion cita_cancelacion cita_recordatorio cita_cambio])
+      expect(WhatsappTemplateSubmission.where(account: account)).to be_empty
+      expect(account.calendar_template_resources.count).to eq(4)
+      expect(account.reload.customer_reminders_enabled).not_to be(true)
+    end
+
+    it "matches the shared #{language} contract for every function" do
+      account.update!(locale: language)
+      service.perform
       Calendar::TemplateDefinitions::FUNCTIONS.each do |function, name|
         draft = account.whatsapp_template_drafts.find_by!(name: name)
         definition = Calendar::TemplateDefinitions.definition(function, language)
@@ -36,10 +45,6 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
         projection = draft.attributes.merge('id' => 'local-check', 'status' => 'APPROVED', 'components' => builder.components.as_json)
         expect(Calendar::TemplateContract.new(function: function, language: language, template: projection).incompatibility).to be_nil
       end
-      expect(account.whatsapp_template_drafts.pluck(:name)).to match_array(%w[cita_confirmacion cita_cancelacion cita_recordatorio cita_cambio])
-      expect(WhatsappTemplateSubmission.where(account: account)).to be_empty
-      expect(account.calendar_template_resources.count).to eq(4)
-      expect(account.reload.customer_reminders_enabled).not_to be(true)
     end
   end
 
