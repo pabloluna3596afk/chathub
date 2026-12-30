@@ -1,6 +1,6 @@
 import { h } from 'vue';
 import ComboBox from '../combobox/ComboBox.vue';
-import { mount, shallowMount } from '@vue/test-utils';
+import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import Dialog from './Dialog.vue';
 
 vi.mock('dashboard/components-next/TeleportWithDirection.vue', () => ({
@@ -197,5 +197,26 @@ it('sizes only its default footer and never rewrites a custom footer slot', asyn
   const footer = wrapper.find('form > div:last-child');
   expect(footer.classes().join(' ')).not.toMatch(/w-full\]/);
   expect(wrapper.find('.justify-end').exists()).toBe(true);
+  wrapper.unmount();
+});
+
+it('awaits permission to dismiss a form with pending changes', async () => {
+  const beforeClose = vi.fn().mockResolvedValue(false);
+  const wrapper = mountDialog({ beforeClose });
+  const native = wrapper.find('dialog').element;
+  native.showModal = vi.fn();
+  native.close = vi.fn();
+  await wrapper.vm.open();
+  await wrapper.find('dialog').trigger('cancel');
+  await flushPromises();
+  expect(beforeClose).toHaveBeenCalledOnce();
+  expect(native.close).not.toHaveBeenCalled();
+  expect(wrapper.emitted('close')).toBeUndefined();
+
+  beforeClose.mockResolvedValue(true);
+  await wrapper.find('dialog').trigger('cancel');
+  await flushPromises();
+  expect(native.close).toHaveBeenCalledOnce();
+  expect(wrapper.emitted('close')).toHaveLength(1);
   wrapper.unmount();
 });

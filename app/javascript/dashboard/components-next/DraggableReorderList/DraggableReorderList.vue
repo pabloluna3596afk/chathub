@@ -11,6 +11,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   currentPage: { type: Number, default: 1 },
   totalPages: { type: Number, default: 1 },
+  // Space between rows: cards need air, plain rows go together.
+  gapClass: { type: String, default: 'space-y-4' },
 });
 const emit = defineEmits(['reorder', 'navigatePage', 'dragging']);
 
@@ -311,7 +313,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="relative w-full h-full">
-    <ul class="w-full h-full space-y-4">
+    <ul class="w-full h-full" :class="gapClass">
       <li
         v-for="(item, index) in displayItems"
         :key="keyOf(item)"

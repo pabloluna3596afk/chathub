@@ -28,6 +28,7 @@ export default function useAutomationValues() {
   const inboxes = useMapGetter('inboxes/getInboxes');
   const labels = useMapGetter('labels/getLabels');
   const teams = useMapGetter('teams/getTeams');
+  const opportunityStages = useMapGetter('opportunities/getStages');
   const slaPolicies = useMapGetter('sla/getSLA');
   const contactAttributes = useMapGetter('attributes/getContactAttributes');
   const conversationAttributes = useMapGetter(
@@ -128,6 +129,11 @@ export default function useAutomationValues() {
    * @returns {Array} An array of action dropdown values.
    */
   const getActionDropdownValues = (type, pinnedIds = []) => {
+    if (type === 'move_opportunity_stage') {
+      return (opportunityStages.value || [])
+        .filter(stage => stage.kind === 'open')
+        .map(stage => ({ id: Number(stage.id), name: stage.name }));
+    }
     if (type === 'assign_agent') {
       return [
         ...optionsForInboxes(pinnedIds),

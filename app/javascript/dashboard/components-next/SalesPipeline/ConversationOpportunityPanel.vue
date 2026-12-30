@@ -1,0 +1,158 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useStore } from 'vuex';
+import { useI18n } from 'vue-i18n';
+import { salesErrorText } from 'dashboard/helper/salesError';
+import Button from 'dashboard/components-next/button/Button.vue';
+import OpportunityDetails from './OpportunityDetails.vue';
+
+const props = defineProps({
+  accountId: { type: [Number, String], required: true },
+  contactId: { type: Number, required: true },
+  conversationDisplayId: { type: [Number, String], required: true },
+});
+const store = useStore();
+const { t } = useI18n();
+const opportunity = computed(() => {
+  const record = store.getters['opportunities/getConversationOpportunity'];
+  return store.state.opportunities.accountId === Number(props.accountId) &&
+    record?.contact?.id === props.contactId
+    ? record
+    : null;
+});
+let contextVersion = 0;
+onBeforeUnmount(() => {
+  contextVersion += 1;
+});
+const ui = computed(() => store.getters['opportunities/getUIFlags']);
+const canCreate = computed(() => store.getters['opportunities/isActivated']);
+const pipelineReady = computed(
+  () => store.getters['opportunities/isActivated']
+);
+const loadError = computed(
+  () => ui.value.conversationError || (!pipelineReady.value && ui.value.error)
+);
+const createError = ref('');
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+const recentClosure = computed(
+  () =>
+    opportunity.value?.closedAt &&
+    Date.now() - opportunity.value.closedAt * 1000 <
+      store.getters['opportunities/getSettings'].reentryDays *
+        MILLISECONDS_PER_DAY
+);
+const noCurrentSale = computed(
+  () =>
+    !opportunity.value ||
+    (opportunity.value.status !== 'open' && !recentClosure.value)
+);
+const load = async (retryCatalog = false) => {
+  const version = contextVersion;
+  createError.value = '';
+  try {
+    if (retryCatalog && !pipelineReady.value) {
+      await store.dispatch('opportunities/fetchPipeline', {
+        accountId: props.accountId,
+      });
+    }
+    if (version !== contextVersion || !pipelineReady.value) return;
+    await Promise.all([
+      store.dispatch('agents/get'),
+      store.dispatch('opportunities/fetchContactOpportunity', {
+        accountId: props.accountId,
+        contactId: props.contactId,
+      }),
+    ]);
+  } catch {
+    // Shared store flags expose the API error and retry action.
+  }
+};
+const create = async () => {
+  const version = contextVersion;
+  createError.value = '';
+  try {
+    await store.dispatch('opportunities/create', {
+      accountId: props.accountId,
+      payload: {
+        contact_id: props.contactId,
+        conversation_display_id: props.conversationDisplayId,
+        assignee_id: null,
+        amount: null,
+      },
+    });
+    if (version !== contextVersion) return;
+    await load();
+  } catch (error) {
+    if (version !== contextVersion) return;
+    if (error.response?.data?.error === 'open_opportunity_exists') {
+      await load();
+      return;
+    }
+    createError.value = salesErrorText(error, t);
+  }
+};
+onMounted(() => load());
+watch(
+  () => [props.accountId, props.contactId, props.conversationDisplayId],
+  () => {
+    contextVersion += 1;
+    load();
+  },
+  { flush: 'sync' }
+);
+</script>
+
+<template>
+  <div class="flex flex-col gap-2 text-sm text-n-slate-11">
+    <div
+      v-if="!opportunity && (ui.isFetchingRecord || ui.isFetchingPipeline)"
+      role="status"
+      :aria-label="$t('SALES_PIPELINE.LOADING')"
+      class="flex flex-col gap-2 animate-pulse"
+    >
+      <div v-for="line in 3" :key="line" class="h-3 rounded bg-n-slate-3" />
+    </div>
+    <p v-else-if="loadError" role="alert">
+      {{ $t('SALES_PIPELINE.PANEL.ERROR') }}
+    </p>
+    <p v-else-if="noCurrentSale && pipelineReady && !ui.isFetchingRecord">
+      {{ $t('SALES_PIPELINE.PANEL.NONE') }}
+    </p>
+    <p
+      v-if="noCurrentSale && opportunity && !ui.isFetchingRecord"
+      class="text-xs"
+    >
+      {{ $t('SALES_PIPELINE.PANEL.LAST_SALE') }}
+    </p>
+    <OpportunityDetails
+      v-if="pipelineReady && opportunity"
+      :key="opportunity.id"
+      :account-id="accountId"
+      :opportunity-id="opportunity.id"
+      conversation-panel
+    />
+    <template
+      v-if="
+        !ui.isFetchingRecord && !loadError && pipelineReady && noCurrentSale
+      "
+    >
+      <Button
+        v-if="canCreate"
+        intent="secondary"
+        :disabled="ui.isMutating"
+        :is-loading="ui.isMutating"
+        :label="$t('SALES_PIPELINE.CREATE')"
+        @click="create"
+      />
+      <p v-if="createError" role="alert" class="text-n-ruby-11">
+        {{ createError }}
+      </p>
+    </template>
+    <Button
+      v-if="loadError"
+      intent="link"
+      :label="$t('SALES_PIPELINE.RETRY')"
+      @click="load(true)"
+    />
+  </div>
+</template>

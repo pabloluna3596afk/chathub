@@ -39,49 +39,52 @@ const personItem = person => ({
   isSelected: props.modelValue.assignedToId === person.id,
 });
 const sectionTitleClass = 'm-0 px-2 py-2 text-xs font-medium text-n-slate-11';
-const sections = computed(() => [
-  ...(props.agents.some(agent => agent.id === currentUser.value.id)
-    ? [
+const sections = computed(() =>
+  [
+    ...(props.agents.some(agent => agent.id === currentUser.value.id)
+      ? [
+          {
+            items: [
+              {
+                ...personItem(currentUser.value),
+                label: t('INTERNAL_TASKS.ASSIGNER.ME'),
+              },
+            ],
+          },
+        ]
+      : []),
+    {
+      title: t('INTERNAL_TASKS.ASSIGNER.PEOPLE'),
+      titleClass: sectionTitleClass,
+      items: props.agents
+        .filter(person => person.id !== currentUser.value.id)
+        .map(personItem),
+    },
+    {
+      title: t('INTERNAL_TASKS.ASSIGNER.TEAMS'),
+      titleClass: sectionTitleClass,
+      items: props.teams.map(team => ({
+        action: 'team',
+        value: team.id,
+        label: team.name,
+        title: team.name,
+        team,
+        isSelected: props.modelValue.teamId === team.id,
+      })),
+    },
+    {
+      items: [
         {
-          items: [
-            {
-              ...personItem(currentUser.value),
-              label: t('INTERNAL_TASKS.ASSIGNER.ME'),
-            },
-          ],
+          action: 'none',
+          label: t('INTERNAL_TASKS.ASSIGNER.NONE'),
+          icon: 'i-lucide-minus',
+          isSelected:
+            !props.modelValue.assignedToId && !props.modelValue.teamId,
         },
-      ]
-    : []),
-  {
-    title: t('INTERNAL_TASKS.ASSIGNER.PEOPLE'),
-    titleClass: sectionTitleClass,
-    items: props.agents
-      .filter(person => person.id !== currentUser.value.id)
-      .map(personItem),
-  },
-  {
-    title: t('INTERNAL_TASKS.ASSIGNER.TEAMS'),
-    titleClass: sectionTitleClass,
-    items: props.teams.map(team => ({
-      action: 'team',
-      value: team.id,
-      label: team.name,
-      title: team.name,
-      team,
-      isSelected: props.modelValue.teamId === team.id,
-    })),
-  },
-  {
-    items: [
-      {
-        action: 'none',
-        label: t('INTERNAL_TASKS.ASSIGNER.NONE'),
-        icon: 'i-lucide-minus',
-        isSelected: !props.modelValue.assignedToId && !props.modelValue.teamId,
-      },
-    ],
-  },
-]);
+      ],
+    },
+  ].filter(section => section.items.length)
+);
 const select = item =>
   emit('update:modelValue', {
     assignedToId: item.action === 'person' ? item.value : null,

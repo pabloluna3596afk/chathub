@@ -9,6 +9,7 @@ import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
 const props = defineProps({
+  beforeClose: { type: Function, default: null },
   // A slot-only header must supply an accessible name.
   ariaLabel: { type: String, default: '' },
   ariaLabelledby: { type: String, default: '' },
@@ -155,8 +156,10 @@ const close = () => {
   emit('close');
 };
 
-const dismiss = () => {
-  if (!props.isLoading) close();
+const dismiss = async () => {
+  if (props.isLoading) return;
+  if (props.beforeClose && !(await props.beforeClose())) return;
+  close();
 };
 
 // Only close if the close event originated from this dialog,
@@ -174,7 +177,7 @@ const handleClickOutside = event => {
   )
     return;
   const dialogs = document.querySelectorAll('dialog[open]');
-  if (dialogs[dialogs.length - 1] === dialogRef.value) close();
+  if (dialogs[dialogs.length - 1] === dialogRef.value) dismiss();
 };
 
 const confirm = () => {

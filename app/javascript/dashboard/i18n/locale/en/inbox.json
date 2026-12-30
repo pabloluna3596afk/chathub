@@ -20,6 +20,7 @@
     },
     "TYPES": {
       "WHATSAPP_WINDOW_CLOSING": "A WhatsApp reply window is closing",
+      "OPPORTUNITY_STALE": "A sale has been in a stage for too long",
       "CONVERSATION_UNANSWERED": "A conversation is waiting for a response",
       "CONVERSATION_MENTION": "You have been mentioned in a conversation",
       "CONVERSATION_CREATION": "New conversation created",
@@ -32,6 +33,7 @@
     },
     "TYPES_NEXT": {
       "WHATSAPP_WINDOW_CLOSING": "WhatsApp window closing",
+      "OPPORTUNITY_STALE": "Sale stuck in a stage",
       "CONVERSATION_UNANSWERED": "Waiting for a response",
       "CONVERSATION_MENTION": "Mentioned",
       "CONVERSATION_ASSIGNMENT": "Assigned to you",

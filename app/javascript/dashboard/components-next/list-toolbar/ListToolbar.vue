@@ -31,6 +31,7 @@ const props = defineProps({
   hasFooter: { type: Boolean, default: false },
   compactFilters: { type: Boolean, default: false },
   responsiveFilters: { type: Boolean, default: false },
+  preserveInlineFilters: { type: Boolean, default: false },
   resultLabel: { type: String, default: '' },
 });
 const emit = defineEmits(['filterChange', 'clear']);
@@ -42,6 +43,8 @@ const isMobile = useMediaQuery('(max-width: 767px)');
 const root = ref(null);
 const search = ref(null);
 const mobilePanel = ref(null);
+const filterExtra = ref(null);
+const { width: filterExtraWidth } = useElementSize(filterExtra);
 const isMoreOpen = ref(false);
 
 const setFilters = computed(() =>
@@ -79,7 +82,7 @@ const wraps = ref(false);
 const { width } = useElementSize(root);
 const usesResponsivePanel = ref(false);
 const collapsedFilters = computed(() =>
-  isMobile.value || !collapsed.value
+  (isMobile.value && !props.preserveInlineFilters) || !collapsed.value
     ? []
     : unsetFilters.value.slice(-collapsed.value)
 );
@@ -95,13 +98,17 @@ const fit = async () => {
   const run = fitting;
   collapsed.value = 0;
   wraps.value = false;
-  if (props.responsiveFilters) {
+  if (props.responsiveFilters && !props.preserveInlineFilters) {
     usesResponsivePanel.value = false;
     await nextTick();
     if (run === fitting) usesResponsivePanel.value = overflows();
     return;
   }
-  if (isMobile.value) return;
+  usesResponsivePanel.value = false;
+  if (isMobile.value) {
+    usesResponsivePanel.value = props.responsiveFilters;
+    return;
+  }
   await nextTick();
   while (
     run === fitting &&
@@ -113,11 +120,23 @@ const fit = async () => {
     // eslint-disable-next-line no-await-in-loop
     await nextTick();
   }
-  if (run === fitting && overflows()) wraps.value = true;
+  if (
+    run === fitting &&
+    props.responsiveFilters &&
+    collapsed.value &&
+    !inlineFilters.value.length
+  ) {
+    usesResponsivePanel.value = true;
+  } else if (run === fitting && overflows()) {
+    if (props.responsiveFilters) usesResponsivePanel.value = true;
+    else wraps.value = true;
+  }
 };
 watch(
   () => [
     width.value,
+    filterExtraWidth.value,
+    props.compactFilters,
     isMobile.value,
     countLabel.value,
     isFiltered.value,
@@ -244,11 +263,23 @@ const chipValue = filter => {
         v-model:open="isMoreOpen"
         :filters="collapsedFilters"
         :all-filters="filters"
-        :label="$t('LIST_TOOLBAR.MORE_FILTERS')"
+        :label="
+          $t(
+            inlineFilters.length
+              ? 'LIST_TOOLBAR.MORE_FILTERS'
+              : 'LIST_TOOLBAR.FILTERS'
+          )
+        "
         @change="change"
       />
     </template>
-    <slot name="filterExtra" />
+    <div
+      v-if="$slots.filterExtra"
+      ref="filterExtra"
+      class="flex shrink-0 items-center gap-2 empty:hidden"
+    >
+      <slot name="filterExtra" />
+    </div>
     <div
       v-if="showCount || isFiltered"
       class="flex shrink-0 items-center gap-2"

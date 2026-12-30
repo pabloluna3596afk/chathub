@@ -217,6 +217,7 @@ async function handleMfaVerified() {
 }
 
 function handleMfaCancel() {
+  mfaSetup.value = null;
   mfaRequired.value = false;
   mfaToken.value = null;
   verificationChannel.value = null;
@@ -306,6 +307,7 @@ if (props.ssoAuthToken) {
         :provisioning-url="mfaSetup.provisioning_url"
         :secret="mfaSetup.secret"
         @verified="handleMfaSetupVerified"
+        @cancel="handleMfaCancel"
       />
     </section>
 

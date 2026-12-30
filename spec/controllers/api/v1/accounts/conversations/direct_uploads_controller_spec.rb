@@ -18,6 +18,10 @@ RSpec.describe '/api/v1/accounts/:account_id/conversations/:conversation_id/dire
     }
   end
 
+  before do
+    create(:inbox_member, user: agent, inbox: web_widget.inbox)
+  end
+
   def create_direct_upload(headers)
     post api_v1_account_conversation_direct_uploads_path(account_id: account.id, conversation_id: conversation.display_id),
          params: blob_params,

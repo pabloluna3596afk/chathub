@@ -114,6 +114,7 @@ const menuItems = computed(() =>
     title: String(option.label ?? '').replaceAll(ASSISTANT_NAME_MARKER, ''),
     value: option.value,
     group: option.group,
+    ...(option.avatar ? { thumbnail: option.avatar } : {}),
     action: 'select',
     option,
     disabled: option.disabled,

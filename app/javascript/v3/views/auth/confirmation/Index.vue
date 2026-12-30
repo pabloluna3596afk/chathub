@@ -36,8 +36,10 @@ const isEmailValid = computed(
 
 onMounted(async () => {
   try {
-    await verifyPasswordToken({ confirmationToken: props.confirmationToken });
-    window.location = DEFAULT_REDIRECT_URL;
+    const user = await verifyPasswordToken({
+      confirmationToken: props.confirmationToken,
+    });
+    window.location = user?.redirectUrl || DEFAULT_REDIRECT_URL;
   } catch {
     hasConfirmationError.value = true;
   }

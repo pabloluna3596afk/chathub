@@ -40,6 +40,26 @@ describe ActionCableListener do
     end
   end
 
+  describe 'opportunity broadcasts' do
+    let(:stage) { create(:pipeline_stage, account: account) }
+    let(:contact) { create(:contact, account: account) }
+    let(:opportunity) { create(:opportunity, account: account, contact: contact, pipeline_stage: stage) }
+
+    it 'queues only the identifiers of the opportunity' do
+      account.enable_features!('sales_pipeline')
+      event = Events::Base.new(:'opportunity.created', Time.zone.now, opportunity: opportunity, account: account)
+
+      expect { listener.opportunity_created(event) }
+        .to have_enqueued_job(Opportunities::BroadcastJob).with('opportunity.created', account.id, opportunity.id)
+    end
+
+    it 'does not emit opportunity events while the feature flag is off' do
+      event = Events::Base.new(:'opportunity.updated', Time.zone.now, opportunity: opportunity, account: account)
+
+      expect { listener.opportunity_updated(event) }.not_to have_enqueued_job(Opportunities::BroadcastJob)
+    end
+  end
+
   describe '#account_cache_invalidated' do
     let!(:event) do
       Events::Base.new(
@@ -82,7 +102,7 @@ describe ActionCableListener do
       expect(ActionCableBroadcastJob).to have_received(:perform_later).once.with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
         'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(account_id: account.id)
       )
@@ -133,7 +153,7 @@ describe ActionCableListener do
       expect(ActionCableBroadcastJob).to have_received(:perform_later).once.with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
         'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(account_id: account.id)
       )
@@ -176,7 +196,7 @@ describe ActionCableListener do
       message.update!(content_attributes: { translations: { en: 'Hello' }, items: [{ title: 'Option' }] })
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token), 'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(content_attributes: message.public_content_attributes, account_id: account.id)
       )
@@ -210,7 +230,7 @@ describe ActionCableListener do
 
     it 'filters current and previous translation metadata for the contact only' do
       expect(conversation.inbox.reload.inbox_members.count).to eq(1)
-      agent_payload = message.push_event_data.merge(previous_changes: previous_changes, account_id: account.id)
+      agent_payload = message.dashboard_event_data.merge(previous_changes: previous_changes, account_id: account.id)
       contact_previous_changes = {
         content_attributes: [
           message.public_content_attributes(previous_attributes), message.public_content_attributes(current_attributes)
@@ -384,9 +404,50 @@ describe ActionCableListener do
     end
   end
 
+  shared_examples 'notification counts without inbox membership' do |callback|
+    let!(:notification) do
+      create(:notification, account: account, user: agent, primary_actor: create(:conversation, account: account, assignee: nil))
+    end
+    let(:policy) do
+      ConversationPolicy.new({ user: agent, account: account, account_user: account.account_users.find_by!(user: agent) },
+                             notification.primary_actor)
+    end
+
+    it 'excludes notifications for conversations the agent cannot view' do
+      expect(policy.show?).to be(false)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        [agent.pubsub_token], event_name.to_s, hash_including(unread_count: 0, count: 0)
+      )
+
+      listener.public_send(callback, event)
+    end
+
+    it 'excludes notifications when the agent is assigned but cannot view the conversation' do
+      notification.primary_actor.update!(assignee: agent)
+      expect(policy.show?).to be(false)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        [agent.pubsub_token], event_name.to_s, hash_including(unread_count: 0, count: 0)
+      )
+
+      listener.public_send(callback, event)
+    end
+
+    it 'counts notifications when the agent belongs to the conversation team' do
+      team = create(:team, account: account)
+      create(:team_member, team: team, user: agent)
+      notification.primary_actor.update!(team: team)
+      expect(policy.show?).to be(true)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        [agent.pubsub_token], event_name.to_s, hash_including(unread_count: 1, count: 1)
+      )
+
+      listener.public_send(callback, event)
+    end
+  end
+
   describe '#notification_deleted' do
     let(:event_name) { :'notification.deleted' }
-    let!(:notification) { create(:notification, account: account, user: agent) }
+    let!(:notification) { create(:notification, account: account, user: agent, primary_actor: conversation) }
     let(:notification_data) do
       {
         id: notification.id,
@@ -412,11 +473,13 @@ describe ActionCableListener do
 
       listener.notification_deleted(event)
     end
+
+    it_behaves_like 'notification counts without inbox membership', :notification_deleted
   end
 
   describe '#notification_updated' do
     let(:event_name) { :'notification.updated' }
-    let!(:notification) { create(:notification, account: account, user: agent) }
+    let!(:notification) { create(:notification, account: account, user: agent, primary_actor: conversation) }
     let!(:event) { Events::Base.new(event_name, Time.zone.now, notification: notification) }
 
     it 'sends notification to account admins, inbox agents' do
@@ -433,6 +496,8 @@ describe ActionCableListener do
 
       listener.notification_updated(event)
     end
+
+    it_behaves_like 'notification counts without inbox membership', :notification_updated
   end
 
   describe '#conversation_updated' do

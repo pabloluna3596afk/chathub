@@ -38,6 +38,22 @@ class NotificationFinder
     accessible_conversation_ids([conversation_id]).include?(conversation_id)
   end
 
+  def accessible_opportunity_ids(opportunity_ids)
+    return [] if opportunity_ids.blank? || !current_account.feature_enabled?('sales_pipeline')
+
+    Opportunities::PermissionFilterService.new(
+      current_account.opportunities.where(id: opportunity_ids), current_user, current_account
+    ).perform.pluck(:id)
+  end
+
+  def primary_actor_accessible?(type, id)
+    case type
+    when 'Conversation' then conversation_accessible?(id)
+    when 'Opportunity' then accessible_opportunity_ids([id]).include?(id)
+    else true
+    end
+  end
+
   private
 
   def set_up
@@ -48,10 +64,17 @@ class NotificationFinder
 
   def find_all_notifications
     @notifications = current_user.notifications.where(account_id: @current_account.id)
+    @notifications = @notifications.where.not(notification_type: :opportunity_stale) unless current_account.feature_enabled?('sales_pipeline')
+
     context = { user: current_user, account: current_account, account_user: account_user }
     tasks = InternalTaskPolicy::Scope.new(context, InternalTask).resolve
-    @notifications = @notifications.where.not(notification_type: :internal_task_due)
-                                   .or(@notifications.where(notification_type: :internal_task_due, secondary_actor_id: tasks.select(:id)))
+    ordinary = @notifications.where.not(notification_type: :internal_task_due)
+    unless all_conversations_accessible?
+      ordinary = ordinary.where(primary_actor_type: 'Opportunity').or(
+        ordinary.where(primary_actor_type: 'Conversation', primary_actor_id: accessible_conversations.select(:id))
+      )
+    end
+    @notifications = ordinary.or(@notifications.where(notification_type: :internal_task_due, secondary_actor_id: tasks.select(:id)))
   end
 
   def all_conversations_accessible?
@@ -60,6 +83,7 @@ class NotificationFinder
 
   def accessible_conversations
     conversations = @current_account.conversations
+    return conversations.none unless account_user
     return conversations if account_user&.administrator?
 
     conversations.where(inbox_id: current_user.inboxes.where(account_id: @current_account.id).select(:id))

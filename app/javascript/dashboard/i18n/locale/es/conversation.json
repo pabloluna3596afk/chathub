@@ -9,7 +9,7 @@
   },
   "CONVERSATION": {
     "CAPTAIN_HANDOFF": {
-      "TITLE": "{name} pasó esta conversación",
+      "TITLE": "{name} pasó la conversación al equipo",
       "REASON": {
         "customer_request": "Pedido del cliente",
         "missing_knowledge": "Falta de conocimiento",
