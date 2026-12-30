@@ -202,6 +202,8 @@
       "SELECT_PLACEHOLDER": "Elegir opción",
       "DATE_PLACEHOLDER": "Elegir fecha",
       "VALUE_PLACEHOLDER": "Escribir valor"
-    }
+    },
+    "COUNT": "{n} regla | {n} reglas",
+    "DELETE_CONFIRM": "¿Quitar «{name}»? Esta regla dejará de aplicarse."
   }
 }

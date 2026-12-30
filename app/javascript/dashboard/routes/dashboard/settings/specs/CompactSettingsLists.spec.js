@@ -9,6 +9,7 @@ import WebhooksTable from '../integrations/Webhooks/WebhooksTable.vue';
 import DashboardAppsTable from '../integrations/DashboardApps/DashboardAppsTable.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 
 const state = vi.hoisted(() => ({
@@ -78,7 +79,12 @@ const global = {
       props: ['show', 'onConfirm'],
       template: '<button @click="onConfirm" />',
     },
-    Dialog: { template: '<div />', methods: { open: vi.fn() } },
+    Dialog: {
+      name: 'Dialog',
+      props: ['type'],
+      template: '<div />',
+      methods: { open: vi.fn(), close: vi.fn() },
+    },
   },
 };
 beforeEach(() => {
@@ -231,7 +237,9 @@ it('retains rule summaries and instant switches', async () => {
       .find(column => column.key === 'summary')
       .value(row)
   ).toContain('BUSINESS_RULES.SUMMARY.STATUS');
-  const slot = table.vm.$slots['cell-enabled']({ row });
+  const slot = wrapper
+    .getComponent(ListTable)
+    .vm.$slots['cell-enabled']({ row });
   slot[0].props['onUpdate:modelValue'](false);
   await flushPromises();
   expect(state.updateAccount).toHaveBeenCalledWith(
@@ -281,10 +289,18 @@ it('keeps integration fields allowlisted, inboxes, search and delete payloads', 
   await table.vm.$emit('action', { row, action: 'delete' });
   expect(wrapper.emitted('delete')[0]).toEqual([row]);
   await wrapper
-    .getComponent({ name: 'BaseSettingsHeader' })
+    .getComponent(ListToolbar)
     .vm.$emit('update:searchQuery', 'missing');
-  expect(table.props('rows')).toEqual([]);
-  expect(table.vm.$slots.empty()[0].props.query).toBe('missing');
+  expect(wrapper.findComponent(CompactTable).exists()).toBe(false);
+  expect(wrapper.getComponent(ListNoResults).props('query')).toBe('missing');
+  await wrapper
+    .getComponent(ListToolbar)
+    .vm.$emit('update:searchQuery', 'never-render');
+  expect(wrapper.findComponent(CompactTable).exists()).toBe(false);
+  await wrapper
+    .getComponent(ListToolbar)
+    .vm.$emit('update:searchQuery', 'inbox');
+  expect(wrapper.getComponent(CompactTable).props('rows')).toHaveLength(1);
   wrapper.unmount();
 });
 it('retains webhook subscriptions and action payloads', async () => {
@@ -333,7 +349,29 @@ it('localizes audit timestamps without dropping the year', () => {
     .props('columns')
     .find(column => column.key === 'created_at')
     .value(row);
-  expect(label).toBe('24 dic 2026, 5:31');
+  const localHour = new Date(row.created_at * 1000).getHours();
+  expect(label).toBe('24 dic 2026, ' + localHour + ':31');
   expect(table.vm.$slots.meta({ row })[0].children).toContain(label);
+  wrapper.unmount();
+});
+
+it('confirms rule removal and preserves the account settings contract', async () => {
+  const wrapper = shallowMount(BusinessRules, { global });
+  const table = wrapper.getComponent(CompactTable);
+  await table.vm.$emit('action', {
+    row: table.props('rows')[0],
+    action: 'delete',
+  });
+  expect(state.updateAccount).not.toHaveBeenCalled();
+  const dialog = wrapper
+    .findAllComponents({ name: 'Dialog' })
+    .find(item => item.props('type') === 'alert');
+  expect(dialog.exists()).toBe(true);
+  await dialog.vm.$emit('confirm');
+  await flushPromises();
+  expect(state.updateAccount).toHaveBeenCalledWith(
+    { business_rules: [] },
+    { silent: true }
+  );
   wrapper.unmount();
 });

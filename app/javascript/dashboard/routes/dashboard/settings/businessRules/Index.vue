@@ -9,7 +9,7 @@ import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import BusinessRuleForm from 'dashboard/components-next/ConversationWorkflow/BusinessRuleForm.vue';
 import PresetActivationCard from 'dashboard/components-next/ConversationWorkflow/PresetActivationCard.vue';
 import BusinessRulesDryRunDialog from 'dashboard/components-next/ConversationWorkflow/BusinessRulesDryRunDialog.vue';
@@ -31,6 +31,8 @@ const { currentAccount, updateAccount } = useAccount();
 const saving = ref(false);
 const rules = ref([]);
 const dialogRef = ref(null);
+const deleteDialogRef = ref(null);
+const ruleToDelete = ref(null);
 const formRule = ref(null);
 const dialogMode = ref('create');
 const showDryRun = ref(false);
@@ -198,8 +200,11 @@ const toggleEnabled = async (rule, enabled) => {
   }
 };
 
-const removeRule = async rule => {
-  await persist(rules.value.filter(item => item.id !== rule.id));
+const removeRule = async () => {
+  const ok = await persist(
+    rules.value.filter(item => item.id !== ruleToDelete.value.id)
+  );
+  if (ok) deleteDialogRef.value.close();
 };
 
 const dialogTitle = computed(() =>
@@ -210,11 +215,24 @@ const dialogTitle = computed(() =>
 const columns = computed(() => [
   {
     key: 'name',
+    priority: 'essential',
+    minWidth: 14,
+    name: true,
     sortKey: 'name',
     label: t('BUSINESS_RULES.LIST.TABLE_HEADER.NAME'),
   },
   {
     key: 'type',
+    priority: 'useful',
+    minWidth: 14,
+    maxWidth: 24,
+    subtitle: true,
+    filter: {
+      options: [...new Set(rules.value.map(rule => rule.type))].map(value => ({
+        value,
+        label: typeLabel(value),
+      })),
+    },
     sortKey: 'type',
     label: t('BUSINESS_RULES.LIST.TABLE_HEADER.TYPE'),
     value: row => typeLabel(row.type),
@@ -222,11 +240,28 @@ const columns = computed(() => [
   },
   {
     key: 'summary',
+    sortKey: 'summary',
+    priority: 'extra',
+    minWidth: 16,
+    maxWidth: 24,
+    subtitle: true,
     label: t('BUSINESS_RULES.LIST.TABLE_HEADER.SUMMARY'),
     value: row => summarizeRule(row, t),
   },
   {
     key: 'enabled',
+    sortKey: 'enabled',
+    sortValue: row => row.enabled !== false,
+    priority: 'essential',
+    minWidth: 8,
+    maxWidth: 12,
+    filter: {
+      value: row => row.enabled !== false,
+      options: [
+        { value: true, label: t('CHOICE_TOGGLE.YES') },
+        { value: false, label: t('CHOICE_TOGGLE.NO') },
+      ],
+    },
     label: t('BUSINESS_RULES.LIST.TABLE_HEADER.ENABLED'),
     class: 'w-24',
   },
@@ -242,7 +277,10 @@ const rowActions = () => [
 ];
 const handleAction = ({ row, action }) => {
   if (action === 'edit') openEdit(row);
-  if (action === 'delete') removeRule(row);
+  if (action === 'delete') {
+    ruleToDelete.value = row;
+    deleteDialogRef.value.open();
+  }
 };
 </script>
 
@@ -331,11 +369,11 @@ const handleAction = ({ row, action }) => {
         </div>
       </div>
 
-      <CompactTable
+      <ListTable
         :label="$t('BUSINESS_RULES.HEADER')"
         :columns="columns"
         :rows="rules"
-        local-sort
+        :count-label="count => t('BUSINESS_RULES.COUNT', count, { n: count })"
         :row-actions="rowActions"
         :empty-message="$t('BUSINESS_RULES.EMPTY')"
         @action="handleAction"
@@ -359,7 +397,7 @@ const handleAction = ({ row, action }) => {
             @update:model-value="toggleEnabled(row, $event)"
           />
         </template>
-      </CompactTable>
+      </ListTable>
     </template>
 
     <Dialog
@@ -376,6 +414,20 @@ const handleAction = ({ row, action }) => {
     >
       <BusinessRuleForm v-if="formRule" v-model="formRule" />
     </Dialog>
+
+    <Dialog
+      ref="deleteDialogRef"
+      type="alert"
+      :title="$t('BUSINESS_RULES.REMOVE')"
+      :description="
+        $t('BUSINESS_RULES.DELETE_CONFIRM', { name: ruleToDelete?.name })
+      "
+      :confirm-button-label="$t('BUSINESS_RULES.REMOVE')"
+      :cancel-button-label="$t('BUSINESS_RULES.CANCEL')"
+      :is-loading="saving"
+      @confirm="removeRule"
+      @close="ruleToDelete = null"
+    />
 
     <BusinessRulesDryRunDialog v-model="showDryRun" />
   </SettingsLayout>

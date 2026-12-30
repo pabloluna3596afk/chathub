@@ -1,165 +1,127 @@
-<script>
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { convertSecondsToTimeUnit } from '@chatwoot/utils';
+import { picoSearch } from '@chatwoot/pico-search';
+import { useAlert } from 'dashboard/composables';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
 import AddSLA from './AddSLA.vue';
 import SettingsLayout from '../SettingsLayout.vue';
-import BaseSettingsHeader from 'dashboard/routes/dashboard/settings/components/BaseSettingsHeader.vue';
-import SettingsHeaderAction from 'dashboard/routes/dashboard/settings/components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
+import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
 import SLAPaywallEnterprise from './SLAPaywallEnterprise.vue';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 
-import { mapGetters } from 'vuex';
-import { convertSecondsToTimeUnit } from '@chatwoot/utils';
-import { useAlert } from 'dashboard/composables';
-import { picoSearch } from '@chatwoot/pico-search';
+const { t } = useI18n();
+const store = useStore();
+const records = useMapGetter('sla/getSLA');
+const uiFlags = useMapGetter('sla/getUIFlags');
+const currentUser = useMapGetter('getCurrentUser');
+const accountId = useMapGetter('getCurrentAccountId');
+const isFeatureEnabled = useMapGetter('accounts/isFeatureEnabledonAccount');
+const isOnChatwootCloud = useMapGetter('globalConfig/isOnChatwootCloud');
+const isBehindAPaywall = computed(
+  () => !isFeatureEnabled.value(accountId.value, 'sla')
+);
+const isSuperAdmin = computed(() => currentUser.value.type === 'SuperAdmin');
+const loading = ref({});
+const showAddPopup = ref(false);
+const showDeleteConfirmationPopup = ref(false);
+const selectedResponse = ref({});
+const deleteMessage = computed(() => ' ' + selectedResponse.value.name);
 
-export default {
-  components: {
-    AddSLA,
-    SettingsLayout,
-    BaseSettingsHeader,
-    SLAPaywallEnterprise,
-    CompactTable,
-    ListNoResults,
-    SettingsHeaderAction,
+const displayTime = threshold => {
+  if (threshold === null || threshold === undefined || threshold === '')
+    return '';
+  const { time, unit } = convertSecondsToTimeUnit(threshold, {
+    minute: 'm',
+    hour: 'h',
+    day: 'd',
+  });
+  return time ? String(time) + unit : '';
+};
+const columns = computed(() => [
+  {
+    key: 'name',
+    sortKey: 'name',
+    label: t('SLA.LIST.TABLE_HEADER.SLA'),
+    priority: 'essential',
+    minWidth: 14,
+    name: true,
   },
-  data() {
-    return {
-      loading: {},
-      showAddPopup: false,
-      showDeleteConfirmationPopup: false,
-      selectedResponse: {},
-      searchQuery: '',
-    };
-  },
-  computed: {
-    ...mapGetters({
-      isOnChatwootCloud: 'globalConfig/isOnChatwootCloud',
-      isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
-      records: 'sla/getSLA',
-      currentUser: 'getCurrentUser',
-      accountId: 'getCurrentAccountId',
-      uiFlags: 'sla/getUIFlags',
-    }),
-    deleteConfirmText() {
-      return this.$t('SLA.DELETE.CONFIRM.YES');
-    },
-    deleteRejectText() {
-      return this.$t('SLA.DELETE.CONFIRM.NO');
-    },
-    deleteMessage() {
-      return ` ${this.selectedResponse.name}`;
-    },
-    isBehindAPaywall() {
-      return !this.isFeatureEnabledonAccount(this.accountId, 'sla');
-    },
-    isSuperAdmin() {
-      return this.currentUser.type === 'SuperAdmin';
-    },
-    columns() {
-      return [
-        {
-          key: 'name',
-          sortKey: 'name',
-          label: this.$t('SLA.LIST.TABLE_HEADER.SLA'),
-        },
-        {
-          key: 'business_hours',
-          sortKey: 'business_hours',
-          label: this.$t('SLA.LIST.TABLE_HEADER.BUSINESS_HOURS'),
-          value: row =>
-            this.$t(
-              row.only_during_business_hours
-                ? 'SLA.LIST.BUSINESS_HOURS_ON'
-                : 'SLA.LIST.BUSINESS_HOURS_OFF'
-            ),
-        },
-        ...[
-          ['first_response_time_threshold', 'FIRST_RESPONSE'],
-          ['next_response_time_threshold', 'NEXT_RESPONSE'],
-          ['resolution_time_threshold', 'RESOLUTION'],
-        ].map(([key, label]) => ({
-          key,
-          sortKey: key,
-          sortValue: row => row[key],
-          label: this.$t(`SLA.LIST.TABLE_HEADER.${label}`),
-          value: row => this.displayTime(row[key]),
-          class: 'w-40',
-        })),
-      ];
-    },
-    filteredRecords() {
-      const query = this.searchQuery.trim();
-      if (!query) return this.records;
-      return picoSearch(this.records, query, ['name', 'description']);
+  {
+    key: 'business_hours',
+    sortKey: 'business_hours',
+    label: t('SLA.LIST.TABLE_HEADER.BUSINESS_HOURS'),
+    priority: 'useful',
+    minWidth: 12,
+    maxWidth: 16,
+    value: row =>
+      t(
+        row.only_during_business_hours
+          ? 'SLA.LIST.BUSINESS_HOURS_ON'
+          : 'SLA.LIST.BUSINESS_HOURS_OFF'
+      ),
+    filter: {
+      value: row => row.only_during_business_hours,
+      options: [
+        { value: true, label: t('SLA.LIST.BUSINESS_HOURS_ON') },
+        { value: false, label: t('SLA.LIST.BUSINESS_HOURS_OFF') },
+      ],
     },
   },
-  mounted() {
-    this.$store.dispatch('sla/get');
+  ...[
+    ['first_response_time_threshold', 'FIRST_RESPONSE'],
+    ['next_response_time_threshold', 'NEXT_RESPONSE'],
+    ['resolution_time_threshold', 'RESOLUTION'],
+  ].map(([key, label]) => ({
+    key,
+    sortKey: key,
+    sortValue: row => row[key],
+    label: t('SLA.LIST.TABLE_HEADER.' + label),
+    value: row => displayTime(row[key]),
+    priority: 'useful',
+    minWidth: 10,
+    maxWidth: 16,
+    tabular: true,
+  })),
+]);
+const searchRecords = (items, query) =>
+  picoSearch(items, query, ['name', 'description']);
+onMounted(() => store.dispatch('sla/get'));
+const openAddPopup = () => {
+  if (!isBehindAPaywall.value) showAddPopup.value = true;
+};
+const hideAddPopup = () => {
+  showAddPopup.value = false;
+};
+const openDeletePopup = response => {
+  selectedResponse.value = response;
+  showDeleteConfirmationPopup.value = true;
+};
+const closeDeletePopup = () => {
+  showDeleteConfirmationPopup.value = false;
+};
+const getSlaMenuItems = sla => [
+  {
+    action: 'delete',
+    label: t('SLA.FORM.DELETE'),
+    icon: 'i-lucide-trash',
+    disabled: !!loading.value[sla.id],
   },
-  methods: {
-    openAddPopup() {
-      if (this.isBehindAPaywall) {
-        return;
-      }
-      this.showAddPopup = true;
-    },
-    hideAddPopup() {
-      this.showAddPopup = false;
-    },
-    openDeletePopup(response) {
-      this.showDeleteConfirmationPopup = true;
-      this.selectedResponse = response;
-    },
-    getSlaMenuItems(sla) {
-      return [
-        {
-          action: 'delete',
-          label: this.$t('SLA.FORM.DELETE'),
-          icon: 'i-lucide-trash',
-          disabled: !!this.loading[sla.id],
-        },
-      ];
-    },
-    closeDeletePopup() {
-      this.showDeleteConfirmationPopup = false;
-    },
-    confirmDeletion() {
-      this.loading[this.selectedResponse.id] = true;
-      this.closeDeletePopup();
-      this.deleteSla(this.selectedResponse.id);
-    },
-    deleteSla(id) {
-      this.$store
-        .dispatch('sla/delete', id)
-        .then(() => {
-          useAlert(this.$t('SLA.DELETE.API.SUCCESS_MESSAGE'));
-        })
-        .catch(() => {
-          useAlert(this.$t('SLA.DELETE.API.ERROR_MESSAGE'));
-        })
-        .finally(() => {
-          this.loading[this.selectedResponse.id] = false;
-        });
-    },
-    displayTime(threshold) {
-      if (threshold === null || threshold === undefined || threshold === '') {
-        return '—';
-      }
-      const { time, unit } = convertSecondsToTimeUnit(threshold, {
-        minute: 'm',
-        hour: 'h',
-        day: 'd',
-      });
-      if (!time) return '-';
-      return `${time}${unit}`;
-    },
-    onClickCTA() {
-      this.$router.push({
-        name: 'billing_settings_index',
-        params: { accountId: this.accountId },
-      });
-    },
-  },
+];
+const confirmDeletion = async () => {
+  const { id } = selectedResponse.value;
+  loading.value[id] = true;
+  closeDeletePopup();
+  try {
+    await store.dispatch('sla/delete', id);
+    useAlert(t('SLA.DELETE.API.SUCCESS_MESSAGE'));
+  } catch {
+    useAlert(t('SLA.DELETE.API.ERROR_MESSAGE'));
+  } finally {
+    loading.value[id] = false;
+  }
 };
 </script>
 
@@ -170,19 +132,9 @@ export default {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('SLA.HEADER')"
         :description="$t('SLA.DESCRIPTION')"
         :link-text="$t('SLA.LEARN_MORE')"
-        :search-placeholder="
-          isBehindAPaywall ? '' : $t('SLA.SEARCH_PLACEHOLDER')
-        "
-        :count="filteredRecords.length"
-        :total-label="
-          !isBehindAPaywall && records.length
-            ? $t('SLA.COUNT', { n: records.length })
-            : ''
-        "
         feature-name="sla"
       >
         <template v-if="!isBehindAPaywall" #actions>
@@ -198,40 +150,41 @@ export default {
         v-if="isBehindAPaywall"
         :is-super-admin="isSuperAdmin"
         :is-on-chatwoot-cloud="isOnChatwootCloud"
-        @upgrade="onClickCTA"
+        @upgrade="
+          $router.push({
+            name: 'billing_settings_index',
+            params: { accountId },
+          })
+        "
       />
-      <ListNoResults
-        v-else-if="records.length && !filteredRecords.length"
-        :query="searchQuery"
-        @clear="searchQuery = ''"
-      />
-      <div v-else class="min-w-0">
-        <CompactTable
-          :label="$t('SLA.HEADER')"
-          :columns="columns"
-          :rows="filteredRecords"
-          local-sort
-          :row-actions="getSlaMenuItems"
-          :empty-message="$t('SLA.LIST.404')"
-          @action="({ row }) => openDeletePopup(row)"
-        >
-          <template #title-note="{ row }">
-            <span class="truncate text-n-slate-11">{{ row.description }}</span>
-          </template>
-          <template #meta="{ row }">
-            <span v-if="row.description" class="block truncate">{{
-              row.description
-            }}</span>
-            <span
-              v-for="column in columns.slice(1)"
-              :key="column.key"
-              class="block truncate"
-            >
-              {{ column.label }} {{ column.value(row) }}
-            </span>
-          </template>
-        </CompactTable>
-      </div>
+      <ListTable
+        v-else
+        :search="searchRecords"
+        :search-placeholder="$t('SLA.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('SLA.COUNT', { n: count })"
+        :label="$t('SLA.HEADER')"
+        :columns="columns"
+        :rows="records"
+        :row-actions="getSlaMenuItems"
+        :empty-message="$t('SLA.LIST.404')"
+        @action="({ row }) => openDeletePopup(row)"
+      >
+        <template #title-note="{ row }">
+          <span class="truncate text-n-slate-11">{{ row.description }}</span>
+        </template>
+        <template #card-status="{ row }">
+          <span v-if="row.description" class="block">{{
+            row.description
+          }}</span>
+          <span
+            v-for="column in columns.slice(1)"
+            :key="column.key"
+            class="block"
+          >
+            {{ column.label }} {{ column.value(row) }}
+          </span>
+        </template>
+      </ListTable>
 
       <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">
         <AddSLA @close="hideAddPopup" />
@@ -244,8 +197,8 @@ export default {
         :title="$t('SLA.DELETE.CONFIRM.TITLE')"
         :message="$t('SLA.DELETE.CONFIRM.MESSAGE')"
         :message-value="deleteMessage"
-        :confirm-text="deleteConfirmText"
-        :reject-text="deleteRejectText"
+        :confirm-text="$t('SLA.DELETE.CONFIRM.YES')"
+        :reject-text="$t('SLA.DELETE.CONFIRM.NO')"
       />
     </template>
   </SettingsLayout>
