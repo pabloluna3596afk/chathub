@@ -69,6 +69,27 @@ describe('ActionCableConnector - Copilot Tests', () => {
     expect(mockDispatch).toHaveBeenCalledWith('backgroundTasks/upsert', task);
   });
 
+  it.each([
+    ['opportunity.created', 'opportunities/handleCreated'],
+    ['opportunity.updated', 'opportunities/handleUpdated'],
+    ['opportunity.invalidated', 'opportunities/handleInvalidated'],
+  ])('dispatches %s only for the active account', (event, action) => {
+    actionCable.onReceived({
+      event,
+      data: { account_id: 2, id: 7, opportunity: { id: 7 } },
+    });
+    expect(mockDispatch).not.toHaveBeenCalled();
+    actionCable.onReceived({
+      event,
+      data: { account_id: 1, id: 7, opportunity: { id: 7 } },
+    });
+    expect(mockDispatch).toHaveBeenCalledWith(action, {
+      account_id: 1,
+      id: 7,
+      opportunity: { id: 7 },
+    });
+  });
+
   it('announces a live completion but not a phase or progress update', () => {
     const task = { id: 'template:1', status: 'running', phase: 'waiting' };
     store.$store.state = { backgroundTasks: { tasks: { [task.id]: task } } };
@@ -400,6 +421,7 @@ describe('ActionCableConnector - Copilot Tests', () => {
       expect(mockDispatch).toHaveBeenCalledWith('teams/revalidate', {
         newKey: cacheKeys.team,
       });
+      expect(mockDispatch).toHaveBeenCalledWith('opportunities/revalidate');
       expect(unreadCountFetches()).toHaveLength(1);
 
       vi.advanceTimersByTime(37499);

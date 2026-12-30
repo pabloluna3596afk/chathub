@@ -79,7 +79,7 @@ describe('ComboBoxDropdown adapter', () => {
     const wrapper = mount(ComboBoxDropdown, {
       props: {
         open: true,
-        showThumbnails: true,
+        hasThumbnail: true,
         options: [
           {
             value: 1,

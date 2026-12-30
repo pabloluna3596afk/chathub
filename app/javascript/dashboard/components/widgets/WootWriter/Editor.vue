@@ -1,4 +1,5 @@
 <script setup>
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 // TODO This is a huge component, we should split this up into separate composables
 // like `useSignature`, `useImageHandling`, `useFileUpload`, `useSpecialContent``
 import {
@@ -967,7 +968,7 @@ function createEditorView() {
         : text,
     editable: () => !props.disabled,
     attributes: {
-      class: 'resizable-editor-body [&_.ProseMirror-separator]:!inline',
+      class: `resizable-editor-body [&_.ProseMirror-separator]:!inline ${NATIVE_SCROLLBAR_CLASS}`,
     },
     nodeViews: {
       variable: variableNodeView({

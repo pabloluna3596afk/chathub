@@ -5,6 +5,7 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ConversationChannelBadge from './ConversationChannelBadge.vue';
 
 const props = defineProps({
+  badgeClass: { type: [String, Array], default: '' },
   contact: { type: Object, required: true },
   inbox: { type: Object, default: null },
   selected: { type: Boolean, default: false },
@@ -57,7 +58,7 @@ const selectedModel = computed({
         "
         #badge
       >
-        <ConversationChannelBadge :inbox="inbox" />
+        <ConversationChannelBadge :inbox="inbox" :class="badgeClass" />
       </template>
       <template v-if="enableSelection" #overlay>
         <div

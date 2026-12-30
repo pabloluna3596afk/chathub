@@ -297,6 +297,7 @@ Rails.application.routes.draw do
                 member do
                   post :translate
                   post :retry
+                  post :reaction
                 end
               end
               resource :contact_info_request, only: [:show, :create]
@@ -496,6 +497,26 @@ Rails.application.routes.draw do
             collection do
               delete :destroy
               patch :update
+            end
+          end
+          resources :pipeline_stages, only: [:index, :create, :update, :destroy], format: false, id: %r{[^/]+} do
+            collection do
+              post :reorder
+            end
+          end
+          resources :opportunity_lost_reasons, only: [:index, :create, :update, :destroy], format: false, id: %r{[^/]+}
+          resource :sales_pipeline, only: [:show, :update], controller: 'sales_pipeline' do
+            post :activate
+          end
+          resources :opportunities, only: [:index, :show, :create, :update, :destroy], format: false, id: %r{[^/]+} do
+            collection do
+              get :board
+            end
+            member do
+              post :move
+              post :win
+              post :lose
+              post :reopen
             end
           end
           resources :labels, only: [:index, :show, :create, :update, :destroy] do

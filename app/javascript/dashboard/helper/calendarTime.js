@@ -155,9 +155,11 @@ export function formatEventWhen(value, locale, timezone = TIMEZONE) {
   if (!value) return '';
   const dateKey = eventDateKey(value, timezone);
   const time = formatTime(value, timezone);
-  return time
-    ? `${formatDayLabel(dateKey, locale, timezone)} · ${time}`
-    : formatDayLabel(dateKey, locale, timezone);
+  const year = dateKey.slice(0, 4);
+  const currentYear = todayKey(new Date(), timezone).slice(0, 4);
+  const dayLabel = formatDayLabel(dateKey, locale, timezone);
+  const dateLabel = year === currentYear ? dayLabel : `${dayLabel} ${year}`;
+  return time ? `${dateLabel} · ${time}` : dateLabel;
 }
 
 export function isUpcomingEvent(event, now = Date.now(), timezone = TIMEZONE) {

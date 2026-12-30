@@ -186,6 +186,7 @@ export default {
 
     <OutlinedSelectField
       :label="$t('CONVERSATION_SIDEBAR.TEAM_LABEL')"
+      team-options
       :options="teamsList"
       :selected-item="assignedTeam"
       :placeholder="$t('AGENT_MGMT.MULTI_SELECTOR.PLACEHOLDER')"

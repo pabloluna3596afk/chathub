@@ -4,6 +4,7 @@ import { createStore } from 'vuex';
 import TemplateVariableInput from '../TemplateVariableInput.vue';
 import WhatsAppTemplateParser from '../../whatsapp/WhatsAppTemplateParser.vue';
 import ContentTemplateParser from '../../content-templates/ContentTemplateParser.vue';
+import TemplateDataField from '../../whatsapp/send-center/TemplateDataField.vue';
 import VariablesAPI from 'dashboard/api/variables';
 import catalog from '../../variable-picker/specs/catalog.json';
 import en from 'dashboard/i18n/locale/en/variables.json';
@@ -34,13 +35,14 @@ it.each([
   ],
   [ContentTemplateParser, { friendly_name: 'test', body: '{{1}} / {{2}}' }, 2],
 ])(
-  'edits fields, opens the icon picker and inserts into only its field for %s',
+  'edits each field through the shared parser editor for %s',
   async (parser, template, count) => {
     wrapper = mount(parser, {
       props: { template },
       attachTo: document.body,
       global: {
         stubs: { Teleport: true },
+        directives: { tooltip: () => {} },
         plugins: [
           createI18n({ legacy: false, locale: 'es', messages: { en, es } }),
           createStore({
@@ -54,36 +56,24 @@ it.each([
       },
     });
     await flushPromises();
-    const fields = wrapper.findAllComponents(TemplateVariableInput);
+    expect(wrapper.findAllComponents(TemplateVariableInput)).toHaveLength(0);
+    const fields = wrapper.findAllComponents(TemplateDataField);
     expect(fields).toHaveLength(count);
-    const field = fields[count - 2];
-    const input = field.get('input[type="text"]');
-    await input.setValue('Hola');
-    const trigger = field.get('button[aria-haspopup="listbox"]');
-    expect(trigger.attributes('aria-label')).toBe('Insertar dato');
-    expect(field.find('[title]').exists()).toBe(false);
-    expect(trigger.text()).toBe('');
-    expect(trigger.attributes('aria-expanded')).toBe('false');
-    await trigger.trigger('click');
+    const offset = parser === WhatsAppTemplateParser ? 1 : 0;
+    if (offset) await fields[0].get('textarea').setValue('Cita');
+    fields[offset].vm.$emit('select', '{{ contact.name }}');
     await flushPromises();
-    expect(trigger.attributes('aria-expanded')).toBe('true');
-    await field
-      .findAll('[role="option"]')
-      .find(option => option.text().includes('Nombre del contacto'))
-      .trigger('click');
-    await flushPromises();
-    expect(input.element.value).toBe('Hola {{ contact.name }}');
-    expect(trigger.attributes('aria-expanded')).toBe('false');
-    expect(fields[count - 1].get('input[type="text"]').element.value).toBe('');
-    await input.setValue('Ana');
-    await fields[count - 1].get('input[type="text"]').setValue('Martes');
-    if (count === 3) await fields[0].get('input[type="text"]').setValue('Cita');
-    wrapper.vm.sendMessage();
     const params =
+      parser === WhatsAppTemplateParser
+        ? wrapper.vm.processedParams.body
+        : wrapper.vm.processedParams;
+    expect(params['1']).toBe('{{ contact.name }}');
+    await fields[offset].get('textarea').setValue('Ana');
+    await fields[offset + 1].get('textarea').setValue('Martes');
+    wrapper.vm.sendMessage();
+    const saved =
       wrapper.emitted('sendMessage')[0][0].templateParams.processed_params;
-    expect(count === 3 ? params.body : params).toEqual({
-      1: 'Ana',
-      2: 'Martes',
-    });
+    expect(offset ? saved.body : saved).toEqual({ 1: 'Ana', 2: 'Martes' });
+    if (offset) expect(saved.header).toEqual({ title: 'Cita' });
   }
 );

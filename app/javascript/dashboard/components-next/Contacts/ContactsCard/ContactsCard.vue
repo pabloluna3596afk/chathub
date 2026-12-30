@@ -170,6 +170,7 @@ const handleAvatarClick = () => {
             :src="thumbnail"
             :size="36"
             :status="availabilityStatus"
+            rounded-full
             hide-offline-status
           >
             <template v-if="selectable" #overlay="{ size }">

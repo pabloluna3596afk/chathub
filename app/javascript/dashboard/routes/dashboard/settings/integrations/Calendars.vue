@@ -343,6 +343,7 @@ onMounted(async () => {
                       "
                     />
                     <div
+                      v-overlay-scrollbar
                       class="flex flex-col divide-y divide-n-weak max-h-80 overflow-auto"
                     >
                       <div

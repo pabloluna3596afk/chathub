@@ -4,7 +4,9 @@ import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import { Selection } from '@chatwoot/prosemirror-schema';
 import VariablesAPI from 'dashboard/api/variables';
+import { restoreVariableText } from 'dashboard/components-next/variable/variableDocument';
 import VariablePicker from '../VariablePicker.vue';
+import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
 import InsertVariableButton from 'dashboard/components-next/variable/InsertVariableButton.vue';
 import Editor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import AddCanned from 'dashboard/routes/dashboard/settings/canned/AddCanned.vue';
@@ -79,10 +81,10 @@ const placeCursor = pos =>
   );
 const openInsert = async () => {
   await flushPromises();
-  await wrapper
-    .getComponent(InsertVariableButton)
-    .get('[aria-haspopup="listbox"]')
-    .trigger('click');
+  const triggerOwner = wrapper.findComponent(InsertVariableButton).exists()
+    ? wrapper.getComponent(InsertVariableButton)
+    : wrapper.getComponent(TemplateVariableInput);
+  await triggerOwner.get('[aria-haspopup="listbox"]').trigger('click');
   await flushPromises();
   return new DOMWrapper(
     [
@@ -160,12 +162,14 @@ it.each([
     await flushPromises();
     placeCursor(6);
     await choose('Nivel VIP');
-    expect(view.state.doc.textContent).toBe(
+    expect(restoreVariableText(view.state.doc).textContent).toBe(
       "Hola {{ contact.custom_attribute['nivel-vip'] }}mundo"
     );
     expect(view.hasFocus()).toBe(true);
     await choose('Nivel VIP');
-    expect(view.state.doc.textContent.match(/nivel-vip/g)).toHaveLength(2);
+    expect(
+      restoreVariableText(view.state.doc).textContent.match(/nivel-vip/g)
+    ).toHaveLength(2);
     expect(view.hasFocus()).toBe(true);
     const search = await openInsert();
     await search.trigger('keydown', { key: 'Escape' });
@@ -185,7 +189,7 @@ it.each(['nivel.vip', 'categor\u00eda'])(
     await flushPromises();
     placeCursor(6);
     await choose(key);
-    expect(view.state.doc.textContent).toBe(
+    expect(restoreVariableText(view.state.doc).textContent).toBe(
       `Hola ${attribute.expression}mundo`
     );
   }
@@ -205,10 +209,10 @@ it('keeps the {{ trigger, filters, arrows/Enter, caret and editor focus', async 
   await search.trigger('keydown', { key: 'ArrowDown' });
   await search.trigger('keydown', { key: 'Enter' });
   await flushPromises();
-  expect(view.state.doc.textContent).toContain(
+  expect(restoreVariableText(view.state.doc).textContent).toContain(
     "Hola  {{contact.custom_attribute['nivel-vip']}}"
   );
-  expect(view.state.doc.textContent).toContain('mundo');
+  expect(restoreVariableText(view.state.doc).textContent).toContain('mundo');
   expect(view.hasFocus()).toBe(true);
 });
 
@@ -221,7 +225,7 @@ it('dismisses the caret picker with Escape and keeps typed text', async () => {
     { key: 'Escape' }
   );
   await flushPromises();
-  expect(view.state.doc.textContent).toBe('Hola {{');
+  expect(restoreVariableText(view.state.doc).textContent).toBe('Hola {{');
   expect(view.hasFocus()).toBe(true);
   expect(wrapper.find('[role="combobox"]').exists()).toBe(false);
 });
@@ -246,10 +250,14 @@ it.each([
     });
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toContain('could not');
-    expect(view.state.doc.textContent).toBe('Texto guardado');
+    expect(restoreVariableText(view.state.doc).textContent).toBe(
+      'Texto guardado'
+    );
     await wrapper.get('[role="alert"] button').trigger('click');
     await flushPromises();
-    expect(view.state.doc.textContent).toBe('Texto guardado');
+    expect(restoreVariableText(view.state.doc).textContent).toBe(
+      'Texto guardado'
+    );
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   }
 );
@@ -289,6 +297,7 @@ it('uses automation write capability for targets; calendar and formula fields ar
         input.closest('[data-combobox-dropdown]').style.display !== 'none'
     )
   ).trigger('keydown', { key: 'Escape' });
+  placeCursor(10);
   await choose('Nivel VIP');
   expect(wrapper.emitted('update:modelValue').at(-1)[0]).toEqual({
     attribute_key: 'nivel-vip',
@@ -302,7 +311,7 @@ it('keeps an unavailable saved destination and value when the catalog fails', as
     modelValue: { attribute_key: 'legacy', value: '{{contact.name}}' },
   });
   await flushPromises();
-  expect(wrapper.get('input[type="text"]').element.value).toBe(
+  expect(restoreVariableText(view.state.doc).textContent).toBe(
     '{{contact.name}}'
   );
   expect(wrapper.emitted('update:modelValue')).toBeUndefined();
@@ -350,12 +359,12 @@ it('preserves content while loading and shows an empty server catalog', async ()
   expect(wrapper.get('[role="status"]').text()).toBe(
     en.VARIABLE_PICKER.LOADING
   );
-  expect(view.state.doc.textContent).toBe('Conservar');
+  expect(restoreVariableText(view.state.doc).textContent).toBe('Conservar');
   resolve({ data: { variables: [] } });
   const search = await openInsert();
   expect(search.exists()).toBe(true);
   expect(document.body.textContent).toContain(en.VARIABLE_PICKER.EMPTY);
-  expect(view.state.doc.textContent).toBe('Conservar');
+  expect(restoreVariableText(view.state.doc).textContent).toBe('Conservar');
 });
 
 it('preserves a draft when the caret catalog fails and retries without replacing the trigger', async () => {
@@ -363,12 +372,12 @@ it('preserves a draft when the caret catalog fails and retries without replacing
   render(Editor, { modelValue: 'Hola ', enableVariables: true });
   view.dispatch(view.state.tr.insertText(' {{'));
   await flushPromises();
-  const before = view.state.doc.textContent;
+  const before = restoreVariableText(view.state.doc).textContent;
   await new DOMWrapper(document.querySelector('[role="alert"] button')).trigger(
     'click'
   );
   await flushPromises();
-  expect(view.state.doc.textContent).toBe(before);
+  expect(restoreVariableText(view.state.doc).textContent).toBe(before);
   expect(document.querySelector('[role="alert"]')).toBeNull();
 });
 
@@ -385,13 +394,13 @@ it('inserts into the live campaign editor with campaign context and no global bu
   await flushPromises();
   placeCursor(6);
   await choose('Nivel VIP');
-  expect(view.state.doc.textContent).toBe(
+  expect(restoreVariableText(view.state.doc).textContent).toBe(
     "Hola {{ contact.custom_attribute['nivel-vip'] }}mundo"
   );
   expect(view.hasFocus()).toBe(true);
   expect(VariablesAPI.catalog).toHaveBeenCalledWith(account, 'campaign');
   expect(wrapper.vm.prepareCampaignDetails().message).toBe(
-    view.state.doc.textContent
+    restoreVariableText(view.state.doc).textContent
   );
 });
 
@@ -402,6 +411,9 @@ it('keeps an existing calendar-owned destination read only without clearing the 
   });
   await flushPromises();
   expect(wrapper.get('fieldset').attributes('disabled')).toBeDefined();
-  expect(wrapper.get('input[type="text"]').element.value).toBe('Guardado');
+  expect(wrapper.get('[contenteditable]').attributes('contenteditable')).toBe(
+    'false'
+  );
+  expect(wrapper.get('[contenteditable]').text()).toBe('Guardado');
   expect(wrapper.emitted('update:modelValue')).toBeUndefined();
 });

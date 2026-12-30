@@ -78,6 +78,7 @@ watch(
 <template>
   <aside
     ref="scrollRoot"
+    v-overlay-scrollbar
     class="hidden xl:flex flex-col w-64 shrink-0 overflow-auto px-3 py-4"
   >
     <h2 class="px-1 mb-3 text-sm font-medium text-n-slate-12 shrink-0">

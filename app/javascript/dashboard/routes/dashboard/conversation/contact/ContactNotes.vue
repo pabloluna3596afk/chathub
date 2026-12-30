@@ -148,6 +148,7 @@ watch(
     <div
       v-else-if="notes.length"
       ref="notesListRef"
+      v-overlay-scrollbar
       class="flex flex-col gap-1.5 max-h-[240px] overflow-y-auto"
     >
       <ContactNoteItem

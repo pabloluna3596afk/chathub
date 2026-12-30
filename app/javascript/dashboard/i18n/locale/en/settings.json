@@ -767,7 +767,7 @@
     },
     "CHANNELS": "Channels",
     "SET_AUTO_OFFLINE": {
-      "TEXT": "Mark offline automatically",
+      "TEXT": "Auto-disconnect",
       "INFO_TEXT": "Let the system automatically mark you offline when you aren't using the app or dashboard.",
       "INFO_SHORT": "Automatically mark offline when you aren't using the app."
     },

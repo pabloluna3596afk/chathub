@@ -7,7 +7,8 @@ json.data do
 
   json.payload do
     json.array! @notifications do |notification|
-      available = notification.primary_actor_type != 'Conversation' || @accessible_conversation_ids.include?(notification.primary_actor_id)
+      accessible_ids = @accessible_actor_ids[notification.primary_actor_type]
+      available = accessible_ids.nil? || accessible_ids.include?(notification.primary_actor_id)
       json.id notification.id
       json.notification_type notification.notification_type
       json.available available

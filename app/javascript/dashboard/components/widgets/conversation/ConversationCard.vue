@@ -250,7 +250,7 @@ watch(
             content: captainTooltip,
             delay: { show: 500, hide: 0 },
           }"
-          class="inline-flex flex-shrink-0 rounded-full ring-2"
+          class="inline-flex flex-shrink-0 rounded ring-2"
           :class="captainRingClass"
           data-testid="captain-assistant-avatar"
         >
@@ -258,7 +258,6 @@ watch(
             :name="captainAssistant.name"
             :src="captainAssistant.thumbnail"
             :size="16"
-            rounded-full
             hide-offline-status
           />
         </span>
@@ -276,9 +275,9 @@ watch(
           :name="assignee.name"
           :src="assignee.thumbnail"
           :icon-name="assigneeAvatarIcon"
+          :rounded-full="!isAIAssignee"
           :size="16"
           :status="assignee.availability_status"
-          rounded-full
           hide-offline-status
           class="flex-shrink-0"
         />
@@ -320,6 +319,21 @@ watch(
           :direction="voiceCallData.direction"
           :message-preview-class="messagePreviewClass"
         />
+        <p
+          v-else-if="
+            chat.whatsapp_reaction &&
+            chat.whatsapp_reaction.timestamp >=
+              Math.floor(chat.last_message_at || 0)
+          "
+          class="my-0 mx-2 leading-6 h-6 flex-1 min-w-0 truncate text-sm"
+          :class="messagePreviewClass"
+        >
+          {{
+            $t('CONVERSATION.REACTIONS.PREVIEW', {
+              emoji: chat.whatsapp_reaction.emoji,
+            })
+          }}
+        </p>
         <MessagePreview
           v-else-if="lastMessageInChat"
           key="message-preview"

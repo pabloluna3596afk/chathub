@@ -279,7 +279,10 @@ const decide = async choice => {
       <p class="m-0 font-medium">
         {{ t('CAPTAIN.COPILOT.APPROVAL.RECIPIENTS') }}
       </p>
-      <ul class="flex flex-col gap-1 max-h-48 overflow-y-auto m-0 ps-4">
+      <ul
+        v-overlay-scrollbar
+        class="flex flex-col gap-1 max-h-48 overflow-y-auto m-0 ps-4"
+      >
         <li v-for="recipient in approval.recipients" :key="recipient.url">
           <router-link :to="recipient.url" class="ui-link">
             {{ recipient.label }}

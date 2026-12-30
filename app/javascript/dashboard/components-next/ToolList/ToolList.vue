@@ -82,6 +82,7 @@ const run = (action, item, event) => {
                 <span class="i-lucide-ellipsis size-5" />
               </summary>
               <div
+                v-overlay-scrollbar
                 class="absolute end-0 z-20 max-h-[min(50vh,20rem)] w-48 overflow-y-auto rounded-lg border border-n-weak bg-n-surface-1 p-1 shadow-lg"
                 :class="menuPlacement(index)"
                 role="menu"
@@ -191,6 +192,7 @@ const run = (action, item, event) => {
                     <span class="i-lucide-ellipsis size-5" />
                   </summary>
                   <div
+                    v-overlay-scrollbar
                     class="absolute end-0 z-20 max-h-[min(50vh,20rem)] w-48 overflow-y-auto rounded-lg border border-n-weak bg-n-surface-1 p-1 shadow-lg"
                     :class="menuPlacement(index)"
                     role="menu"

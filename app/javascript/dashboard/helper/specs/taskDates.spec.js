@@ -45,4 +45,32 @@ describe('task account dates', () => {
       ).map(task => task.id)
     ).toEqual([1, 2, 3]);
   });
+
+  it.each([
+    ['America/Guayaquil', '2026-12-28', '23:59'],
+    ['America/Mexico_City', '2026-12-28', '22:59'],
+    ['Europe/Madrid', '2026-12-29', '05:59'],
+    ['Etc/UTC', '2026-12-29', '04:59'],
+  ])(
+    'displays and selects the same instant in %s around midnight',
+    (zone, date, time) => {
+      const instant = Date.parse('2026-12-29T04:59:00Z');
+      expect(taskDateParts(instant / 1000, zone)).toEqual({ date, time });
+      expect(new Date(taskDateValue(date, time, zone)).getTime()).toBe(instant);
+    }
+  );
+
+  it('changes today to upcoming at the account midnight and overdue at the instant', () => {
+    const before = Date.parse('2026-12-29T04:55:00Z');
+    const atMidnight = Date.parse('2026-12-29T05:00:00Z');
+    const task = { status: 'pending', dueAt: atMidnight / 1000 };
+    expect(taskDateGroup(task, 'America/Guayaquil', before)).toBe('upcoming');
+    expect(taskDateGroup(task, 'Etc/UTC', before)).toBe('today');
+    expect(taskDateGroup(task, 'America/Guayaquil', atMidnight)).toBe('today');
+    expect(taskDateGroup(task, 'America/Guayaquil', atMidnight + 1)).toBe(
+      'overdue'
+    );
+    expect(taskIsOverdue(task, atMidnight)).toBe(false);
+    expect(taskIsOverdue(task, atMidnight + 1)).toBe(true);
+  });
 });

@@ -1,6 +1,7 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, DOMWrapper } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import SidebarProfileMenu from '../SidebarProfileMenu.vue';
+import DropdownContainer from '../../dropdown-menu/base/DropdownContainer.vue';
 
 describe('SidebarProfileMenu help center', () => {
   let wrapper;
@@ -43,11 +44,12 @@ describe('SidebarProfileMenu help center', () => {
       });
 
       await wrapper.get('button').trigger('click');
-      const link = wrapper.get(`a[href="${helpCenterURL}"]`);
+      const menu = collapsed ? new DOMWrapper(document.body) : wrapper;
+      const link = menu.get(`a[href="${helpCenterURL}"]`);
       expect(link.text()).toBe('SIDEBAR_ITEMS.HELP_CENTER');
       expect(link.attributes('target')).toBe('_blank');
-      expect(wrapper.text().includes('SIDEBAR_ITEMS.DOCS')).toBe(!branded);
-      expect(wrapper.text().includes('SIDEBAR_ITEMS.CHANGELOG')).toBe(!branded);
+      expect(menu.text().includes('SIDEBAR_ITEMS.DOCS')).toBe(!branded);
+      expect(menu.text().includes('SIDEBAR_ITEMS.CHANGELOG')).toBe(!branded);
     }
   );
 
@@ -114,6 +116,56 @@ it('MENU-03 exposes its popup state and closes on Escape with focus restored', a
     await flushPromises();
     expect(trigger.attributes('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(trigger.element);
+  } finally {
+    wrapper.unmount();
+  }
+});
+
+it('AV-04 anchors the collapsed profile beside the sidebar and keeps expanded placement', async () => {
+  const store = createStore({
+    getters: {
+      getCurrentUser: () => ({
+        available_name: 'Agent',
+        email: 'agent@test.com',
+      }),
+      getCurrentUserAvailability: () => 'online',
+      getUISettings: () => ({}),
+      getCurrentAccountId: () => 1,
+      'accounts/isFeatureEnabledonAccount': () => () => false,
+      'globalConfig/get': () => ({}),
+      'globalConfig/isACustomBrandedInstance': () => true,
+    },
+  });
+  const wrapper = mount(SidebarProfileMenu, {
+    props: { isCollapsed: true },
+    attachTo: document.body,
+    global: {
+      plugins: [store],
+      stubs: { SidebarProfileMenuStatus: true, Avatar: true, RouterLink: true },
+    },
+  });
+  try {
+    await wrapper.get('button').trigger('click');
+    const panel = () =>
+      document.querySelector('.n-dropdown-body').parentElement;
+    expect(
+      wrapper.getComponent(DropdownContainer).props('positionOptions')
+    ).toMatchObject({ side: 'inline-end', inlineAlign: 'end' });
+    expect(
+      wrapper.getComponent(DropdownContainer).props('positionAnchor')
+    ).toBeTypeOf('function');
+    expect(document.body.textContent).toContain(
+      'SIDEBAR_ITEMS.KEYBOARD_SHORTCUTS'
+    );
+    expect(document.body.textContent).toContain('SIDEBAR_ITEMS.LOGOUT');
+    await wrapper.setProps({ isCollapsed: false });
+    await wrapper.get('button').trigger('click');
+    expect(panel().classList.contains('bottom-12')).toBe(true);
+    expect(
+      wrapper.getComponent(DropdownContainer).props('positionAnchor')
+    ).toBeNull();
+    await wrapper.setProps({ isSidebarVisible: false });
+    expect(wrapper.find('.n-dropdown-body').exists()).toBe(false);
   } finally {
     wrapper.unmount();
   }

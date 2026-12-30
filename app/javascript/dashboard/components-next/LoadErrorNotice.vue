@@ -14,7 +14,7 @@ const props = defineProps({
 defineEmits(['retry']);
 const { t } = useI18n();
 const resolvedRetryLabel = computed(
-  () => props.retryLabel || t('COMPONENTS.LOAD_ERROR_NOTICE.RETRY')
+  () => props.retryLabel || t('LOAD_ERROR_NOTICE.RETRY')
 );
 </script>
 

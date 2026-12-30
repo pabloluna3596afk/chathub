@@ -37,7 +37,13 @@ import VariablePicker from 'dashboard/components-next/variable-picker/VariablePi
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
-import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
+import {
+  displayVariableName,
+  variableLabel as catalogLabel,
+} from 'dashboard/components-next/variable/variablePresentation';
+import VariablePreviewWarning from 'dashboard/components-next/variable/VariablePreviewWarning.vue';
+import { unknownVariablesIn } from 'dashboard/components-next/variable/variablePreview';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import WhatsAppBubble from 'dashboard/components-next/whatsapp/WhatsAppBubble.vue';
 import { bubbleFromTemplate } from 'dashboard/components-next/whatsapp/bubbleFromTemplate';
@@ -123,6 +129,30 @@ const headerPreviewUrl = ref('');
 const headerFileSize = ref(0);
 const fileInput = ref(null);
 const bodyBox = ref(null);
+const bodyEditor = ref(null);
+const sourceBindings = computed(() => [
+  ...bindings.value.map(binding => ({
+    ...binding,
+    label: catalogLabel(binding, t, te),
+    expression: `{{${binding.name}}}`,
+  })),
+  ...[
+    ...new Set([
+      ...variableTokens(form.header.text),
+      ...variableTokens(form.body.text),
+    ]),
+  ]
+    .filter(token => !bindings.value.some(binding => binding.name === token))
+    .map(token => ({
+      id: `template.${token}`,
+      label: /^\d+$/.test(token)
+        ? t('VARIABLES.NUMBERED_DATA', { number: token })
+        : displayVariableName(token),
+      expression: `{{${token}}}`,
+      readable: true,
+      scope: 'contact',
+    })),
+]);
 const languageTouched = ref(false);
 // How the variables of the message are written: {{nombre}} or {{1}}. A template uses one of them.
 const variableMode = ref('NAMED');
@@ -295,7 +325,12 @@ const canSubmit = computed(
     draftVariableNamesValid(form) &&
     !Object.keys(errors.value).length
 );
-const variableLabel = token => `{{${token}}}`;
+const variableLabel = token => {
+  const binding = sourceBindings.value.find(
+    item => item.expression === `{{${token}}}`
+  );
+  return binding ? catalogLabel(binding, t, te) : displayVariableName(token);
+};
 const hasOriginalComponent = type =>
   editing.value?.components?.some(component => component.type === type);
 const visibleErrors = computed(() => (showErrors.value ? errors.value : {}));
@@ -311,6 +346,12 @@ const preview = computed(() =>
     : previewTemplate(form, headerPreviewUrl.value)
 );
 const variables = computed(() => previewVariables(form));
+const unknownBindings = computed(() =>
+  unknownVariablesIn(
+    Object.values(form.variableBindings).map(path => `{{ ${path} }}`),
+    bindings.value
+  )
+);
 const appointmentBodySegments = computed(() =>
   draft.value && !isLibrary.value && form.name.startsWith('cita_')
     ? variableSegments(form.body.text, variables.value)
@@ -573,11 +614,7 @@ const customVariableInvalid = computed(
 const insertVariable = token => {
   const binding = bindings.value.find(item => item.name === token);
   if (binding) form.variableBindings[token] = binding.key;
-  const field = bodyBox.value?.querySelector('textarea');
-  const text = form.body.text;
-  const start = field?.selectionStart ?? text.length;
-  const end = field?.selectionEnd ?? text.length;
-  form.body.text = `${text.slice(0, start)}{{${token}}}${text.slice(end)}`;
+  bodyEditor.value.insertVariable(`{{${token}}}`);
 };
 
 const addCustomVariable = () => {
@@ -1362,8 +1399,9 @@ const buttonChoices = computed(() =>
                 />
               </div>
               <template v-if="form.header.format === 'TEXT'">
-                <Input
+                <TemplateVariableInput
                   :model-value="form.header.text"
+                  :bindings="sourceBindings"
                   :placeholder="$t('WHATSAPP_TEMPLATE_MGMT.FORM.HEADER_TEXT')"
                   :message="fieldError('header.text')"
                   :message-type="fieldError('header.text') ? 'error' : 'info'"
@@ -1453,10 +1491,12 @@ const buttonChoices = computed(() =>
 
             <div ref="bodyBox" class="grid gap-2">
               <div class="relative">
-                <TextArea
+                <TemplateVariableInput
+                  ref="bodyEditor"
                   :model-value="form.body.text"
-                  resize
-                  class="[&_textarea]:min-h-32"
+                  multiline
+                  :bindings="sourceBindings"
+                  :show-insert="false"
                   :placeholder="
                     $t('WHATSAPP_TEMPLATE_MGMT.FORM.BODY_PLACEHOLDER')
                   "
@@ -1466,38 +1506,46 @@ const buttonChoices = computed(() =>
                   :message-type="fieldError('body.text') ? 'error' : 'info'"
                   :aria-invalid="Boolean(fieldError('body.text')) || undefined"
                   @update:model-value="value => (form.body.text = value)"
-                />
-                <!-- Next to the character counter, inside the text box: a small button, not a full-width field. -->
-                <div
-                  v-if="!isEdit"
-                  class="absolute bottom-2.5 end-24 w-40"
-                  data-testid="variable-picker"
                 >
-                  <VariablePicker
-                    v-if="variableMode === 'NAMED'"
-                    value-format="alias"
-                    :filter="isFreeVariable"
-                    :placeholder="
-                      $t('WHATSAPP_TEMPLATE_MGMT.FORM.ADD_VARIABLE')
-                    "
-                    :aria-label="$t('WHATSAPP_TEMPLATE_MGMT.FORM.ADD_VARIABLE')"
-                    class="[&_button]:!h-6 [&_button]:!py-0 [&_button]:!px-2 [&_button]:text-xs"
-                    data-testid="variable-menu-toggle"
-                    @update:model-value="insertVariable"
-                  />
-                  <Button
-                    v-else
-                    type="button"
-                    slate
-                    outline
-                    xs
-                    class="w-full"
-                    :label="`{{${nextNumber}}}`"
-                    :aria-label="$t('WHATSAPP_TEMPLATE_MGMT.FORM.ADD_VARIABLE')"
-                    data-testid="variable-menu-toggle"
-                    @click="insertVariable(String(nextNumber))"
-                  />
-                </div>
+                  <template #insert>
+                    <div
+                      v-if="!isEdit"
+                      class="w-fit"
+                      data-testid="variable-picker"
+                    >
+                      <VariablePicker
+                        v-if="variableMode === 'NAMED'"
+                        presentation="insert"
+                        value-format="alias"
+                        :filter="isFreeVariable"
+                        :placeholder="
+                          $t('WHATSAPP_TEMPLATE_MGMT.FORM.ADD_VARIABLE')
+                        "
+                        :aria-label="
+                          $t('WHATSAPP_TEMPLATE_MGMT.FORM.ADD_VARIABLE')
+                        "
+                        class="[&_button]:!h-6 [&_button]:!py-0 [&_button]:!px-2 [&_button]:text-xs"
+                        data-testid="variable-menu-toggle"
+                        @update:model-value="insertVariable"
+                      />
+                      <Button
+                        v-else
+                        type="button"
+                        slate
+                        outline
+                        xs
+                        class="w-full"
+                        icon="i-lucide-plus"
+                        :label="$t('VARIABLES.INSERT')"
+                        :aria-label="
+                          $t('WHATSAPP_TEMPLATE_MGMT.FORM.ADD_VARIABLE')
+                        "
+                        data-testid="variable-menu-toggle"
+                        @click="insertVariable(String(nextNumber))"
+                      />
+                    </div>
+                  </template>
+                </TemplateVariableInput>
               </div>
               <div
                 v-if="!isEdit && variableMode === 'NAMED'"
@@ -1732,7 +1780,7 @@ const buttonChoices = computed(() =>
             :key="number"
             v-model="form.body.examples[index]"
             :disabled="!canEditContent || isSaving || isUploading"
-            :label="`{{${number}}}`"
+            :label="variableLabel(number)"
             size="sm"
           />
         </div>
@@ -1770,6 +1818,7 @@ const buttonChoices = computed(() =>
       :cancel-button-label="$t('WHATSAPP_TEMPLATE_MGMT.FORM.CLOSE')"
       overflow-y-auto
     >
+      <VariablePreviewWarning :expressions="unknownBindings" />
       <WhatsAppBubble
         v-bind="bubbleFromTemplate(preview, variables)"
         :body-segments="appointmentBodySegments"

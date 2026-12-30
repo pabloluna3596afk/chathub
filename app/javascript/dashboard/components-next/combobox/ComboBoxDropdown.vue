@@ -7,8 +7,8 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 
 const props = defineProps({
+  hasThumbnail: { type: Boolean, default: false },
   chatMenu: { type: Boolean, default: false },
-  showThumbnails: { type: Boolean, default: false },
   compactRows: { type: Boolean, default: false },
   open: {
     type: Boolean,
@@ -106,15 +106,17 @@ const isSelected = option => {
 
 const menuItems = computed(() =>
   props.options.map(option => ({
+    team: option.team,
     label: option.label,
+    ...(props.hasThumbnail && option.thumbnail
+      ? { thumbnail: option.thumbnail }
+      : {}),
     title: String(option.label ?? '').replaceAll(ASSISTANT_NAME_MARKER, ''),
     value: option.value,
     group: option.group,
+    ...(option.avatar ? { thumbnail: option.avatar } : {}),
     action: 'select',
     option,
-    ...(props.showThumbnails && option.thumbnail
-      ? { thumbnail: option.thumbnail }
-      : {}),
     disabled: option.disabled,
     isSelected: isSelected(option),
   }))
@@ -147,7 +149,6 @@ defineExpose({
     v-show="open"
     ref="menu"
     :chat-menu="chatMenu"
-    :thumbnail-size="compactActionMenu ? 16 : 20"
     :tall-search="compactActionMenu"
     data-combobox-dropdown
     :dir="portalDirection"

@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import CannedResponsePreview from '../CannedResponsePreview.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import VariablePreviewWarning from 'dashboard/components-next/variable/VariablePreviewWarning.vue';
 import canned from 'dashboard/i18n/locale/es/cannedMgmt.json';
 import variables from 'dashboard/i18n/locale/es/variables.json';
 
@@ -46,6 +47,30 @@ vi.mock('dashboard/composables/useTemplateBindings', () => ({
 }));
 
 describe('saved response preview context', () => {
+  it('warns about deleted data and previews the empty Liquid output', () => {
+    const wrapper = shallowMount(CannedResponsePreview, {
+      props: {
+        content: 'Antes {{ dato_borrado_g }} después',
+        files: [],
+        inboxes: [{ id: 1, channel_type: 'Channel::Api' }],
+      },
+      global: {
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'es',
+            messages: { es: { ...canned, ...variables } },
+          }),
+        ],
+      },
+    });
+    expect(wrapper.vm.preview.content).toBe('Antes  después');
+    expect(
+      wrapper.findComponent(VariablePreviewWarning).props('expressions')
+    ).toEqual(['{{ dato_borrado_g }}']);
+    expect(wrapper.text()).not.toContain('Se envía sin cambios');
+    wrapper.unmount();
+  });
   it('previews each channel once without using a specific inbox context', async () => {
     const wrapper = shallowMount(CannedResponsePreview, {
       props: {
@@ -70,12 +95,10 @@ describe('saved response preview context', () => {
     });
     expect(wrapper.vm.previews).toHaveLength(2);
     expect(wrapper.vm.preview.content).toBe(
-      'Cuenta real / Nombre del contacto / Nombre del agente / Nombre de la Bandeja'
+      'Cuenta real / Camila Torres / Ana / Atención al cliente'
     );
     const content = wrapper.vm.preview.content;
-    expect(content).not.toMatch(
-      /María|Camila|account.name|Bandeja Norte|Bandeja Sur/
-    );
+    expect(content).not.toMatch(/account.name|Bandeja Norte|Bandeja Sur/);
     const tabs = wrapper
       .findAllComponents(Button)
       .filter(button => button.attributes('aria-pressed') !== undefined);

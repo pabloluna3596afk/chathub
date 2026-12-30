@@ -1,9 +1,10 @@
 <script setup>
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 /**
  * This component handles parsing and sending WhatsApp message templates.
  * It works as follows:
  * 1. Displays the template text with variable placeholders.
- * 2. Generates input fields for each variable in the template.
+ * 2. Edits variable values inside the template message.
  * 3. Validates that all variables are filled before sending.
  * 4. Replaces placeholders with user-provided values.
  * 5. Emits events to send the processed message or reset the template.
@@ -35,7 +36,16 @@ import {
   validateHeaderMediaFile,
   withoutUploadedMedia,
 } from 'dashboard/helper/templateHeaderMedia';
-import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
+import EditableBody from './send-center/EditableBody.vue';
+import EditableTemplateButton from './send-center/EditableTemplateButton.vue';
+import { templateFieldLabel } from './send-center/helpers';
+import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
+import {
+  bindingForExpression,
+  variableLabel,
+} from 'dashboard/components-next/variable/variablePresentation';
+import VariablePreviewDiagnostics from 'dashboard/components-next/variable/VariablePreviewDiagnostics.vue';
+import { VARIABLE_EXAMPLES } from 'dashboard/components-next/variable/variableExamples';
 import { attachmentName } from 'dashboard/components-next/message/media/attachment';
 import { formatLiquidVariable } from 'dashboard/helper/liquidVariablesHelper';
 import {
@@ -51,6 +61,7 @@ import {
 } from 'dashboard/helper/templateHelper';
 
 const props = defineProps({
+  variableFilter: { type: Function, default: () => true },
   compact: { type: Boolean, default: false },
   template: {
     type: Object,
@@ -111,9 +122,13 @@ const emit = defineEmits([
   'update:modelValue',
 ]);
 
-const { t } = useI18n();
+const { t, te } = useI18n();
+const { bindings, status: catalogStatus } = useTemplateBindings(
+  () => props.variableSurface
+);
 
 const pickerEligible = binding => {
+  if (!props.variableFilter(binding)) return false;
   if (
     props.resolveContext &&
     !props.resolveContext.conversation &&
@@ -133,12 +148,14 @@ const variableKeys = computed(() => {
     body: Object.keys(params.body || {}),
   };
 });
-const variableLabel = (key, header = false) => {
-  const name = key.replace(/_/g, ' ');
-  const label = name.charAt(0).toUpperCase() + name.slice(1);
-  return header && variableKeys.value.body.length
-    ? t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_VARIABLE', { variable: label })
-    : label;
+const activeField = ref('');
+const previewRoot = ref(null);
+const focusField = (section, key) => {
+  activeField.value = `${section}.${key}`;
+  const fields = previewRoot.value?.querySelectorAll(
+    `[data-template-section=${section}] textarea[data-template-field]`
+  );
+  fields?.[variableKeys.value[section]?.indexOf(key)]?.focus();
 };
 // The fields the agent typed in: the others keep the Liquid they started with.
 const edited = ref({});
@@ -169,6 +186,31 @@ const headerText = computed(() => {
     : '';
 });
 
+const buttonLabel = index => {
+  const button = findComponentByType(props.template, COMPONENT_TYPES.BUTTONS)
+    .buttons[index];
+  return t(
+    `WHATSAPP_TEMPLATES.PARSER.${button.type === 'COPY_CODE' ? 'BUTTON_CODE' : 'BUTTON_LINK'}`,
+    { name: button.text }
+  );
+};
+
+const fieldLabel = (key, index) =>
+  templateFieldLabel(
+    key,
+    index,
+    bindings.value,
+    props.template.variable_bindings,
+    t,
+    te
+  );
+const advanceField = input => {
+  const fields = [
+    ...previewRoot.value.querySelectorAll('textarea[data-template-field]'),
+  ];
+  fields[fields.indexOf(input) + 1]?.focus();
+};
+
 const hasMediaHeader = computed(() =>
   MEDIA_FORMATS.includes(headerComponent.value?.format)
 );
@@ -198,6 +240,25 @@ const hasVariables = computed(
 
 const LIQUID_VARIABLE = /{{\s*([\w.]+)\s*}}/g;
 const resolvedDefaults = ref({});
+const fieldOptions = computed(() =>
+  bindings.value
+    .filter(
+      (binding, index, all) =>
+        all.findIndex(option => option.id === binding.id) === index
+    )
+    .filter(pickerEligible)
+    .map(binding => ({
+      ...binding,
+      label: variableLabel(binding, t, te),
+      value: props.resolveContext
+        ? Object.entries(resolvedDefaults.value).find(([expression]) =>
+            bindingForExpression(expression, [binding])
+          )?.[1].value
+        : variableLabel(binding, t, te),
+    }))
+    .filter(option => option.value !== undefined)
+);
+
 const previewFailed = ref(false);
 const {
   run: runPreview,
@@ -212,10 +273,11 @@ const withSamples = values =>
   Object.fromEntries(
     Object.entries(values || {}).map(([key, value]) => [
       key,
-      props.previewValues
+      props.previewValues || !props.resolveContext
         ? String(value ?? '').replace(
             LIQUID_VARIABLE,
-            (match, name) => props.previewValues[name] ?? match
+            (match, name) =>
+              (props.previewValues || VARIABLE_EXAMPLES)[name] ?? match
           )
         : value,
     ])
@@ -224,8 +286,7 @@ const withSamples = values =>
 // What a field shows: the value of an untouched default (its Liquid resolved for this contact), else what is stored.
 const displayValue = (component, key) => {
   const value = processedParams.value[component]?.[key] ?? '';
-  if (!props.resolveContext || edited.value[`${component}.${key}`])
-    return value;
+  if (!props.resolveContext) return value;
   const resolved = resolveDefault(value);
   return resolved === undefined ? value : resolved;
 };
@@ -242,6 +303,20 @@ const displayed = component =>
       displayValue(component, key),
     ])
   );
+
+const fieldValues = component => {
+  const values = displayed(component);
+  if (props.resolveContext) return withSamples(values);
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      key,
+      String(value).replace(LIQUID_VARIABLE, expression => {
+        const binding = bindingForExpression(expression, bindings.value);
+        return binding ? variableLabel(binding, t, te) : '';
+      }),
+    ])
+  );
+};
 
 const renderedHeader = computed(() => {
   return renderTemplatePreview(
@@ -330,7 +405,7 @@ const initializeTemplateParameters = () => {
       }
     });
   });
-  (props.modelValue?.buttons || []).forEach((button, index) => {
+  Object.entries(props.modelValue?.buttons || {}).forEach(([index, button]) => {
     if (button && built.buttons?.[index]) built.buttons[index] = { ...button };
   });
   processedParams.value = built;
@@ -552,14 +627,20 @@ const previewInputs = computed(() => {
     record.conversation_id = context.conversation.id;
   if (context.contact?.id) record.contact_id = context.contact.id;
   if (props.mediaInboxId) record.inbox_id = Number(props.mediaInboxId);
-  const texts = ['header', 'body'].flatMap(component =>
-    Object.entries(processedParams.value[component] || {})
-      .filter(
-        ([key, value]) =>
-          !edited.value[`${component}.${key}`] && typeof value === 'string'
-      )
-      .map(([, value]) => value)
-  );
+  const texts = [
+    ...['header', 'body'].flatMap(component =>
+      Object.entries(processedParams.value[component] || {})
+        .filter(
+          ([key, value]) =>
+            typeof value === 'string' &&
+            (!edited.value[`${component}.${key}`] || value.includes('{{'))
+        )
+        .map(([, value]) => value)
+    ),
+    ...Object.values(processedParams.value.buttons || {})
+      .filter(Boolean)
+      .map(button => button.parameter),
+  ];
   return { surface: 'message', contexts: [record], texts: [...new Set(texts)] };
 });
 
@@ -590,23 +671,42 @@ watch(
   { immediate: true }
 );
 
+const displayedButtons = computed(() =>
+  Object.fromEntries(
+    Object.entries(processedParams.value.buttons || {})
+      .filter(([, button]) => button)
+      .map(([index, button]) => [
+        index,
+        {
+          ...button,
+          parameter: props.resolveContext
+            ? (resolveDefault(button.parameter) ?? button.parameter)
+            : withSamples({ value: button.parameter }).value,
+        },
+      ])
+  )
+);
+
 // Presentation hint only; sending still uses the existing completeness validator.
 const invalidBodyKeys = computed(() =>
   Object.keys(processedParams.value.body || {}).filter(
     key => !displayValue('body', key) || isMissing('body', key)
   )
 );
+const invalidHeaderKeys = computed(() =>
+  hasTextHeaderVariables.value
+    ? Object.keys(processedParams.value.header || {}).filter(
+        key => !displayValue('header', key) || isMissing('header', key)
+      )
+    : []
+);
 const missingField = computed(() => {
   if (invalidBodyKeys.value.length)
     return { section: 'body', key: invalidBodyKeys.value[0] };
   if (hasMediaHeader.value && !processedParams.value.header?.media_url)
     return { section: 'header', key: 'media_url' };
-  if (hasTextHeaderVariables.value) {
-    const key = Object.keys(processedParams.value.header || {}).find(
-      name => !displayValue('header', name) || isMissing('header', name)
-    );
-    if (key) return { section: 'header', key };
-  }
+  if (invalidHeaderKeys.value.length)
+    return { section: 'header', key: invalidHeaderKeys.value[0] };
   if (
     Object.values(processedParams.value.buttons || {}).some(
       button => !button.parameter
@@ -617,6 +717,11 @@ const missingField = computed(() => {
 });
 
 defineExpose({
+  displayedButtons,
+  invalidBodyKeys,
+  invalidHeaderKeys,
+  focusField,
+  activeField,
   missingField,
   processedParams,
   hasVariables,
@@ -642,20 +747,22 @@ defineExpose({
 
 <template>
   <div>
-    <div data-template-preview>
+    <div ref="previewRoot" data-template-preview>
       <slot
         name="preview"
         :header="renderedHeader"
         :body="renderedTemplate"
         :header-text="headerText"
-        :header-values="displayed('header')"
+        :header-values="withSamples(displayed('header'))"
+        :header-sources="processedParams.header"
         :set-header-value="(key, value) => setValue('header', key, value)"
         :insert-header-variable="
           (key, expression) => insertVariable('header', key, expression)
         "
         :header-message="key => missingMessage('header', key)"
         :body-text="bodyText"
-        :body-values="displayed('body')"
+        :body-values="withSamples(displayed('body'))"
+        :body-sources="processedParams.body"
         :invalid-body-keys="invalidBodyKeys"
         :set-body-value="(key, value) => setValue('body', key, value)"
         :insert-body-variable="
@@ -677,18 +784,85 @@ defineExpose({
 
           <div class="flex flex-col gap-2">
             <div class="rounded-md">
-              <div
-                v-if="renderedHeader"
+              <EditableBody
+                v-if="headerText"
+                data-template-section="header"
                 class="mb-2 text-sm font-medium whitespace-pre-wrap text-n-slate-12"
+                :text="headerText"
+                :values="fieldValues('header')"
+                :expressions="processedParams.header"
+                :bindings="bindings"
+                :catalog-status="catalogStatus"
+                :system-variables="fieldOptions"
+                :variables-status="catalogStatus"
+                :label-for="fieldLabel"
+                :invalid-keys="invalidHeaderKeys"
+                :attempted="v$.$dirty"
+                :autofocus="false"
+                @change="(key, value) => setValue('header', key, value)"
+                @select="
+                  (key, expression) => setValue('header', key, expression)
+                "
+                @advance="advanceField"
+              />
+              <EditableBody
+                data-template-section="body"
+                class="text-sm whitespace-pre-wrap text-n-slate-12"
+                :text="bodyText"
+                :values="fieldValues('body')"
+                :expressions="processedParams.body"
+                :bindings="bindings"
+                :catalog-status="catalogStatus"
+                :system-variables="fieldOptions"
+                :variables-status="catalogStatus"
+                :label-for="fieldLabel"
+                :invalid-keys="invalidBodyKeys"
+                :attempted="v$.$dirty"
+                :autofocus="false"
+                @change="(key, value) => setValue('body', key, value)"
+                @select="(key, expression) => setValue('body', key, expression)"
+                @advance="advanceField"
+              />
+              <div
+                v-if="processedParams.buttons && !$slots['button-fields']"
+                class="mt-2 flex flex-col gap-2"
               >
-                {{ renderedHeader }}
-              </div>
-              <div class="text-sm whitespace-pre-wrap text-n-slate-12">
-                {{ renderedTemplate }}
+                <EditableTemplateButton
+                  v-for="index in Object.keys(processedParams.buttons).filter(
+                    key => processedParams.buttons[key]
+                  )"
+                  :key="index"
+                  :index="Number(index)"
+                  :template="template"
+                  :params="processedParams.buttons"
+                  :values="displayedButtons"
+                  :label-for="(_key, buttonIndex) => buttonLabel(buttonIndex)"
+                  :system-variables="fieldOptions"
+                  :variables-status="catalogStatus"
+                  :bindings="bindings"
+                  :catalog-status="catalogStatus"
+                  :attempted="v$.$dirty"
+                  @change="
+                    (buttonIndex, value) =>
+                      (processedParams.buttons[buttonIndex].parameter = value)
+                  "
+                  @advance="advanceField"
+                />
               </div>
             </div>
           </div>
 
+          <VariablePreviewDiagnostics
+            :texts="[
+              ...Object.values(processedParams.header || {}),
+              ...Object.values(processedParams.body || {}),
+              ...Object.values(processedParams.buttons || {}).map(
+                button => button?.parameter
+              ),
+            ]"
+            :surface="variableSurface"
+            :outcome="variableSurface === 'captain' ? 'template' : 'empty'"
+          />
           <div class="text-xs text-n-slate-11">
             {{ categoryLabel }}
           </div>
@@ -702,7 +876,7 @@ defineExpose({
         ($slots['body-fields'] && processedParams.buttons)
       "
       data-template-fields
-      :class="{ 'flex flex-col gap-3': compact }"
+      :class="[NATIVE_SCROLLBAR_CLASS, { 'flex flex-col gap-3': compact }]"
     >
       <p v-if="previewFailed" class="mb-2 text-sm text-n-ruby-11">
         {{ $t('WHATSAPP_TEMPLATES.PARSER.PREVIEW_FAILED') }}
@@ -861,118 +1035,9 @@ defineExpose({
         </div>
       </div>
 
-      <!-- Text Header Variables Section -->
-      <div
-        v-if="
-          !$slots['header-fields'] &&
-          hasTextHeaderVariables &&
-          processedParams.header
-        "
-      >
-        <p v-if="!compact" class="mb-2.5 text-sm font-semibold">
-          {{ $t('WHATSAPP_TEMPLATES.PARSER.HEADER_VARIABLES_LABEL') }}
-        </p>
-        <div
-          v-for="key in variableKeys.header"
-          :key="`header-${key}`"
-          class="flex min-w-0 flex-col"
-          :class="compact ? 'gap-1.5 mb-3 last:mb-0' : 'gap-2 mb-2.5'"
-        >
-          <label
-            v-if="compact"
-            :for="`campaign-header-${key}`"
-            class="text-heading-3 text-n-slate-12"
-          >
-            {{ variableLabel(key, true) }}
-          </label>
-          <TemplateVariableInput
-            :id="compact ? `campaign-header-${key}` : undefined"
-            :compact="compact"
-            :model-value="displayValue('header', key)"
-            class="min-w-0 flex-1"
-            :message="missingMessage('header', key)"
-            :placeholder="
-              t('WHATSAPP_TEMPLATES.PARSER.VARIABLE_PLACEHOLDER', {
-                variable: key,
-              })
-            "
-            :surface="variableSurface"
-            :filter="pickerEligible"
-            @update:model-value="setValue('header', key, $event)"
-            @select="insertVariable('header', key, $event.expression)"
-          />
-        </div>
-      </div>
-
       <slot name="header-fields" />
-
-      <!-- Body Variables Section -->
-      <template v-if="!$slots['body-fields']">
-        <div v-if="processedParams.body">
-          <p v-if="!compact" class="mb-2.5 text-sm font-semibold">
-            {{ $t('WHATSAPP_TEMPLATES.PARSER.VARIABLES_LABEL') }}
-          </p>
-          <div
-            v-for="key in variableKeys.body"
-            :key="`body-${key}`"
-            class="flex min-w-0 flex-col"
-            :class="compact ? 'gap-1.5 mb-3 last:mb-0' : 'gap-2 mb-2.5'"
-          >
-            <label
-              v-if="compact"
-              :for="`campaign-body-${key}`"
-              class="text-heading-3 text-n-slate-12"
-            >
-              {{ variableLabel(key) }}
-            </label>
-            <TemplateVariableInput
-              :id="compact ? `campaign-body-${key}` : undefined"
-              :compact="compact"
-              :model-value="displayValue('body', key)"
-              class="min-w-0 flex-1"
-              :message="missingMessage('body', key)"
-              :placeholder="
-                t('WHATSAPP_TEMPLATES.PARSER.VARIABLE_PLACEHOLDER', {
-                  variable: key,
-                })
-              "
-              :surface="variableSurface"
-              :filter="pickerEligible"
-              @update:model-value="setValue('body', key, $event)"
-              @select="insertVariable('body', key, $event.expression)"
-            />
-          </div>
-        </div>
-
-        <!-- Button Variables Section -->
-      </template>
       <slot name="body-fields" />
-      <div v-if="processedParams.buttons">
-        <p v-if="!compact" class="mb-2.5 text-sm font-semibold">
-          {{ t('WHATSAPP_TEMPLATES.PARSER.BUTTON_PARAMETERS') }}
-        </p>
-        <div
-          v-for="index in Object.keys(processedParams.buttons).filter(
-            key => processedParams.buttons[key]
-          )"
-          :key="`button-${index}`"
-          class="flex min-w-0 flex-wrap items-center gap-y-2 mb-2.5"
-        >
-          <Input
-            v-model="processedParams.buttons[index].parameter"
-            :label="
-              compact
-                ? t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BUTTON_PLACEHOLDER', {
-                    index: Number(index) + 1,
-                  })
-                : ''
-            "
-            type="text"
-            class="min-w-0 flex-1"
-            :placeholder="t('WHATSAPP_TEMPLATES.PARSER.BUTTON_PARAMETER')"
-          />
-        </div>
-      </div>
+      <slot name="button-fields" />
       <p
         v-if="v$.$dirty && v$.$invalid"
         class="p-2.5 text-center rounded-md bg-n-ruby-9/20 text-n-ruby-9"

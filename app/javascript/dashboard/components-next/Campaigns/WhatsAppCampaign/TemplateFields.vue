@@ -22,7 +22,9 @@ const processedParams = defineModel('processedParams', {
 });
 const { t } = useI18n();
 const parser = ref(null);
-defineExpose({ cancelUpload: () => parser.value?.cancelMediaUpload() });
+defineExpose({
+  cancelUpload: () => parser.value?.cancelMediaUpload(),
+});
 const { defaultValues } = useTemplateBindings('campaign');
 const templateOptions = computed(() =>
   props.templates.map(template => ({
@@ -67,9 +69,11 @@ const handleTemplateChange = value => {
     :media-inbox-id="inboxId"
     variable-surface="campaign"
     compact
-    class="border-s-2 border-n-slate-5 ps-3"
     @media-upload-state="emit('mediaUploadState', $event)"
   >
     <template #preview><span class="hidden" aria-hidden="true" /></template>
+    <template #header-fields />
+    <template #body-fields />
+    <template #button-fields />
   </WhatsAppTemplateParser>
 </template>

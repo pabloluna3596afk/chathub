@@ -165,7 +165,7 @@ export default {
 </script>
 
 <template>
-  <div class="w-full h-full col-span-6 p-6 overflow-auto">
+  <div v-overlay-scrollbar class="w-full h-full col-span-6 p-6 overflow-auto">
     <MetaConnectStep
       v-if="!hasLoginStarted"
       channel="FACEBOOK"

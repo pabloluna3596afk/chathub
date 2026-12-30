@@ -810,6 +810,12 @@ export const AUTOMATIONS = {
         inputType: 'multi_select',
         filterOperators: OPERATOR_TYPES_1,
       },
+      {
+        key: 'opportunity_stage',
+        name: 'OPPORTUNITY_STAGE',
+        inputType: 'multi_select',
+        filterOperators: OPERATOR_TYPES_1,
+      },
     ],
     actions: [
       {
@@ -872,6 +878,22 @@ export const AUTOMATIONS = {
   },
 };
 
+AUTOMATIONS.opportunity_stage_changed = structuredClone(
+  AUTOMATIONS.conversation_updated
+);
+Object.values(AUTOMATIONS).forEach(event => {
+  if (
+    !event.conditions.some(condition => condition.key === 'opportunity_stage')
+  ) {
+    event.conditions.push({
+      key: 'opportunity_stage',
+      name: 'OPPORTUNITY_STAGE',
+      inputType: 'multi_select',
+      filterOperators: OPERATOR_TYPES_1,
+    });
+  }
+});
+
 // Business rules also consume AUTOMATIONS; add this condition only in the automation editor.
 export const getAutomationDefinitions = () => {
   const definitions = structuredClone(AUTOMATIONS);
@@ -908,6 +930,10 @@ export const AUTOMATION_RULE_EVENTS = [
   {
     key: 'conversation_opened',
     value: 'CONVERSATION_OPENED',
+  },
+  {
+    key: 'opportunity_stage_changed',
+    value: 'OPPORTUNITY_STAGE_CHANGED',
   },
   {
     key: 'time_triggered',
@@ -1040,6 +1066,16 @@ export const AUTOMATION_ACTION_TYPES = [
     key: 'add_sla',
     label: 'ADD_SLA',
     inputType: 'search_select',
+  },
+  {
+    key: 'move_opportunity_stage',
+    label: 'MOVE_OPPORTUNITY_STAGE',
+    inputType: 'search_select',
+  },
+  {
+    key: 'create_opportunity',
+    label: 'CREATE_OPPORTUNITY',
+    inputType: null,
   },
 ];
 

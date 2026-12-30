@@ -385,6 +385,42 @@ describe('ComboBox', () => {
     wrapper.unmount();
   });
 
+  it('captures Escape only while open without changing the selection, including a teleported menu', async () => {
+    const wrapper = mount(ComboBox, {
+      props: { options, modelValue: 7, teleport: true },
+      global: { stubs: { Teleport: true } },
+      attachTo: document.body,
+    });
+    const root = wrapper.element;
+    const trigger = wrapper.get('button');
+    const outsideEscape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    root.dispatchEvent(outsideEscape);
+    expect(outsideEscape.defaultPrevented).toBe(false);
+    expect(wrapper.emitted('close')).toBeUndefined();
+
+    await trigger.trigger('click');
+    await flushPromises();
+    const menu = wrapper.get('[data-combobox-dropdown]');
+    const menuEscape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    menu.element.dispatchEvent(menuEscape);
+    await flushPromises();
+
+    expect(menuEscape.defaultPrevented).toBe(true);
+    expect(trigger.attributes('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger.element);
+    expect(wrapper.emitted('close')).toHaveLength(2);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    wrapper.unmount();
+  });
+
   it('keeps the shared dropdown contract for the existing tag multiselect consumer', () => {
     const wrapper = mount(TagMultiSelectComboBox, {
       props: { options, modelValue: [7] },

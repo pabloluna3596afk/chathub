@@ -128,12 +128,6 @@ defineExpose({ discard, save, canSave });
 
 <template>
   <section class="flex flex-col gap-4" data-testid="invitation-settings">
-    <div>
-      <p class="m-0 text-body-main text-n-slate-11">
-        {{ $t('CITAS_SCREEN.INSERT_HINT') }}
-      </p>
-    </div>
-
     <div v-if="loadFailed" role="alert" class="text-body-main text-n-ruby-11">
       {{ $t('CALENDAR_INVITATION.LOAD_ERROR') }}
       <Button
@@ -179,6 +173,7 @@ defineExpose({ discard, save, canSave });
             :max-length="500"
             :placeholder="$t('CALENDAR_INVITATION.LOCATION_PLACEHOLDER')"
             :message="$t('CALENDAR_INVITATION.LOCATION_HELP')"
+            class="[&_p]:whitespace-normal [&_p]:text-clip"
             data-testid="invitation-location"
           />
         </template>

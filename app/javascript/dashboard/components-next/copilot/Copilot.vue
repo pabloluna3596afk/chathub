@@ -470,7 +470,11 @@ watch(
         <Label :label="t('GENERAL.BETA')" color="blue" compact />
       </template>
     </SidebarActionsHeader>
-    <div v-if="showHistory" class="flex-1 overflow-y-auto px-3 py-3">
+    <div
+      v-if="showHistory"
+      v-overlay-scrollbar
+      class="flex-1 overflow-y-auto px-3 py-3"
+    >
       <div class="w-full max-w-3xl mx-auto">
         <div class="mb-3 flex items-center justify-between">
           <h3 class="text-sm font-medium text-n-slate-12">

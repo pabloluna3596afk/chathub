@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { isHumanAssigneeMeta } from 'dashboard/helper/assigneeHelper';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
@@ -23,6 +24,9 @@ const assignee = computed(() => {
     name: agent.name ?? agent.availableName,
     thumbnail: agent.thumbnail,
     status: agent.availabilityStatus,
+    roundedFull: isHumanAssigneeMeta(
+      useSnakeCase(props.conversation.meta, { deep: true })
+    ),
   };
 });
 
@@ -47,7 +51,7 @@ const unreadMessagesCount = computed(() => {
         :src="assignee.thumbnail"
         :size="20"
         :status="assignee.status"
-        rounded-full
+        :rounded-full="assignee.roundedFull"
       />
       <UnreadBadge :count="unreadMessagesCount" align-bottom />
     </div>

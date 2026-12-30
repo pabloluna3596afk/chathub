@@ -89,11 +89,14 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
         next
       end
 
+      # Which plans include Sales is decided by hand in Super Admin: a reseed neither adds nor removes it.
+      manual_keys = plan.feature_keys & ['sales_pipeline']
       plan.assign_attributes(common.merge(attrs).merge(
                                is_active: active_slugs.include?(attrs[:slug]),
                                is_public: public_slugs.include?(attrs[:slug]),
                                coming_soon: coming_soon_slugs.include?(attrs[:slug])
                              ))
+      plan.feature_keys |= manual_keys
       plan.feature_keys = (plan.feature_keys + ['customer_data_export']).uniq if plan.price_monthly.positive? && !plan.is_default_trial?
       # The own AI key is a Developer-only feature; no other plan carries it. A still-empty plan
       # is filled later by plans:fill_feature_keys, so it is not half-populated here.

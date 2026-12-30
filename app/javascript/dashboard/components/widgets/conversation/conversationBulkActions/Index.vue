@@ -316,7 +316,7 @@ onUnmounted(() => {
       >
         {{ $t('BULK_ACTION.RESULTS') }}
       </summary>
-      <ul class="mt-2 max-h-32 overflow-y-auto">
+      <ul v-overlay-scrollbar class="mt-2 max-h-32 overflow-y-auto">
         <li v-for="result in results" :key="result.id" class="py-1">
           #{{ result.id }}:
           {{ $t(`BULK_ACTION.RESULT_STATUS.${result.status}`) }}

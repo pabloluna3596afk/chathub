@@ -6,6 +6,7 @@ class Whatsapp::IncomingMessageBaseService
   include ::Whatsapp::IncomingMessageConversationHelper
   include ::Whatsapp::IncomingMessageIdentifierHelper
   include ::Whatsapp::IncomingContactMessageHandler
+  include ::Whatsapp::IncomingReactionHandler
 
   class ConversationRequiresLockError < StandardError; end
 
@@ -32,8 +33,8 @@ class Whatsapp::IncomingMessageBaseService
   private
 
   def process_messages
-    # We don't support reactions & ephemeral message now, we need to skip processing the message
-    # if the webhook event is a reaction or an ephermal message or an unsupported message.
+    return process_reaction if message_type == 'reaction'
+
     return if unprocessable_message_type?(message_type)
 
     # Multiple webhook events can be received for the same message due to
@@ -59,7 +60,7 @@ class Whatsapp::IncomingMessageBaseService
 
   def process_statuses
     status = @processed_params[:statuses].first
-    return unless find_message_by_source_id(status[:id])
+    return process_reaction_status(status) unless find_message_by_source_id(status[:id])
 
     update_whatsapp_identifiers_from_status(status)
     update_message_with_status(@message, status)

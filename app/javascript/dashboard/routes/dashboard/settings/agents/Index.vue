@@ -297,7 +297,12 @@ const confirmDeletion = () => {
           @action="handleAgentAction"
         >
           <template #leading="{ row: agent, size }">
-            <Avatar :src="agent.thumbnail" :name="agent.name" :size="size">
+            <Avatar
+              :src="agent.thumbnail"
+              :name="agent.name"
+              :size="size"
+              rounded-full
+            >
               <template #badge>
                 <span
                   :data-tip="availabilityLabel(agent)"

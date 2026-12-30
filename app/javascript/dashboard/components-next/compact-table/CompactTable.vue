@@ -1,5 +1,13 @@
 <script setup>
-import { computed, reactive, ref, useSlots, watch, TransitionGroup } from 'vue';
+import {
+  computed,
+  nextTick,
+  reactive,
+  ref,
+  useSlots,
+  watch,
+  TransitionGroup,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   breakpointsTailwind,
@@ -27,11 +35,14 @@ const props = defineProps({
   label: { type: String, required: true },
   rowLabel: { type: Function, default: row => row.name },
   clickable: { type: Boolean, default: false },
+  stacked: { type: Boolean, default: false },
   // Scrolls inside its own box; otherwise it grows with the page.
   fill: { type: Boolean, default: false },
   mobileCards: { type: Boolean, default: true },
   selectable: { type: Boolean, default: false },
+  revealSelection: { type: Boolean, default: false },
   selectedIds: { type: Array, default: () => [] },
+  activeRowId: { type: [Number, String], default: null },
   selectAllLabel: { type: String, default: '' },
   selectLabel: { type: Function, default: () => undefined },
   activeSort: { type: String, default: '' },
@@ -52,6 +63,7 @@ const emit = defineEmits([
   'toggleAll',
   'update:sort',
   'sortVisibilityChange',
+  'layoutChange',
   'hiddenSortChange',
   'action',
 ]);
@@ -71,6 +83,33 @@ const slots = useSlots();
 const mobileViewport = useBreakpoints(breakpointsTailwind).smaller('md');
 const tooltipListeners = useTableTooltip();
 
+// Actions are read once per render, not once per cell.
+const actionsByRow = computed(
+  () =>
+    new Map(
+      props.rowActions
+        ? props.rows.map(row => [row[props.rowKey], props.rowActions(row)])
+        : []
+    )
+);
+const actionsLabel = row =>
+  `${t('CONVERSATION.HEADER.MORE_ACTIONS')}: ${props.rowLabel(row)}`;
+const actionCount = computed(() => {
+  const count = Math.max(
+    1,
+    ...[...actionsByRow.value.values()].map(items =>
+      items.length <= 3 ? items.length : 1
+    )
+  );
+  return count;
+});
+const actionWidth = computed(
+  () =>
+    ({ 1: 'w-12 min-w-12', 2: 'w-20 min-w-20', 3: 'w-28 min-w-28' })[
+      actionCount.value
+    ]
+);
+
 const primary = computed(() => props.columns[0]);
 // Only declared lists opt in; existing consumers keep their viewport layout.
 const responsive = computed(() =>
@@ -79,25 +118,60 @@ const responsive = computed(() =>
 const scroller = ref(null);
 const { width: availableWidth } = useElementSize(scroller);
 const rem = ref(16);
+const contentLevel = ref(0);
+const contentSized = computed(
+  () =>
+    responsive.value && props.columns.slice(1).every(column => column.maxWidth)
+);
 const layout = computed(() => {
   if (!responsive.value)
     return { columns: props.columns, cards: mobileViewport.value };
-  const controls = (props.selectable ? 2.5 : 0) + (props.rowActions ? 5 : 0);
+  const actionSpace = contentSized.value ? actionCount.value * 2 + 1 : 5;
+  const controls =
+    (props.selectable ? 2.5 : 0) + (props.rowActions ? actionSpace : 0);
   const fits = columns =>
     (controls + columns.reduce((sum, column) => sum + column.minWidth, 0)) *
       rem.value <=
     availableWidth.value;
-  const columns = ['extra', 'useful'].reduce(
-    (shown, priority) =>
-      fits(shown)
-        ? shown
-        : shown.filter(column => column.priority !== priority),
-    props.columns
+  const removable = ['extra', 'useful'].flatMap(priority =>
+    contentSized.value
+      ? props.columns
+          .filter(column => column.priority === priority)
+          .reverse()
+          .map(column => [column])
+      : [props.columns.filter(column => column.priority === priority)]
   );
-  return { columns, cards: !fits(columns) };
+  let columns = props.columns;
+  let removed = 0;
+  while (
+    removed < removable.length &&
+    (!fits(columns) || removed < contentLevel.value)
+  ) {
+    const columnsToRemove = removable[removed];
+    columns = columns.filter(column => !columnsToRemove.includes(column));
+    removed += 1;
+  }
+  return {
+    columns,
+    cards: !fits(columns) || contentLevel.value > removable.length,
+  };
 });
 const visibleColumns = computed(() => layout.value.columns);
-const isMobile = computed(() => layout.value.cards);
+const isMobile = computed(() => props.stacked || layout.value.cards);
+const tightCards = computed(() => availableWidth.value < 20 * rem.value);
+watch(isMobile, value => emit('layoutChange', value), { immediate: true });
+const MIN_WIDTH = {
+  8: 'min-w-32',
+  9: 'min-w-36',
+  10: 'min-w-40',
+  12: 'min-w-48',
+  14: 'min-w-56',
+};
+const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
+const columnClass = (column, primaryColumn = false) =>
+  contentSized.value
+    ? [MIN_WIDTH[column.minWidth], primaryColumn ? 'w-full max-w-0' : 'w-px']
+    : column.class;
 watch(
   () =>
     (!isMobile.value || !props.mobileCards) &&
@@ -140,27 +214,6 @@ const displayRows = computed(() => {
   ]);
 });
 
-// Actions are read once per render, not once per cell.
-const actionsByRow = computed(
-  () =>
-    new Map(
-      props.rowActions
-        ? props.rows.map(row => [row[props.rowKey], props.rowActions(row)])
-        : []
-    )
-);
-const actionsLabel = row =>
-  `${t('CONVERSATION.HEADER.MORE_ACTIONS')}: ${props.rowLabel(row)}`;
-const actionWidth = computed(() => {
-  const count = Math.max(
-    1,
-    ...[...actionsByRow.value.values()].map(items =>
-      items.length <= 3 ? items.length : 1
-    )
-  );
-  return { 1: 'w-12 min-w-12', 2: 'w-20 min-w-20', 3: 'w-28 min-w-28' }[count];
-});
-
 const selectedSet = computed(() => new Set(props.selectedIds));
 const isSelected = row => selectedSet.value.has(row[props.rowKey]);
 const selectedInPage = computed(() => props.rows.filter(isSelected).length);
@@ -191,6 +244,31 @@ const openRow = row => {
 
 // Only a table wider than its box marks what is hidden on each side.
 const table = ref(null);
+let fitting = 0;
+const fitContent = async (reset = false) => {
+  if (!contentSized.value) return;
+  fitting += 1;
+  const run = fitting;
+  if (reset) contentLevel.value = 0;
+  await nextTick();
+  while (
+    run === fitting &&
+    table.value &&
+    contentLevel.value <=
+      props.columns.filter(column => column.priority !== 'essential').length &&
+    table.value.scrollWidth > availableWidth.value + 1
+  ) {
+    contentLevel.value += 1;
+    // Let the browser size the remaining columns before checking the table again.
+    // eslint-disable-next-line no-await-in-loop
+    await nextTick();
+  }
+};
+watch(
+  [availableWidth, rem, () => props.columns, () => props.rows],
+  () => fitContent(true),
+  { flush: 'post', immediate: true }
+);
 const hidden = reactive({ start: false, end: false });
 const updateHidden = () => {
   const element = scroller.value;
@@ -202,6 +280,7 @@ const updateHidden = () => {
 useResizeObserver([scroller, table], () => {
   rem.value = parseFloat(getComputedStyle(document.documentElement).fontSize);
   updateHidden();
+  fitContent();
 });
 
 // A page that scrolls keeps its top padding above the fixed header: cover it.
@@ -225,7 +304,7 @@ const nameOffset = computed(() => (props.selectable ? 'start-10' : 'start-0'));
 
 // Fixed cells need a solid color, or the content under them shows through.
 const rowBackground = row =>
-  isSelected(row)
+  isSelected(row) || row[props.rowKey] === props.activeRowId
     ? 'bg-n-slate-3 dark:bg-n-solid-3'
     : 'bg-n-surface-1 group-hover:bg-n-slate-2 dark:group-hover:bg-n-solid-2';
 </script>
@@ -233,6 +312,7 @@ const rowBackground = row =>
 <template>
   <div
     ref="scroller"
+    v-overlay-scrollbar
     :class="[
       fill ? 'relative z-0 min-h-0 w-full flex-1 overflow-auto' : '',
       { 'w-full min-w-0': responsive },
@@ -286,12 +366,21 @@ const rowBackground = row =>
           </li>
           <li
             v-else
-            class="group flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
-            :class="{ 'cursor-pointer': clickable }"
+            class="group/row flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
+            :class="{ 'cursor-pointer': clickable, 'flex-wrap': tightCards }"
             data-compact-card
             @click="openRow(row)"
           >
-            <div v-if="selectable" class="shrink-0" @click.stop>
+            <div
+              v-if="selectable"
+              class="shrink-0"
+              :class="
+                slots['leading-action']
+                  ? 'flex w-9 items-center justify-center'
+                  : ''
+              "
+              @click.stop
+            >
               <Checkbox
                 :model-value="isSelected(row)"
                 :aria-label="selectLabel(row)"
@@ -310,7 +399,7 @@ const rowBackground = row =>
             >
               <slot name="leading-action" :row="row" />
             </div>
-            <div v-if="slots.leading" class="flex shrink-0">
+            <div v-if="slots.leading && !tightCards" class="flex shrink-0">
               <slot name="leading" :row="row" :size="32" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -334,10 +423,18 @@ const rowBackground = row =>
               >
                 <slot name="meta" :row="row" />
               </div>
+              <div
+                v-if="slots['card-status']"
+                class="min-w-0 text-ctl text-n-slate-11"
+                @click.stop
+              >
+                <slot name="card-status" :row="row" />
+              </div>
             </div>
             <div
               v-if="slots.trailing"
               class="flex shrink-0 items-center text-ctl text-n-slate-11"
+              :class="{ 'order-last w-full': tightCards }"
             >
               <slot name="trailing" :row="row" />
             </div>
@@ -363,7 +460,13 @@ const rowBackground = row =>
       v-else
       ref="table"
       class="border-separate border-spacing-0 text-ctl"
-      :class="fill ? 'w-max min-w-full' : 'w-full table-fixed'"
+      :class="
+        contentSized
+          ? 'w-full table-auto'
+          : fill
+            ? 'w-max min-w-full'
+            : 'w-full table-fixed'
+      "
       :aria-label="label"
       :aria-busy="isLoading || isUpdating"
     >
@@ -377,6 +480,11 @@ const rowBackground = row =>
           >
             <div class="rounded-ss-lg px-3" :class="HEAD_FILL">
               <Checkbox
+                :class="
+                  revealSelection && !selectedInPage
+                    ? 'opacity-0 focus-within:opacity-100 hover:opacity-100 [@media(hover:none)]:opacity-100'
+                    : ''
+                "
                 :model-value="allSelected"
                 :indeterminate="selectedInPage > 0 && !allSelected"
                 :disabled="isLoading"
@@ -392,7 +500,7 @@ const rowBackground = row =>
             class="text-xs font-medium text-n-slate-11"
             :class="[
               HEAD_CELL,
-              column.class,
+              columnClass(column, index === 0),
               headCover,
               index ? 'z-[2]' : ['z-[3]', nameOffset, nameShadow],
             ]"
@@ -509,14 +617,16 @@ const rowBackground = row =>
               "
               class="border-0 px-3 pb-2 pt-5 text-ctl font-medium text-n-slate-12"
             >
-              <slot name="group" :group="group" :count="count">
-                {{ group }} {{ count }}
-              </slot>
+              <span class="sticky start-3 inline-flex">
+                <slot name="group" :group="group" :count="count">
+                  {{ group }} {{ count }}
+                </slot>
+              </span>
             </td>
           </tr>
           <tr
             v-else
-            class="group"
+            class="group group/row"
             :class="{ 'cursor-pointer': clickable }"
             :aria-selected="selectable ? isSelected(row) : undefined"
             @click="openRow(row)"
@@ -528,6 +638,11 @@ const rowBackground = row =>
               @click.stop
             >
               <Checkbox
+                :class="
+                  revealSelection && !isSelected(row)
+                    ? 'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
+                    : ''
+                "
                 :model-value="isSelected(row)"
                 :aria-label="selectLabel(row)"
                 @change="
@@ -542,7 +657,7 @@ const rowBackground = row =>
               class="sticky z-[1]"
               :class="[
                 BODY_CELL,
-                primary.class,
+                columnClass(primary, true),
                 { '!py-1.5': responsive && subtitleColumns.length },
                 nameOffset,
                 nameShadow,
@@ -595,26 +710,38 @@ const rowBackground = row =>
               class="text-n-slate-11"
               :class="[
                 BODY_CELL,
-                column.class,
+                columnClass(column),
                 rowBackground(row),
                 column.numeric ? 'text-end' : '',
               ]"
             >
-              <slot :name="`cell-${column.key}`" :row="row" :column="column">
-                <span
-                  v-if="cellValue(row, column) !== null"
-                  class="block"
-                  :class="[
-                    responsive ? 'whitespace-nowrap' : 'truncate',
-                    { 'tabular-nums': column.numeric || column.tabular },
-                  ]"
-                >
-                  {{ cellValue(row, column) }}
-                </span>
-                <span v-else class="sr-only">{{
-                  t('GENERAL.TABLE.NO_DATA')
-                }}</span>
-              </slot>
+              <div
+                :class="
+                  contentSized
+                    ? ['w-max min-w-full', MAX_WIDTH[column.maxWidth]]
+                    : ''
+                "
+              >
+                <slot :name="`cell-${column.key}`" :row="row" :column="column">
+                  <span
+                    v-if="cellValue(row, column) !== null"
+                    class="block"
+                    :class="[
+                      column.name
+                        ? 'truncate'
+                        : responsive
+                          ? 'whitespace-nowrap'
+                          : 'truncate',
+                      { 'tabular-nums': column.numeric || column.tabular },
+                    ]"
+                  >
+                    {{ cellValue(row, column) }}
+                  </span>
+                  <span v-else class="sr-only">{{
+                    t('GENERAL.TABLE.NO_DATA')
+                  }}</span>
+                </slot>
+              </div>
             </td>
             <td
               v-if="rowActions"

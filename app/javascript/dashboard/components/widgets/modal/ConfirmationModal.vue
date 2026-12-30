@@ -86,7 +86,7 @@ export default {
 
 <template>
   <Modal v-model:show="show" :on-close="cancel">
-    <div class="h-auto overflow-auto flex flex-col">
+    <div v-overlay-scrollbar class="h-auto overflow-auto flex flex-col">
       <woot-modal-header :header-title="title" :header-content="description" />
       <p
         v-if="confirmOnEnter && enterHint"

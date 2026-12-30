@@ -171,7 +171,7 @@ const save = async () => {
             v-model="peopleIds"
             chat-menu
             compact-rows
-            show-thumbnails
+            has-thumbnail
             :options="
               people.map(person => ({
                 value: person.id,

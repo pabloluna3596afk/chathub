@@ -1,4 +1,5 @@
 <script>
+import Avatar from 'next/avatar/Avatar.vue';
 import TableFooter from 'dashboard/components/widgets/TableFooter.vue';
 import TableHeaderCell from 'dashboard/components/widgets/TableHeaderCell.vue';
 import SLAReportItem from './SLAReportItem.vue';
@@ -10,6 +11,7 @@ import SLAViewDetails from './SLAViewDetails.vue';
 export default {
   name: 'SLATable',
   components: {
+    Avatar,
     SLAReportItem,
     TableFooter,
     Spinner,
@@ -123,6 +125,14 @@ export default {
         :title="`#${slaReport.conversation.id} ${slaReport.conversation.contact.name}`"
         :subtitle="slaReport.applied_sla.sla_name"
       >
+        <template #avatar>
+          <Avatar
+            :name="slaReport.conversation.contact.name"
+            :src="slaReport.conversation.contact.thumbnail"
+            :size="32"
+            rounded-full
+          />
+        </template>
         <template #title>
           <router-link
             :to="{
@@ -140,8 +150,15 @@ export default {
             {{ $t('SLA_REPORTS.TABLE.HEADER.POLICY') }}
             {{ slaReport.applied_sla.sla_name }}
           </InfoChip>
-          <InfoChip>
+          <InfoChip class="gap-1.5">
             {{ $t('SLA_REPORTS.TABLE.HEADER.AGENT') }}
+            <Avatar
+              v-if="slaReport.conversation.assignee"
+              :name="slaReport.conversation.assignee.name"
+              :src="slaReport.conversation.assignee.thumbnail"
+              :size="16"
+              rounded-full
+            />
             {{ slaReport.conversation.assignee?.name || '---' }}
           </InfoChip>
         </template>

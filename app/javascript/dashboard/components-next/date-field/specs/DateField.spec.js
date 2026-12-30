@@ -14,6 +14,50 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('DateField', () => {
+  it.each([1000, 240])(
+    'uses the available viewport height for the calendar at %s px',
+    async viewportHeight => {
+      const previousHeight = window.innerHeight;
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: viewportHeight,
+      });
+      const wrapper = mountField({ editable: true });
+      try {
+        await wrapper.get('[aria-haspopup]').trigger('click');
+        await flushPromises();
+        const maximum = Number.parseFloat(
+          wrapper.get('[data-menu-popover]').element.style.maxHeight
+        );
+        expect(maximum).toBeGreaterThan(0);
+        expect(maximum).toBeLessThan(viewportHeight);
+        if (viewportHeight === 1000) expect(maximum).toBeGreaterThan(500);
+      } finally {
+        wrapper.unmount();
+        Object.defineProperty(window, 'innerHeight', {
+          configurable: true,
+          value: previousHeight,
+        });
+      }
+    }
+  );
+  it('accepts a typed date and rejects an impossible day', async () => {
+    const wrapper = mountField({ editable: true });
+    await wrapper.get('[aria-haspopup]').trigger('click');
+    const input = wrapper.get('input[type="text"]');
+    await input.setValue('31/02/2030');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.element.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    await input.setValue('16/01/2030');
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual(['2030-01-16']);
+    wrapper.unmount();
+  });
   it.each(['America/Guayaquil', 'Europe/Madrid', ''])(
     'marks and focuses today in the supplied zone (%s), or the browser zone',
     async timezone => {

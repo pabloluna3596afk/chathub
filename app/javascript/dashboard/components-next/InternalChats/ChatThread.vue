@@ -11,6 +11,7 @@ import {
 import { messageStamp } from 'shared/helpers/timeHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import ChatMessageBubble from './ChatMessageBubble.vue';
 import ChatComposer from './ChatComposer.vue';
 import ChatEmptyState from './ChatEmptyState.vue';
@@ -254,13 +255,7 @@ defineExpose({ scrollToBottom });
           :aria-label="t('INTERNAL_CHATS.BACK')"
           @click="emit('back')"
         />
-        <Avatar
-          :name="teamName"
-          :src="room.team?.thumbnail || ''"
-          :size="32"
-          rounded-full
-          class="shrink-0"
-        />
+        <TeamIcon :team="room.team || {}" class="!size-8" />
         <div class="ml-2 min-w-0 flex-1 overflow-hidden rtl:ml-0 rtl:mr-2">
           <div class="flex min-w-0 items-center gap-2">
             <p
@@ -288,6 +283,7 @@ defineExpose({ scrollToBottom });
         />
         <div
           v-if="isMembersOpen"
+          v-overlay-scrollbar
           class="absolute right-0 top-full z-20 mt-1 max-h-80 w-72 overflow-y-auto rounded-xl border border-n-weak bg-n-surface-1 p-2 shadow-lg"
           role="dialog"
           :aria-label="t('INTERNAL_CHATS.INFO_TITLE')"
@@ -334,6 +330,7 @@ defineExpose({ scrollToBottom });
     <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div
         ref="threadEl"
+        v-overlay-scrollbar
         role="log"
         aria-live="polite"
         class="min-h-0 flex-1 overflow-y-auto px-3 py-4"

@@ -75,6 +75,7 @@ const toggleCategory = category => {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="flex max-h-56 flex-col gap-3 overflow-y-auto rounded-md border border-n-weak p-2"
   >
     <p v-if="!groups.length" class="m-0 text-xs text-n-slate-11">

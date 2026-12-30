@@ -432,7 +432,7 @@ onMounted(loadCatalog);
         v-model="personId"
         chat-menu
         compact-rows
-        show-thumbnails
+        has-thumbnail
         :options="personOptions"
         :placeholder="$t('APPOINTMENTS_SETUP.PERSON')"
         :aria-label="$t('APPOINTMENTS_SETUP.PERSON')"

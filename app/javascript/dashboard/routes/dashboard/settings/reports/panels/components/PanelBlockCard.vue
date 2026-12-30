@@ -17,6 +17,7 @@ import {
 const props = defineProps({
   calculationName: { type: String, default: '' },
   widget: { type: Object, required: true },
+  accountTimezone: { type: String, default: '' },
   result: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
@@ -266,7 +267,7 @@ const ownLabel = computed(() =>
         class="m-0 break-words text-xs text-n-slate-11"
         data-testid="effective-date-range"
       >
-        {{ resultDateRange(result.context, locale) }}
+        {{ resultDateRange(result.context, locale, accountTimezone) }}
       </p>
       <div
         v-if="missing"

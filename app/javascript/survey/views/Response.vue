@@ -170,6 +170,7 @@ export default {
   </div>
   <div
     v-else
+    v-overlay-scrollbar
     class="flex items-center justify-center w-full h-full min-h-screen overflow-auto bg-n-background"
   >
     <div

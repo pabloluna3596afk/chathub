@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useElementSize, useMediaQuery } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
+import TeamIcon from 'dashboard/components-next/TeamIcon.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import ListFilterPanel from './ListFilterPanel.vue';
 import ListResponsiveFilterPanel from './ListResponsiveFilterPanel.vue';
@@ -12,6 +14,7 @@ import {
   hasValue,
   isNarrowing,
   selectedLabels,
+  singleSelectedOption,
 } from './filterState';
 
 const props = defineProps({
@@ -28,6 +31,7 @@ const props = defineProps({
   hasFooter: { type: Boolean, default: false },
   compactFilters: { type: Boolean, default: false },
   responsiveFilters: { type: Boolean, default: false },
+  preserveInlineFilters: { type: Boolean, default: false },
   resultLabel: { type: String, default: '' },
 });
 const emit = defineEmits(['filterChange', 'clear']);
@@ -39,6 +43,8 @@ const isMobile = useMediaQuery('(max-width: 767px)');
 const root = ref(null);
 const search = ref(null);
 const mobilePanel = ref(null);
+const filterExtra = ref(null);
+const { width: filterExtraWidth } = useElementSize(filterExtra);
 const isMoreOpen = ref(false);
 
 const setFilters = computed(() =>
@@ -76,7 +82,7 @@ const wraps = ref(false);
 const { width } = useElementSize(root);
 const usesResponsivePanel = ref(false);
 const collapsedFilters = computed(() =>
-  isMobile.value || !collapsed.value
+  (isMobile.value && !props.preserveInlineFilters) || !collapsed.value
     ? []
     : unsetFilters.value.slice(-collapsed.value)
 );
@@ -92,13 +98,17 @@ const fit = async () => {
   const run = fitting;
   collapsed.value = 0;
   wraps.value = false;
-  if (props.responsiveFilters) {
+  if (props.responsiveFilters && !props.preserveInlineFilters) {
     usesResponsivePanel.value = false;
     await nextTick();
     if (run === fitting) usesResponsivePanel.value = overflows();
     return;
   }
-  if (isMobile.value) return;
+  usesResponsivePanel.value = false;
+  if (isMobile.value) {
+    usesResponsivePanel.value = props.responsiveFilters;
+    return;
+  }
   await nextTick();
   while (
     run === fitting &&
@@ -110,11 +120,23 @@ const fit = async () => {
     // eslint-disable-next-line no-await-in-loop
     await nextTick();
   }
-  if (run === fitting && overflows()) wraps.value = true;
+  if (
+    run === fitting &&
+    props.responsiveFilters &&
+    collapsed.value &&
+    !inlineFilters.value.length
+  ) {
+    usesResponsivePanel.value = true;
+  } else if (run === fitting && overflows()) {
+    if (props.responsiveFilters) usesResponsivePanel.value = true;
+    else wraps.value = true;
+  }
 };
 watch(
   () => [
     width.value,
+    filterExtraWidth.value,
+    props.compactFilters,
     isMobile.value,
     countLabel.value,
     isFiltered.value,
@@ -177,7 +199,7 @@ const chipValue = filter => {
     ref="root"
     :role="searchPlaceholder ? 'search' : 'group'"
     :aria-label="searchPlaceholder ? undefined : $t('LIST_TOOLBAR.FILTERS')"
-    class="flex w-full min-w-0 items-center gap-2 pb-[3px]"
+    class="flex w-full min-w-0 items-center gap-2 py-[3px]"
     :class="{
       'flex-wrap':
         (!responsiveFilters && isMobile) || wraps || usesResponsivePanel,
@@ -241,11 +263,23 @@ const chipValue = filter => {
         v-model:open="isMoreOpen"
         :filters="collapsedFilters"
         :all-filters="filters"
-        :label="$t('LIST_TOOLBAR.MORE_FILTERS')"
+        :label="
+          $t(
+            inlineFilters.length
+              ? 'LIST_TOOLBAR.MORE_FILTERS'
+              : 'LIST_TOOLBAR.FILTERS'
+          )
+        "
         @change="change"
       />
     </template>
-    <slot name="filterExtra" />
+    <div
+      v-if="$slots.filterExtra"
+      ref="filterExtra"
+      class="flex shrink-0 items-center gap-2 empty:hidden"
+    >
+      <slot name="filterExtra" />
+    </div>
     <div
       v-if="showCount || isFiltered"
       class="flex shrink-0 items-center gap-2"
@@ -292,6 +326,17 @@ const chipValue = filter => {
           "
           @click="mobilePanel.openAt(filter.key)"
         >
+          <TeamIcon
+            v-if="singleSelectedOption(filter)?.team"
+            :team="singleSelectedOption(filter).team"
+          />
+          <Icon
+            v-else-if="
+              filter.icon && filter.options.some(option => option.team)
+            "
+            :icon="filter.icon"
+            class="size-3.5 shrink-0 text-n-slate-11"
+          />
           <span class="shrink-0 text-n-slate-11">
             {{ $t('LIST_TOOLBAR.FILTER_NAME', { name: filter.label }) }}
           </span>

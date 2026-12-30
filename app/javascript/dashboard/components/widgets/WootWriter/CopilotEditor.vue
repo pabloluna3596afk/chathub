@@ -235,7 +235,10 @@ onBeforeUnmount(() => {
         {{ agentNote }}
       </span>
     </div>
-    <div class="copilot-suggestion flex-1 min-h-0 overflow-y-auto">
+    <div
+      v-overlay-scrollbar
+      class="copilot-suggestion flex-1 min-h-0 overflow-y-auto"
+    >
       <p
         v-dompurify-html="formatMessage(generatedContent, false)"
         class="text-n-iris-12 text-sm prose-sm font-normal"

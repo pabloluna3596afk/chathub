@@ -4,8 +4,9 @@ import {
   useFloatingPanel,
   FLOATING_PANEL_CLASS,
   FLOATING_PANEL_MAX_HEIGHT,
+  FLOATING_PANEL_Z_INDEX,
 } from 'dashboard/composables/useFloatingPanel';
-import { onClickOutside, useElementSize } from '@vueuse/core';
+import { useEventListener, useElementSize } from '@vueuse/core';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import DropdownMenu from './DropdownMenu.vue';
 
@@ -34,7 +35,9 @@ const emit = defineEmits(['action', 'search']);
 const open = defineModel('open', { type: Boolean, default: false });
 const root = ref(null);
 const trigger = ref(null);
-const { width: triggerWidth } = useElementSize(trigger);
+const { width: triggerWidth } = useElementSize(
+  computed(() => (props.matchWidth ? trigger.value : null))
+);
 const menu = ref(null);
 const menuElement = computed(() => menu.value?.$el);
 const { teleportTarget } = useFloatingPanel(trigger, menuElement, open, true);
@@ -46,7 +49,7 @@ const panelStyle = computed(() => ({
   ...fixedPosition.value.style,
   maxHeight: `${Math.max(0, Math.min(props.maxHeight, parseFloat(fixedPosition.value.style.maxHeight ?? props.maxHeight)))}px`,
   width: props.matchWidth ? `${triggerWidth.value}px` : undefined,
-  zIndex: 10050,
+  zIndex: FLOATING_PANEL_Z_INDEX,
 }));
 const direction = computed(() =>
   open.value
@@ -63,7 +66,25 @@ const close = async (restoreFocus = false) => {
     focusTrigger();
   }
 };
-onClickOutside(root, () => close(), { ignore: [menuElement] });
+const closeOutside = event => {
+  if (!open.value) return;
+  const path = event.composedPath();
+  if (path.includes(root.value) || path.includes(menuElement.value)) return;
+  close();
+};
+// Capture the pointer before a row or another trigger stops its click.
+useEventListener(window, 'pointerdown', closeOutside, {
+  capture: true,
+  passive: true,
+});
+useEventListener(
+  window,
+  'click',
+  event => {
+    if (event.detail === 0) closeOutside(event);
+  },
+  { capture: true, passive: true }
+);
 const onAction = item => {
   emit('action', item);
   if (props.closeOnSelect) close(props.restoreFocusOnSelect);
@@ -79,6 +100,27 @@ const onFocusOut = async event => {
     close();
 };
 const onKeydown = async event => {
+  if (props.side === 'inline-end') {
+    const isRTL =
+      document.querySelector('#app[dir]')?.getAttribute('dir') === 'rtl';
+    const opensRight = !isRTL;
+    const openKey = opensRight ? 'ArrowRight' : 'ArrowLeft';
+    const closeKey = opensRight ? 'ArrowLeft' : 'ArrowRight';
+    if (event.key === closeKey && open.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
+    }
+    if (event.key === openKey && !open.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      open.value = true;
+      await nextTick();
+      menuElement.value.querySelector('button:not(:disabled)')?.focus();
+      return;
+    }
+  }
   if (event.key === 'Escape' && open.value) {
     event.preventDefault();
     event.stopPropagation();
@@ -91,6 +133,12 @@ const onKeydown = async event => {
     close();
     return;
   }
+  if (
+    event.target.matches('input, textarea, select') &&
+    !props.showSearch &&
+    !trigger.value?.contains(event.target)
+  )
+    return;
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
   if (event.target.tagName === 'INPUT' && ['Home', 'End'].includes(event.key))
     return;

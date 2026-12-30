@@ -5,7 +5,7 @@ import { useOperators } from './operators';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import { useChannelIcon } from 'next/icon/provider';
 import { createContactSearcher } from 'dashboard/components-next/NewConversation/helpers/composeConversationHelper';
-import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import {
   buildAttributesFilterTypes,
   CONVERSATION_ATTRIBUTES,
@@ -161,6 +161,7 @@ export function useConversationFilterContext() {
         return {
           id: agent.id,
           name: agent.name,
+          thumbnail: { name: agent.name, src: agent.thumbnail },
         };
       }),
       dataType: 'text',
@@ -192,13 +193,7 @@ export function useConversationFilterContext() {
       options: teams.value.map(team => ({
         id: team.id,
         name: team.name,
-        icon: team.icon
-          ? h(EmojiIcon, {
-              value: team.icon,
-              color: team.icon_color,
-              class: 'size-4',
-            })
-          : undefined,
+        icon: h(TeamIcon, { team }),
       })),
       dataType: 'number',
       filterOperators: presenceOperators.value,

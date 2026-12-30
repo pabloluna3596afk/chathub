@@ -39,8 +39,19 @@ module InternalTaskParameters
       value = params[key]
       value.blank? || (value.is_a?(String) && (value.split(',') - allowed).empty?)
     end
-    valid &&= params[:page].blank? || params[:page].to_s.match?(/\A[1-9]\d*\z/)
+    valid = [valid, params[:page].blank? || params[:page].to_s.match?(/\A[1-9]\d*\z/), valid_sort?, valid_team_filter?].all?
     raise CustomExceptions::InternalTask.new(reason: :invalid_request) unless valid
+  end
+
+  def valid_sort?
+    { sort: InternalTasks::Query::SORT_COLUMNS.keys, order: ['', '-'] }.all? do |key, allowed|
+      params[key].nil? || allowed.include?(params[key])
+    end
+  end
+
+  def valid_team_filter?
+    value = params[:team_id]
+    value.nil? || (value.is_a?(String) && value.match?(/\A[1-9]\d*(?:,[1-9]\d*)*\z/))
   end
 
   def validate_bulk

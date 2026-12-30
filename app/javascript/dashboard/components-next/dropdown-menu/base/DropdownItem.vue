@@ -2,6 +2,11 @@
 import { computed } from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useDropdownContext } from './provider.js';
+import {
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+  CHAT_ACTION_MENU_DESTRUCTIVE_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 
 const props = defineProps({
   label: { type: String, default: '' },
@@ -10,6 +15,8 @@ const props = defineProps({
   nativeLink: { type: Boolean, default: false },
   click: { type: Function, default: null },
   preserveOpen: { type: Boolean, default: false },
+  compact: { type: Boolean, default: false },
+  destructive: { type: Boolean, default: false },
 });
 
 defineOptions({
@@ -45,17 +52,38 @@ const triggerClick = () => {
       :is="componentIs"
       v-bind="$attrs"
       :type="componentIs === 'button' ? 'button' : undefined"
-      class="flex text-left rtl:text-right items-center p-2 reset-base text-sm text-n-slate-12 w-full border-0"
-      :class="{
-        'hover:bg-n-alpha-2 rounded-lg w-full gap-3': !$slots.default,
-      }"
+      :role="compact ? 'menuitem' : undefined"
+      class="reset-base border-0"
+      :class="
+        compact
+          ? [
+              CHAT_ACTION_MENU_ROW_CLASS,
+              destructive
+                ? CHAT_ACTION_MENU_DESTRUCTIVE_CLASS
+                : CHAT_ACTION_MENU_NEUTRAL_CLASS,
+              'focus-visible:outline-none [@media(hover:none)]:min-h-11',
+            ]
+          : [
+              'flex text-left rtl:text-right items-center p-2 text-sm text-n-slate-12 w-full',
+              {
+                'hover:bg-n-alpha-2 rounded-lg w-full gap-3': !$slots.default,
+              },
+            ]
+      "
       :href="componentIs === 'a' ? props.link : null"
       :to="componentIs === 'router-link' ? props.link : null"
       @click="triggerClick"
     >
       <slot>
         <slot name="icon">
-          <Icon v-if="icon" class="size-4 text-n-slate-11" :icon="icon" />
+          <Icon
+            v-if="icon"
+            :class="[
+              compact ? 'size-[0.9375rem] shrink-0' : 'size-4',
+              destructive ? 'text-inherit' : 'text-n-slate-11',
+            ]"
+            :icon="icon"
+          />
         </slot>
         <slot name="label">{{ label }}</slot>
       </slot>

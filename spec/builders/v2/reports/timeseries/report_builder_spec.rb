@@ -4,7 +4,8 @@ describe V2::Reports::Timeseries::ReportBuilder do
   describe 'average metrics' do
     subject { described_class.new(account, params) }
 
-    let(:account) { create(:account) }
+    let(:account) { create(:account, reporting_timezone: reporting_timezone) }
+    let(:reporting_timezone) { 'Etc/UTC' }
     let(:team) { create(:team, account: account) }
     let(:inbox) { create(:inbox, account: account) }
     let(:label) { create(:label, title: 'spec-billing', account: account) }
@@ -93,8 +94,9 @@ describe V2::Reports::Timeseries::ReportBuilder do
         end
       end
 
-      context 'when timezone offset is provided' do
-        let(:timezone_offset) { '5.5' }
+      context 'when the account timezone differs from the browser offset' do
+        let(:reporting_timezone) { 'Asia/Kolkata' }
+        let(:timezone_offset) { '0' }
         let(:group_by) { 'week' }
 
         it 'returns correct timeseries' do

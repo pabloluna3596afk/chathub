@@ -116,6 +116,7 @@ const closeSubmenu = () => {
     <div
       v-if="subMenuAvailable && showSubmenu"
       ref="submenuRef"
+      v-overlay-scrollbar
       class="submenu z-10 max-h-[min(20rem,calc(50dvh-1rem))] overflow-y-auto"
       :data-chat-submenu="polished || undefined"
       :class="[

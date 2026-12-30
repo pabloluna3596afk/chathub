@@ -22,6 +22,7 @@ const routeKey = computed(() =>
 
 <template>
   <div
+    v-overlay-scrollbar
     class="flex flex-col w-full h-full m-0 pt-4 px-6 overflow-auto bg-n-surface-1"
     :class="[
       isLauncherVisible

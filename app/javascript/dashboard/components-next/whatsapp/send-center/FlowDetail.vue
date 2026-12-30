@@ -98,6 +98,7 @@ defineExpose({
 <template>
   <div
     ref="columns"
+    v-overlay-scrollbar
     class="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain"
     data-testid="flow-send-columns"
     @keydown.esc="handleEscape"

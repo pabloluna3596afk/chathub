@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
+import { TASK_UNDO_DURATION } from 'dashboard/helper/internalTaskUi';
 
 export function useInternalTaskActions(taskRef, conversationIdRef, onUpdated) {
   const { t } = useI18n();
@@ -55,10 +56,24 @@ export function useInternalTaskActions(taskRef, conversationIdRef, onUpdated) {
           conversationId,
         });
       }
-      const response = await store.dispatch(`internalTasks/${action}`, {
-        taskId: task.id,
-        conversationId,
-      });
+      const response = await store.dispatch(
+        `internalTasks/${action === 'reopenTask' ? 'updateTask' : action}`,
+        {
+          taskId: task.id,
+          conversationId,
+          ...(action === 'reopenTask'
+            ? { payload: { status: 'pending' } }
+            : {}),
+        }
+      );
+      if (action === 'reopenTask') {
+        useAlert(t('INTERNAL_TASKS.EDITOR.REOPENED'), {
+          type: 'callback',
+          message: t('INTERNAL_TASKS.EDITOR.UNDO'),
+          duration: TASK_UNDO_DURATION,
+          onClick: () => runAction('completeTask'),
+        });
+      }
       if (action === 'completeTask') {
         const completion = response.events
           ?.filter(event => event.event_type === 'completed')
@@ -69,7 +84,7 @@ export function useInternalTaskActions(taskRef, conversationIdRef, onUpdated) {
             ? {
                 type: 'callback',
                 message: t('INTERNAL_TASKS.EDITOR.UNDO'),
-                duration: 8000,
+                duration: TASK_UNDO_DURATION,
                 onClick: async () => {
                   try {
                     await store.dispatch('internalTasks/undoTask', {

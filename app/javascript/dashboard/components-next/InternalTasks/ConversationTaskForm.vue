@@ -77,7 +77,11 @@ const contactOptions = computed(() =>
   contacts.value.map(contact => ({
     value: contact.id,
     label: contact.name,
-    thumbnail: contact.thumbnail,
+    thumbnail: {
+      name: contact.name,
+      src: contact.thumbnail,
+      roundedFull: true,
+    },
   }))
 );
 const selectedContact = computed(() =>
@@ -290,6 +294,7 @@ defineExpose({ open });
         <ComboBox
           :id="clientId"
           v-model="contactId"
+          has-thumbnail
           :label="t('INTERNAL_TASKS.FORM.CLIENT')"
           :options="contactOptions"
           :disabled="Boolean(activeConversationId)"
@@ -322,6 +327,7 @@ defineExpose({ open });
                 :name="selectedContact.name"
                 :src="selectedContact.thumbnail"
                 :size="20"
+                rounded-full
               />
               <span class="min-w-0 flex-1 truncate text-start">
                 {{ selectedContact?.name || t('INTERNAL_TASKS.FORM.CLIENT') }}

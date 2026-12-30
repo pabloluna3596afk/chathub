@@ -72,9 +72,9 @@
           "LABEL": "Message",
           "PLACEHOLDER": "Please write the message you want to save as a template to use later.",
           "ERROR": "Message is required.",
-          "VARIABLES_HELP": "Use variables like {'{{'}contact.name{'}}'} or insert them with the button below. Variables are replaced when the response is used in a conversation."
+          "VARIABLES_HELP": "Data is filled in when the response is used in a conversation."
         },
-        "INSERT_VARIABLE": "Insert variable",
+        "INSERT_VARIABLE": "Insert data",
         "VISIBILITY": {
           "LABEL": "Visibility",
           "GLOBAL": {
@@ -114,9 +114,9 @@
           "LABEL": "Message",
           "PLACEHOLDER": "Please write the message you want to save as a template to use later.",
           "ERROR": "Message is required.",
-          "VARIABLES_HELP": "Use variables like {'{{'}contact.name{'}}'} or insert them with the button below. Variables are replaced when the response is used in a conversation."
+          "VARIABLES_HELP": "Data is filled in when the response is used in a conversation."
         },
-        "INSERT_VARIABLE": "Insert variable",
+        "INSERT_VARIABLE": "Insert data",
         "VISIBILITY": {
           "LABEL": "Visibility",
           "GLOBAL": {

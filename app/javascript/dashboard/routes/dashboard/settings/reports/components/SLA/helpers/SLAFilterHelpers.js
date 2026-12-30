@@ -1,6 +1,9 @@
 export const buildFilterList = (items, type) =>
   // Build the filter list for the dropdown
   items.map(item => ({
+    ...(type === 'agents' && item.thumbnail
+      ? { thumbnail: item.thumbnail }
+      : {}),
     id: item.id,
     name: type === 'labels' ? item.title : item.name,
     type,

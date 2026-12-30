@@ -31,14 +31,15 @@ RSpec.describe V2::Reports::LabelSummaryBuilder do
       expect(builder.params).to eq(params)
     end
 
-    it 'sets timezone from timezone_offset' do
-      builder_with_offset = described_class.new(account: account, params: { timezone_offset: -8 })
-      expect(builder_with_offset.instance_variable_get(:@timezone)).to eq('Pacific Time (US & Canada)')
+    it 'uses the account timezone instead of the browser offset' do
+      report_account = create(:account, reporting_timezone: 'America/Los_Angeles')
+      builder_with_offset = described_class.new(account: report_account, params: { timezone_offset: 0 })
+      expect(builder_with_offset.instance_variable_get(:@timezone)).to eq('America/Los_Angeles')
     end
 
     it 'defaults timezone when timezone_offset is not provided' do
       builder_without_offset = described_class.new(account: account, params: {})
-      expect(builder_without_offset.instance_variable_get(:@timezone)).not_to be_nil
+      expect(builder_without_offset.instance_variable_get(:@timezone)).to eq('America/Guayaquil')
     end
   end
 

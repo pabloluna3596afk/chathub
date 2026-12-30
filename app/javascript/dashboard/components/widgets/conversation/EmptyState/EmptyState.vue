@@ -42,7 +42,7 @@ const emptyClassName = computed(() =>
 </script>
 
 <template>
-  <div :class="emptyClassName">
+  <div v-overlay-scrollbar :class="emptyClassName">
     <woot-loading-state
       v-if="uiFlags.isFetching || loadingChatList"
       :message="loadingIndicatorMessage"

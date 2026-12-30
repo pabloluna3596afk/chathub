@@ -49,7 +49,7 @@ const onClickTabChange = index => {
 </script>
 
 <template>
-  <div class="flex flex-col h-auto overflow-auto">
+  <div v-overlay-scrollbar class="flex flex-col h-auto overflow-auto">
     <woot-modal-header
       :header-title="$t('INTEGRATION_SETTINGS.LINEAR.ADD_OR_LINK.TITLE')"
       :header-content="
@@ -57,7 +57,7 @@ const onClickTabChange = index => {
       "
     />
 
-    <div class="flex flex-col h-auto overflow-auto">
+    <div v-overlay-scrollbar class="flex flex-col h-auto overflow-auto">
       <div class="flex flex-col px-8 pb-4 mt-1">
         <woot-tabs
           class="ltr:[&>ul]:pl-0 rtl:[&>ul]:pr-0 h-10"

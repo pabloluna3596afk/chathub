@@ -28,6 +28,7 @@
       "SCROLL_RIGHT": "Desplazar pestañas a la derecha"
     },
     "TABLE": {
+      "CHANGED_TO": "cambió a",
       "LOADING": "Cargando…",
       "ACTIONS": "Acciones",
       "NO_DATA": "Sin dato"

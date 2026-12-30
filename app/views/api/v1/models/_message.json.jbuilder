@@ -10,6 +10,7 @@ json.content_attributes message.content_attributes
 json.additional_attributes message.dashboard_additional_attributes if message.inbox.channel_type == 'Channel::Whatsapp'
 json.created_at message.created_at.to_i
 json.private message.private
+json.captain_decision_available message.captain_decision_available? if message.respond_to?(:captain_decision_available?)
 json.source_id message.source_id
 json.sender local_assigns[:sender_data] || message.sender.push_event_data if message.sender
 json.attachments message.attachments.map(&:dashboard_data) if message.attachments.present?

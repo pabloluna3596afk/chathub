@@ -9,7 +9,7 @@
   },
   "CONVERSATION": {
     "CAPTAIN_HANDOFF": {
-      "TITLE": "{name} handed off this conversation",
+      "TITLE": "{name} handed the conversation over to the team",
       "REASON": {
         "customer_request": "Customer request",
         "missing_knowledge": "Missing knowledge",
@@ -259,7 +259,7 @@
       "TYPE_TO_SEARCH": "Type to search…",
       "USE": "Use",
       "VARIABLE": {
-        "SEARCH_PLACEHOLDER": "Search variables",
+        "SEARCH_PLACEHOLDER": "Search data",
         "DESCRIPTION": "Description",
         "VALUE": "Value",
         "NO_VALUE": "No value for this conversation"
@@ -418,8 +418,8 @@
         }
       },
       "UNDEFINED_VARIABLES": {
-        "TITLE": "Undefined variables",
-        "MESSAGE": "You have {undefinedVariablesCount} undefined variables in your message: {undefinedVariables}. Would you like to send the message anyway?",
+        "TITLE": "Missing data",
+        "MESSAGE": "Your message has {undefinedVariablesCount} missing values: {undefinedVariables}. Send it anyway?",
         "CONFIRM": {
           "YES": "Send",
           "CANCEL": "Cancel"
@@ -685,7 +685,15 @@
       "DONT_ASK_AGAIN": "Don't ask again for {domain}"
     },
     "NONE_ASSIGNED": "You have no assigned conversations in this view.",
-    "OPEN_ALL": "Open All"
+    "OPEN_ALL": "Open All",
+    "REACTIONS": {
+      "PREVIEW": "Reacted with {emoji}",
+      "REACT": "React with {emoji}",
+      "MORE": "More reactions",
+      "BY": "{name}: {emoji}",
+      "SEND_FAILED": "Could not send the reaction. The previous reaction was kept.",
+      "REMOVE": "Remove {emoji}"
+    }
   },
   "EMAIL_TRANSCRIPT": {
     "TITLE": "Send conversation transcript",

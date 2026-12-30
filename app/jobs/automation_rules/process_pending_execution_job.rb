@@ -22,6 +22,8 @@ class AutomationRules::ProcessPendingExecutionJob < ApplicationJob
 
   def skip_execution(pending_execution, reason)
     pending_execution.update!(status: :skipped, skip_reason: reason)
+    return unless pending_execution.automation_rule
+
     AutomationRules::RunRecorder.record(rule: pending_execution.automation_rule, outcome: 'skipped', reason: reason,
                                         conversation: pending_execution.conversation)
   end

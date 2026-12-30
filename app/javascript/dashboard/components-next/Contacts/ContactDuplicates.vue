@@ -10,7 +10,6 @@ import ContactAPI from 'dashboard/api/contacts';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import CardLayout from 'dashboard/components-next/CardLayout.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 
@@ -101,13 +100,10 @@ const merge = async () => {
 
 <template>
   <section v-if="candidates.length" ref="summary" class="min-w-0">
-    <CardLayout
-      layout="row"
-      padding="compact"
+    <div
       data-testid="contact-duplicates-summary"
-      class="min-w-0 !bg-n-blue-2 !outline-n-blue-6 [&>div]:min-w-0 [&>div]:h-12 [&>div]:!gap-2 [&>div]:!px-3 [&>div]:!py-0"
+      class="flex min-w-0 items-center gap-2 text-ctl"
     >
-      <Icon icon="i-lucide-git-merge" class="size-4 shrink-0 text-n-blue-11" />
       <span
         class="min-w-0 text-sm font-medium text-n-slate-12"
         :class="hasMultipleCandidates ? 'flex-1 truncate' : 'shrink-0'"
@@ -169,7 +165,7 @@ const merge = async () => {
         "
         @click="compare(candidates[0])"
       />
-    </CardLayout>
+    </div>
     <Dialog
       ref="comparison"
       width="2xl"

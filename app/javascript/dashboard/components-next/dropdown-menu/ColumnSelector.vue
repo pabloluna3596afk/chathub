@@ -18,7 +18,10 @@ const isChecked = key => props.visibleKeys.includes(key);
 </script>
 
 <template>
-  <div class="flex flex-col gap-0.5 overflow-y-auto min-h-0 pe-0.5 -me-0.5 p-1">
+  <div
+    v-overlay-scrollbar
+    class="flex flex-col gap-0.5 overflow-y-auto min-h-0 pe-0.5 -me-0.5 p-1"
+  >
     <label
       v-if="pinnedColumn"
       class="flex items-center gap-2 rounded-lg px-1.5 py-1.5 opacity-60 cursor-not-allowed"

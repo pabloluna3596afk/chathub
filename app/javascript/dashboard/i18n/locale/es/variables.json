@@ -94,7 +94,6 @@
       "DATE": "30/12/2026",
       "CHECKBOX": "Sí"
     },
-    "GO_TO_FIELD": "Ir al campo: {name}",
     "NUMBERED_DATA": "Dato {number}"
   },
   "VARIABLE_PICKER": {
@@ -138,10 +137,10 @@
     "ERROR": "No se pudieron cargar los datos.",
     "RETRY": "Reintentar",
     "UNKNOWN": "Este dato ya no existe",
+    "UNAVAILABLE": "No disponible: este mensaje no tiene contexto de cita o asistente.",
     "UNKNOWN_PREVIEW_EMPTY": "Este dato ya no existe: se envía vacío.",
     "UNKNOWN_PREVIEW_CODE": "Este dato ya no existe: el cliente verá el código.",
     "UNKNOWN_PREVIEW_CAMPAIGN": "Este dato ya no existe: los contactos sin este dato no recibirán la campaña.",
-    "UNKNOWN_PREVIEW_TEMPLATE": "Este dato ya no existe: esta plantilla no se enviará hasta corregirlo.",
-    "UNAVAILABLE": "No disponible: este mensaje no tiene contexto de cita o asistente."
+    "UNKNOWN_PREVIEW_TEMPLATE": "Este dato ya no existe: esta plantilla no se enviará hasta corregirlo."
   }
 }

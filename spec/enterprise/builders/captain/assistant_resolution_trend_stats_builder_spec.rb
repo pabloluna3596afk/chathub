@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe Captain::AssistantResolutionTrendStatsBuilder do
   subject(:metrics) { described_class.new(assistant, range, timezone_offset).metrics }
 
-  let(:account) { create(:account) }
+  let(:account) { create(:account, reporting_timezone: 'UTC') }
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:inbox) { create(:inbox, account: account) }
   let(:range) { 'this_month' }
@@ -177,7 +177,8 @@ RSpec.describe Captain::AssistantResolutionTrendStatsBuilder do
     end
   end
 
-  it 'anchors calendar buckets to the viewer timezone' do
+  it 'anchors calendar buckets to the account zone when the viewer uses UTC' do
+    account.update!(reporting_timezone: 'Asia/Kolkata')
     started_at = Time.zone.parse('2025-05-31 19:00:00')
     create(
       :conversation_outcome,
@@ -189,7 +190,7 @@ RSpec.describe Captain::AssistantResolutionTrendStatsBuilder do
       resolved_at: started_at + 1.hour
     )
 
-    timezone_metrics = described_class.new(assistant, range, 5.5).metrics
+    timezone_metrics = described_class.new(assistant, range, 0).metrics
 
     expect(timezone_metrics[:buckets].first).to include(
       starts_on: Date.new(2025, 6, 1),

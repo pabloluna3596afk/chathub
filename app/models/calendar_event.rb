@@ -63,6 +63,7 @@ class CalendarEvent < ApplicationRecord
 
   before_save :reset_customer_reminder, if: :will_save_change_to_start_at?
   before_update :release_booking_key_on_move
+  after_commit :enqueue_opportunity_stage_update, on: :create
   after_commit :broadcast_appointment_change, on: [:create, :update, :destroy]
   after_commit :enqueue_appointment_attributes_update, on: [:create, :update, :destroy]
 
@@ -108,6 +109,12 @@ class CalendarEvent < ApplicationRecord
     [calendar_resource, calendar_place].compact.each do |resource|
       errors.add(:calendar_service, :invalid) unless calendar_service.calendar_resources.exists?(id: resource.id)
     end
+  end
+
+  def enqueue_opportunity_stage_update
+    return unless account.feature_enabled?('sales_pipeline') && account.pipeline_stages.exists?
+
+    Opportunities::AppointmentStageJob.perform_later(id)
   end
 
   def reset_customer_reminder

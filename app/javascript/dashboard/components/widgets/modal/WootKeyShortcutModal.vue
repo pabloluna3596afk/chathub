@@ -37,7 +37,7 @@ onMounted(async () => {
 
 <template>
   <woot-modal :show="show" size="medium" :on-close="() => $emit('close')">
-    <div class="flex flex-col h-auto overflow-auto">
+    <div v-overlay-scrollbar class="flex flex-col h-auto overflow-auto">
       <woot-modal-header
         :header-title="$t('SIDEBAR_ITEMS.KEYBOARD_SHORTCUTS')"
       />

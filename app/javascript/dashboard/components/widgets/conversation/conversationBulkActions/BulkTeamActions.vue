@@ -50,6 +50,7 @@ const teamMenuItems = computed(() => {
       action: 'select',
       value: team.id,
       label: team.name,
+      team,
       isSelected: selectedTeam.value?.id === team.id,
     });
   });

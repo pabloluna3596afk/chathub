@@ -26,6 +26,7 @@ defineProps({
       <span class="shrink-0">{{ screenIndex + 1 }} / {{ screenCount }}</span>
     </div>
     <div
+      v-overlay-scrollbar
       class="flex flex-col flex-1 min-h-0 mt-4 overflow-y-auto overscroll-contain rounded-t-[1.1rem] bg-n-solid-1 text-n-slate-12"
       data-testid="flow-phone-scroll"
     >

@@ -63,6 +63,15 @@ describe('CompactTable', () => {
     viewport.isMobile = false;
   });
 
+  it('uses the existing cards when its container cannot fit a desktop table', async () => {
+    const wrapper = mountTable({ stacked: true });
+    expect(wrapper.find('table').exists()).toBe(false);
+    expect(wrapper.findAll('[data-compact-card]')).toHaveLength(2);
+    await wrapper.setProps({ stacked: false });
+    expect(wrapper.find('table').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
   it('names the table, keeps zero and marks missing values', () => {
     const wrapper = mountTable();
     expect(wrapper.get('table').attributes('aria-label')).toBe('People');
@@ -72,12 +81,10 @@ describe('CompactTable', () => {
       'ana@test.co',
       '0',
       'Luis',
-      expect.any(String),
+      wrapper.vm.$t('GENERAL.TABLE.NO_DATA'),
       '12',
     ]);
-    expect(wrapper.findAll('tbody td')[4].get('span').classes()).toContain(
-      'sr-only'
-    );
+    expect(wrapper.find('tbody .sr-only').exists()).toBe(true);
     expect(wrapper.find('tbody button').exists()).toBe(false);
     wrapper.unmount();
   });

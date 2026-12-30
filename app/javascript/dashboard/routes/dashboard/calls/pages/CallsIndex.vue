@@ -146,7 +146,7 @@ onMounted(async () => {
         :show-assignee="isAdmin"
       />
     </header>
-    <main class="flex-1 px-6 overflow-y-auto">
+    <main v-overlay-scrollbar class="flex-1 px-6 overflow-y-auto">
       <div class="w-full">
         <div v-if="isFetching" class="flex items-center justify-center py-16">
           <Spinner :size="24" />

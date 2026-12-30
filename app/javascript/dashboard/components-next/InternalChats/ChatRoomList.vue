@@ -76,6 +76,7 @@ const onListKeydown = event => {
 
     <ul
       v-if="isFetching"
+      v-overlay-scrollbar
       class="min-h-0 flex-1 overflow-y-auto"
       role="status"
       :aria-label="t('INTERNAL_CHATS.LOADING')"
@@ -96,6 +97,7 @@ const onListKeydown = event => {
     <ul
       v-else
       ref="listRef"
+      v-overlay-scrollbar
       role="listbox"
       :aria-label="t('INTERNAL_CHATS.TITLE')"
       tabindex="0"

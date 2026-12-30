@@ -29,6 +29,7 @@ describe('bubble metadata composition', () => {
   beforeEach(() =>
     Object.assign(context, {
       id: ref(9),
+      captainDecisionAvailable: ref(false),
       content: ref('Message'),
       attachments: ref([]),
       messageActions: undefined,
@@ -102,14 +103,27 @@ describe('bubble metadata composition', () => {
   it('mounts the existing Captain component with metadata on grouped replies', () => {
     context.shouldGroupWithNext.value = true;
     context.sender.value = { type: 'captain_assistant' };
+    context.captainDecisionAvailable.value = true;
     const wrapper = render();
     expect(wrapper.find('[data-captain] [data-meta]').exists()).toBe(true);
     expect(wrapper.get('[data-meta]').attributes('data-time')).toBe('false');
   });
 
+  it('updates the explanation control when server availability arrives', async () => {
+    const wrapper = render();
+    expect(wrapper.find('[data-captain]').exists()).toBe(false);
+    context.captainDecisionAvailable.value = true;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('[data-captain]').attributes('message-id')).toBe('9');
+    context.captainDecisionAvailable.value = false;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-captain]').exists()).toBe(false);
+  });
+
   it('preserves the private handoff note and its details', () => {
     context.variant.value = 'private';
     context.contentAttributes.value = { captainHandoff: {} };
+    context.captainDecisionAvailable.value = true;
     const wrapper = render();
     expect(wrapper.classes()).toContain('bg-n-solid-amber');
     expect(wrapper.find('[data-captain]').exists()).toBe(true);

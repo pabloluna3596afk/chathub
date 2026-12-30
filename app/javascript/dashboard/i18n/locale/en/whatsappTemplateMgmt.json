@@ -25,7 +25,7 @@
     "MOBILE": {
       "FILTERS": "Filters",
       "FILTER_COUNT": "Filters ({n})",
-      "PENDING_COUNT": "{n} with pending variables",
+      "PENDING_COUNT": "{n} with data to fill in",
       "CLOSE_FILTERS": "Close filters",
       "CLEAR_FILTERS": "Clear filters",
       "SHOW_RESULTS": "Show results"
@@ -84,7 +84,7 @@
       "DESCRIPTION": "You can save without a channel. Choose a WhatsApp account before submitting for review.",
       "STATUS": "Status in Meta:",
       "REJECTED_REASON": "Rejection reason: {reason}",
-      "CANNOT_EDIT_NOW": "Content editing is unavailable for this template. Variable values can still be configured when shown below.",
+      "CANNOT_EDIT_NOW": "Content editing is unavailable for this template. You can still configure its data when shown below.",
       "CHANNEL": "WhatsApp inbox",
       "CHANNEL_PLACEHOLDER": "Choose an inbox",
       "NAME": "Name",
@@ -117,7 +117,7 @@
       "UPLOAD_EXAMPLE": "Upload example file",
       "BODY": "Message body",
       "BODY_PLACEHOLDER": "Hi, a reminder of your appointment tomorrow.",
-      "ADD_VARIABLE": "Add variable",
+      "ADD_VARIABLE": "Insert data",
       "FOOTER": "Footer (optional)",
       "FOOTER_PLACEHOLDER": "Thanks for choosing us",
       "BUTTONS": "Buttons (optional)",
@@ -180,7 +180,7 @@
         "COPY_NAME_REQUIRED": "The copy needs a different name from the original template.",
         "URL_EXAMPLE_INVALID": "Use a full URL with the same prefix and a value replacing the variable."
       },
-      "CUSTOM_VARIABLE": "Another variable (e.g. product)",
+      "CUSTOM_VARIABLE": "Other data (e.g. product)",
       "ADD": "Add",
       "PROMO_WARNING": "This text sounds promotional ({words}). Meta will probably classify it as Marketing, which costs more per message. If it is a promotion, choose Marketing; if not, remove those words.",
       "CATEGORY_CHANGED": "Meta classified the template as {assigned} instead of {requested}. The price per message changes.",
@@ -194,12 +194,12 @@
       "COPY_CODE_PLACEHOLDER": "Code that gets copied (for example PALU21)",
       "COPY_CODE_HELP": "Meta writes the button label (\"Copy offer code\"). Up to 15 characters.",
       "PRESERVED": "Kept exactly as it is in Meta: {parts}. It cannot be edited from here.",
-      "VARIABLE_VALUES": "What fills each variable?",
-      "VARIABLE_VALUES_HELP": "Choose the data used to fill each variable. Named system variables fill automatically. Changing these choices does not resubmit the template to Meta.",
+      "VARIABLE_VALUES": "What data goes in each space?",
+      "VARIABLE_VALUES_HELP": "Choose what fills each space. System data is filled in by name. Changing these choices does not resubmit the template to Meta.",
       "VARIABLE_ONLY_HERE": "Only in this template",
-      "EXAMPLES": "Example of each variable (Meta asks for it to review the template)",
+      "EXAMPLES": "An example for each space (Meta needs it to review the template)",
       "PREVIEW": "Preview",
-      "PREVIEW_HELP": "This is how the customer will see it, with the variable examples.",
+      "PREVIEW_HELP": "This is how the customer will see it, with sample data.",
       "CLOSE": "Close",
       "MEDIA_HEADER_REASONS": {
         "app_not_found": "The Meta app of this channel could not be found, so images, videos and documents cannot be uploaded to the header. You can use a text header.",
@@ -211,10 +211,10 @@
         "CONVERSATION": "Attributes of the conversation",
         "CAPTAIN": "Captain appointments"
       },
-      "SEARCH_VARIABLE": "Search variable...",
+      "SEARCH_VARIABLE": "Search: name, date…",
       "SYSTEM_COPY": "Create copy with variables",
       "SYSTEM_COPY_HELP": "Choose a variable for each number; the old template keeps working until Meta approves the copy.",
-      "MAP_VARIABLE": "Choose a variable",
+      "MAP_VARIABLE": "Choose data",
       "CREATE_ATTRIBUTE": "Create new attribute",
       "APPROVED_WARNING": "Meta allows 1 content edit per 24 hours and 10 in 30 days. Name and language cannot change. Editing content sends the template back to review; changing variable values does not.",
       "LAST_EDIT": "Last edit: {time}",
@@ -249,7 +249,7 @@
         "MARKETING": "Invites customers back; higher cost."
       },
       "DISABLED_FORMS": "Available once you can create WhatsApp forms.",
-      "VARIABLES": "Variables: {variables}",
+      "VARIABLES": "Data: {variables}",
       "ITEMS": {
         "recordatorio_cita": {
           "TITLE": "Appointment reminder",
@@ -334,11 +334,11 @@
       "SCREENS": "Screens"
     },
     "FILTER": {
-      "MISSING": "Pending variables ({count})",
-      "VARIABLES": "Variables",
+      "MISSING": "Data to fill in ({count})",
+      "VARIABLES": "Data",
       "PENDING": "Pending"
     },
-    "MISSING_VARIABLES": "Missing value for {variables}",
+    "MISSING_VARIABLES": "{count} value to fill in | {count} values to fill in",
     "DRAFTS": {
       "LIBRARY_READ_ONLY": "Meta owns this text. You can edit the name, language, category and button values. The text is checked with Meta in the selected language when submitted.",
       "SAVE": "Save draft",
@@ -372,7 +372,7 @@
       "VERIFY": "Verify in Meta",
       "VERIFY_QUEUED": "Verification queued. Refresh to see the result.",
       "REFRESH": "Refresh status",
-      "CONFIGURE_BINDINGS": "Configure variable sources",
+      "CONFIGURE_BINDINGS": "Configure data sources",
       "DISCARD_TITLE": "Discard unsaved changes?",
       "DISCARD_HELP": "Your unsaved changes will be lost.",
       "DISCARD": "Discard changes",

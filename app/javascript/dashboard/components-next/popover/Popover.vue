@@ -22,6 +22,7 @@ import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirecti
 
 const props = defineProps({
   anchor: { type: Object, default: null },
+  portalTarget: { type: [String, Object], default: 'body' },
   manual: { type: Boolean, default: false },
   gap: { type: Number, default: 8 },
   contentRole: { type: String, default: undefined },
@@ -325,7 +326,7 @@ onBeforeUnmount(() => {
     <slot :is-open="isActive" :is-pinned="isPinned" />
   </span>
 
-  <TeleportWithDirection to="body">
+  <TeleportWithDirection :to="portalTarget">
     <!-- Mobile: centered modal with backdrop -->
     <dialog
       v-if="isActive && isMobile"
@@ -359,6 +360,7 @@ onBeforeUnmount(() => {
         "
       >
         <div
+          v-overlay-scrollbar
           class="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl"
         >
           <slot
@@ -390,6 +392,7 @@ onBeforeUnmount(() => {
       @pointerleave="onContentPointerLeave"
     >
       <div
+        v-overlay-scrollbar
         class="flex-1 min-h-0 overscroll-contain rounded-xl max-h-[inherit]"
         data-popover-scroll-content
         :class="[

@@ -2,7 +2,7 @@
   "VARIABLES": {
     "INSERT_IN_FIELD": "Insert data",
     "INSERT": "Insert data",
-    "SEARCH_PLACEHOLDER": "Search: name, dateâ€¦",
+    "SEARCH_PLACEHOLDER": "Search: name, date…",
     "LABELS": {
       "conversation": {
         "id": "Conversation number (compatibility alias)",
@@ -94,7 +94,6 @@
       "DATE": "30/12/2026",
       "CHECKBOX": "Yes"
     },
-    "GO_TO_FIELD": "Go to field: {name}",
     "NUMBERED_DATA": "Data {number}"
   },
   "VARIABLE_PICKER": {
@@ -128,20 +127,20 @@
       "cuenta": "Your account name"
     },
     "PLACEHOLDER": "Choose data",
-    "SEARCH": "Search: name, dateâ€¦",
+    "SEARCH": "Search: name, date…",
     "EMPTY": "No data found",
     "NONE": "Do not save",
     "CREATE_ATTRIBUTE": "Create new attribute",
     "NO_ATTRIBUTES": "No attributes yet",
     "NO_COMPATIBLE": "No compatible data",
-    "LOADING": "Loading dataâ€¦",
+    "LOADING": "Loading data…",
     "ERROR": "Data could not be loaded.",
     "RETRY": "Retry",
     "UNKNOWN": "This data no longer exists",
+    "UNAVAILABLE": "Not available: this message has no appointment or assistant context.",
     "UNKNOWN_PREVIEW_EMPTY": "This data no longer exists: it is sent as empty text.",
     "UNKNOWN_PREVIEW_CODE": "This data no longer exists: the customer will see the code.",
     "UNKNOWN_PREVIEW_CAMPAIGN": "This data no longer exists: contacts missing it will not receive the campaign.",
-    "UNKNOWN_PREVIEW_TEMPLATE": "This data no longer exists: this template will not be sent until you fix it.",
-    "UNAVAILABLE": "Not available: this message has no appointment or assistant context."
+    "UNKNOWN_PREVIEW_TEMPLATE": "This data no longer exists: this template will not be sent until you fix it."
   }
 }

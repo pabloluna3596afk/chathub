@@ -1539,7 +1539,7 @@
             "TITLE": "Preparación de recordatorios por bandeja",
             "SAVED_HELP": "Configuración guardada. Guarda los cambios para actualizar estas comprobaciones. Se aplica a citas reservadas por {assistantName} en sus bandejas conectadas.",
             "NO_INBOXES": "Conecta una bandeja a {assistantName} para comprobar la preparación de recordatorios.",
-            "MISSING": "Asignaciones pendientes: {variables}",
+            "MISSING": "Datos por completar: {variables}",
             "DELIVERY_HELP": "La configuración no garantiza la entrega. Al enviar se comprueban la ventana de respuesta, los valores del contacto, el estado de la cita y el horario de envío (08:00 a 21:00). Si faltan valores, se omite la plantilla y se deja una nota privada. Activar recordatorios no autoriza el envío de plantillas.",
             "STATUS": {
               "ready": "Preparado para plantillas de WhatsApp fuera de la ventana. Los valores del contacto se comprueban al enviar.",
@@ -1633,7 +1633,7 @@
           "DISABLE": "Desactivar recordatorios"
         },
         "TEMPLATE_VARIABLES": {
-          "ERROR": "Completa todas las variables de la plantilla antes de guardar.",
+          "ERROR": "Completa todos los datos de la plantilla antes de guardar.",
           "SAMPLES": {
             "contact": {
               "name": "Ana Pérez",
@@ -1706,9 +1706,9 @@
           "LIMIT_TEMPLATES": "1 plantilla cada 24 h",
           "LIMIT_PENDING": "Un Flow sin responder bloquea otro nuevo durante 24 h, salvo que el cliente pida reenviarlo",
           "UNAVAILABLE": "No disponible",
-          "VARIABLES": "Variables de la plantilla",
-          "MISSING_VARIABLES": "Faltan variables",
-          "SAVE_VARIABLES": "Guardar variables",
+          "VARIABLES": "Datos de la plantilla",
+          "MISSING_VARIABLES": "Faltan datos",
+          "SAVE_VARIABLES": "Guardar datos",
           "STATE_PUBLISHED": "Publicado",
           "SAVE": "Guardar",
           "UNAVAILABLE_TEMPLATE": "Ya no está aprobada, o tiene archivo en el encabezado o botones que cambian por cliente: {assistantName} no la envía.",
@@ -1911,7 +1911,7 @@
         "PREVIEW_PANEL": {
           "DESCRIPTION": "Así quedará el mensaje con los datos de {assistantName}.",
           "MISSING_VARIABLES": "Falta un dato. {assistantName} no enviará esta plantilla hasta que lo completes.",
-          "VARIABLES_TITLE": "Qué pone {assistantName} en cada variable",
+          "VARIABLES_TITLE": "Qué pone {assistantName} en cada campo",
           "INBOX": "Bandeja: {name}",
           "TEMPLATE_UNAVAILABLE": "Esta plantilla ya no está aprobada en esta bandeja; no se puede mostrar.",
           "SOURCE_ALIAS": "Automático (por su nombre)",
@@ -1960,7 +1960,7 @@
           "REJECTED": "Rechazada por Meta"
         },
         "REASONS": {
-          "NEEDS_DATA": "No disponible: la variable {variables} está pendiente de configurar.",
+          "NEEDS_DATA": "No disponible: falta completar {count} dato. | No disponible: falta completar {count} datos.",
           "UNSUPPORTED": "Tiene un archivo en el encabezado o un botón que cambia por cliente: {assistantName} no puede enviarla.",
           "NEEDS_REVIEW": "Tiene un enlace. Revísala antes de permitirla.",
           "NOT_PUBLISHED_HERE": "Este Flow no está publicado en la cuenta de WhatsApp de esta bandeja."

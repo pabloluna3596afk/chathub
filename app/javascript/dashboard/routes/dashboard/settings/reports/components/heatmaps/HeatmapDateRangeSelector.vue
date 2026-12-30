@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { useReportDateRange } from '../../composables/useReportDateRange';
 import { useToggle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import addMonths from 'date-fns/addMonths';
@@ -20,6 +21,7 @@ const toModel = defineModel('to', { type: Date, default: null });
 const daysNumModel = defineModel('daysNum', { type: Number, default: null });
 
 const { t, locale } = useI18n();
+const { accountDate } = useReportDateRange();
 
 const DATE_FILTER_TYPES = {
   DAY: 'day',
@@ -68,7 +70,7 @@ const monthFormatter = computed(
 );
 
 const monthMenuItemConfigs = computed(() => {
-  const now = new Date();
+  const now = accountDate();
   const offsets = [0, -1, -2];
 
   return offsets.map(offset => ({
@@ -133,7 +135,7 @@ const computeRange = config => {
   }
 
   if (config.type === DATE_FILTER_TYPES.MONTH) {
-    const now = new Date();
+    const now = accountDate();
     const baseMonthStart = startOfMonth(addMonths(now, monthOffset.value));
     const from = startOfDay(baseMonthStart);
     const isCurrentMonth =
@@ -145,7 +147,7 @@ const computeRange = config => {
     return { from, to, daysBefore };
   }
 
-  const to = endOfDay(new Date());
+  const to = endOfDay(accountDate());
   const from = startOfDay(subDays(to, Number(config.daysBefore)));
   return { from, to, daysBefore: Number(config.daysBefore) };
 };

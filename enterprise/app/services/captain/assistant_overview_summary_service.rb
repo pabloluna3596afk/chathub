@@ -40,7 +40,7 @@ class Captain::AssistantOverviewSummaryService < Captain::BaseTaskService
   end
 
   def stats_window
-    @stats_window ||= Captain::AssistantStatsWindow.new(range, timezone_offset)
+    @stats_window ||= Captain::AssistantStatsWindow.new(range, timezone_offset, timezone: @account.timezone.tzinfo.name)
   end
 
   def report_has_activity?

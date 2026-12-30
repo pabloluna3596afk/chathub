@@ -4,6 +4,7 @@ import Message from './Message.vue';
 import CampaignMessage from './CampaignMessage.vue';
 import UnverifiedLinkPrompt from 'dashboard/components-next/Conversation/UnverifiedLinkPrompt.vue';
 import { isMessageRenderable } from './helpers/messageVisibility';
+import { withoutDuplicateHandoffs } from './helpers/captainDecision';
 import { MESSAGE_TYPES } from './constants.js';
 import { provideAutomaticAudioQueue } from './useAutomaticAudio';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
@@ -104,13 +105,15 @@ watch(
 );
 
 const allMessages = computed(() => {
-  return useCamelCase(props.messages, {
-    deep: true,
-    stopPaths: [
-      'content_attributes.translations',
-      'content_attributes.whatsapp_flow_response',
-    ],
-  });
+  return withoutDuplicateHandoffs(
+    useCamelCase(props.messages, {
+      deep: true,
+      stopPaths: [
+        'content_attributes.translations',
+        'content_attributes.whatsapp_flow_response',
+      ],
+    })
+  );
 });
 
 const { isDark } = useDarkMode();
@@ -283,6 +286,7 @@ const onMessageClick = event => {
 <template>
   <ul
     ref="panel"
+    v-overlay-scrollbar
     class="px-2"
     :style="panelStyle"
     @click.capture="onMessageClick"

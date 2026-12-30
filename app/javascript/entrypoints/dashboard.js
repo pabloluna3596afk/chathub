@@ -1,3 +1,4 @@
+import overlayScrollbar from '../dashboard/directives/overlayScrollbar';
 import { createApp } from 'vue';
 import { createI18n } from 'vue-i18n';
 
@@ -52,6 +53,7 @@ sync(store, router);
 const pinia = createPinia();
 
 const app = createApp(App);
+app.directive('overlay-scrollbar', overlayScrollbar);
 app.use(i18n);
 setDefaultTimeLocale(() => i18n.global.locale.value);
 app.use(store);

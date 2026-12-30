@@ -1,4 +1,5 @@
 <script setup>
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -21,7 +22,7 @@ import {
 
 const { t } = useI18n();
 const getters = useStoreGetters();
-const { isCloudFeatureEnabled } = useAccount();
+const { accountId, isCloudFeatureEnabled } = useAccount();
 const {
   uiSettings,
   updateUISettings,
@@ -47,6 +48,14 @@ const linearIntegration = useFunctionGetter(
 );
 
 const isSectionAvailable = name => {
+  if (name === 'sales_opportunity') {
+    return (
+      getters['accounts/isFeatureEnabledonAccount'].value(
+        accountId.value,
+        FEATURE_FLAGS.SALES_PIPELINE
+      ) && getters['opportunities/isActivated'].value
+    );
+  }
   if (name === 'shopify_orders') {
     return !!shopifyIntegration.value?.enabled;
   }
@@ -156,6 +165,7 @@ const visibleCount = computed(
 );
 
 const sectionLabel = name => {
+  if (name === 'sales_opportunity') return t('SALES_PIPELINE.SALE');
   const key = `CONVERSATION.SIDEBAR.MENU.${name}`;
   const translated = t(key);
   return translated === key ? name : translated;
@@ -264,11 +274,12 @@ const onReset = () => {
 
         <Draggable
           v-model="sections"
+          :class="NATIVE_SCROLLBAR_CLASS"
           animation="200"
           ghost-class="opacity-50"
           handle=".section-drag-handle"
           item-key="name"
-          class="max-h-[min(60vh,32rem)] overflow-y-auto min-h-0 px-2 [scrollbar-width:thin] [&::-webkit-scrollbar-button]:hidden"
+          class="max-h-[min(60vh,32rem)] overflow-y-auto min-h-0 px-2"
           @start="dragging = true"
           @end="onSectionDragEnd"
         >

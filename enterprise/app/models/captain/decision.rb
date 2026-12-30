@@ -31,4 +31,34 @@ class Captain::Decision < ApplicationRecord
   validates :occurred_at, presence: true
   validates_with Captain::Decisions::PayloadValidator
   validates_with Captain::Decisions::ReferencesValidator
+
+  before_save :track_anchor_availability, if: :will_save_change_to_anchor_message_id?
+  before_destroy :track_anchor_availability
+  after_commit :refresh_anchor_availability, on: [:create, :update, :destroy]
+  after_rollback { @anchor_availability_before = nil }
+
+  private
+
+  def track_anchor_availability
+    anchor_ids = [anchor_message_id_in_database, anchor_message_id].compact.uniq
+    other_anchor_ids = self.class.where(anchor_message_id: anchor_ids).where.not(id: id).distinct.pluck(:anchor_message_id)
+    @anchor_availability_before ||= {}
+    (anchor_ids - other_anchor_ids).each do |message_id|
+      next if @anchor_availability_before.key?(message_id)
+
+      @anchor_availability_before[message_id] = persisted? && anchor_message_id_in_database == message_id
+    end
+  end
+
+  def refresh_anchor_availability
+    availability_before = @anchor_availability_before || {}
+    @anchor_availability_before = nil
+    ::Message.where(id: availability_before.keys).find_each do |message|
+      next if message.captain_decision_available? == availability_before.fetch(message.id)
+
+      ActionCableListener.instance.message_updated(
+        Events::Base.new('message.updated', Time.current, message: message, previous_changes: {})
+      )
+    end
+  end
 end

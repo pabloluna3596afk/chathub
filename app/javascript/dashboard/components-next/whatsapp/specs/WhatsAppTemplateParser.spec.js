@@ -2,10 +2,10 @@ import { shallowMount, flushPromises } from '@vue/test-utils';
 import { nextTick } from 'vue';
 
 import WhatsAppTemplateParser from '../WhatsAppTemplateParser.vue';
-import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
+import EditableBody from '../send-center/EditableBody.vue';
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key }),
+  useI18n: () => ({ t: key => key, te: () => false }),
 }));
 
 const { inboxState, uploadTemplateMedia, previewVariables } = vi.hoisted(
@@ -25,7 +25,10 @@ vi.mock('dashboard/api/inboxes', () => ({
 }));
 
 vi.mock('dashboard/api/variables', () => ({
-  default: { preview: previewVariables },
+  default: {
+    preview: previewVariables,
+    catalog: vi.fn(async () => ({ data: { variables: [] } })),
+  },
 }));
 
 const template = {
@@ -163,16 +166,16 @@ describe('WhatsAppTemplateParser with the options of a Captain setting', () => {
     const wrapper = mountParser();
     await nextTick();
 
-    expect(wrapper.findAllComponents(TemplateVariableInput)).toHaveLength(3);
+    expect(wrapper.findAllComponents(EditableBody)).toHaveLength(2);
   });
 
   it('offers the variables next to every field of the header and the body', async () => {
     const wrapper = mountParser({ variableOptions });
     await nextTick();
 
-    const buttons = wrapper.findAllComponents(TemplateVariableInput);
-    expect(buttons).toHaveLength(3);
-    expect(buttons[0].props('surface')).toBe('message');
+    const buttons = wrapper.findAllComponents(EditableBody);
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].props('text')).toBe('Cita {{titulo}}');
   });
 
   it('inserts the variable as Liquid in the field it was chosen for', async () => {
@@ -180,13 +183,13 @@ describe('WhatsAppTemplateParser with the options of a Captain setting', () => {
 
     wrapper.vm.processedParams.body.nombre = 'Hola';
     await nextTick();
-    const buttons = wrapper.findAllComponents(TemplateVariableInput);
-    buttons[1].vm.$emit('select', { expression: '{{ contact.name }}' });
-    buttons[0].vm.$emit('select', { expression: '{{ appointment.date }}' });
+    const buttons = wrapper.findAllComponents(EditableBody);
+    buttons[1].vm.$emit('change', 'nombre', 'Hola{{ contact.name }}');
+    buttons[0].vm.$emit('select', 'titulo', '{{ appointment.date }}');
     await nextTick();
 
     expect(wrapper.vm.processedParams.body.nombre).toBe(
-      'Hola {{ contact.name }}'
+      'Hola{{ contact.name }}'
     );
     expect(wrapper.vm.processedParams.header.titulo).toBe(
       '{{ appointment.date }}'
@@ -492,9 +495,10 @@ describe('WhatsAppTemplateParser with CRM values', () => {
         'WHATSAPP_TEMPLATES.PARSER.TIMEZONE'
       );
       expect(wrapper.text()).not.toContain(timezone);
-      expect(fields.text()).toContain(
+      expect(fields.text()).not.toContain(
         'WHATSAPP_TEMPLATES.PARSER.VARIABLES_LABEL'
       );
+      expect(wrapper.findAllComponents(EditableBody)).toHaveLength(1);
       expect(wrapper.element.children).toHaveLength(2);
       expect(
         wrapper.element.children[0].hasAttribute('data-template-preview')
@@ -659,12 +663,12 @@ describe('WhatsAppTemplateParser with CRM values', () => {
     ).toEqual(defaults);
   });
 
-  it('shows the Liquid itself when there are no records to resolve it with (a campaign)', async () => {
+  it('shows the shared sample when there are no records to resolve it with (a campaign)', async () => {
     const wrapper = mountCrm(null);
     await nextTick();
 
     expect(wrapper.vm.renderedTemplate).toBe(
-      'Hola {{ contact.first_name }}, tu plan es {{ contact.custom_attribute.plan }} gracias'
+      'Hola Camila, tu plan es {{ contact.custom_attribute.plan }} gracias'
     );
   });
 });

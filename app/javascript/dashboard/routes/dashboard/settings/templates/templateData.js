@@ -28,6 +28,3 @@ export const templateVariables = template => {
 export const hasPendingVariables = template =>
   templateDataEligible(template) &&
   Boolean((template.remoteTemplate || template).missing_variables?.length);
-
-export const variableTokens = variables =>
-  variables.map(token => `{{${token}}}`).join(', ');

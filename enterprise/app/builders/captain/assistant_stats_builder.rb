@@ -26,7 +26,7 @@ class Captain::AssistantStatsBuilder
   def initialize(assistant, range = Captain::AssistantStatsWindow::DEFAULT_RANGE, timezone_offset = nil, suggestions_scope: nil)
     @assistant = assistant
     @account = assistant.account
-    @window = Captain::AssistantStatsWindow.new(range, timezone_offset)
+    @window = Captain::AssistantStatsWindow.new(range, timezone_offset, timezone: @assistant.account.timezone.tzinfo.name)
     @suggestions_scope = suggestions_scope || assistant.faq_suggestions
   end
 

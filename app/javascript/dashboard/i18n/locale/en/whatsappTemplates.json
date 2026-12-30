@@ -29,23 +29,19 @@
       "PREVIEW_FAILED": "The preview could not be calculated. Reopen the template to try again.",
       "TIMEZONE": "Time zone: {timezone}",
       "NO_VALUE": "This contact has no value for this: type it to be able to send.",
-      "VARIABLES_LABEL": "Variables",
-      "HEADER_VARIABLES_LABEL": "Header variables",
       "LANGUAGE": "Language",
       "CATEGORY": "Category",
-      "VARIABLE_PLACEHOLDER": "Enter {variable} value",
       "GO_BACK_LABEL": "Go Back",
       "SEND_MESSAGE_LABEL": "Send Message",
-      "FORM_ERROR_MESSAGE": "Please fill all variables before sending",
+      "FORM_ERROR_MESSAGE": "Fill in the data before sending",
       "MEDIA_HEADER_LABEL": "{type} Header",
       "OTP_CODE": "Enter 4-8 digit OTP",
       "EXPIRY_MINUTES": "Enter expiry minutes",
-      "BUTTON_PARAMETERS": "Button Parameters",
       "BUTTON_LABEL": "Button {index}",
       "COUPON_CODE": "Enter coupon code (max 15 chars)",
       "MEDIA_URL_LABEL": "Enter {type} URL",
       "DOCUMENT_NAME_PLACEHOLDER": "Enter document filename (e.g., Invoice_2025.pdf)",
-      "BUTTON_PARAMETER": "Enter button parameter",
+      "BUTTON_PARAMETER": "Choose or enter the link",
       "MEDIA_UPLOAD": "Upload file",
       "MEDIA_UPLOADING": "Uploading...",
       "MEDIA_UPLOADED": "File ready: {name}",
@@ -57,7 +53,9 @@
       "MEDIA_ERROR_EMPTY": "The file is empty.",
       "MEDIA_ERROR_INVALID_TYPE": "This file type is not accepted for this header.",
       "MEDIA_ERROR_TOO_LARGE": "The file is larger than {max} MB.",
-      "MEDIA_ERROR_UPLOAD_FAILED": "The file could not be uploaded to WhatsApp. Try again."
+      "MEDIA_ERROR_UPLOAD_FAILED": "The file could not be uploaded to WhatsApp. Try again.",
+      "BUTTON_CODE": "Code for “{name}”",
+      "BUTTON_LINK": "Link for “{name}”"
     },
     "SEND_CENTER": {
       "TEMPLATE_SELECTED": "Selected template: {name}",
@@ -179,7 +177,7 @@
       "USE_TEXT": "Use “{text}”",
       "SEARCH_OR_TYPE": "Search or type…",
       "REMOVE_VALUE": "Remove",
-      "MISSING_DATA_HINT": "Pending variable: {variables}. Type it when sending."
+      "MISSING_DATA_HINT": "{count} value to fill in | {count} values to fill in"
     }
   }
 }

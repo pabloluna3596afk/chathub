@@ -1,11 +1,14 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, shallowMount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import ConversationView from '../ConversationView.vue';
+
+const openSalePanel = vi.hoisted(() => vi.fn());
 
 vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({
     uiSettings: {},
     updateUISettings: vi.fn(),
+    openSalePanel,
     isOnExpandedLayout: false,
   }),
 }));
@@ -54,5 +57,26 @@ describe('ConversationView', () => {
     expect(Array.isArray(wrapper.vm.chatList)).toBe(true);
     expect(setActiveChat).toHaveBeenCalledOnce();
     expect(setActiveChat.mock.calls[0][1].data).toEqual({ id: 2 });
+  });
+
+  it.each([
+    ['sale', 1],
+    [undefined, 0],
+  ])('opens the sale panel for links with panel=%s', (panel, calls) => {
+    openSalePanel.mockClear();
+    const wrapper = shallowMount(ConversationView, {
+      props: { conversationId: 1 },
+      global: {
+        mocks: {
+          $store: {
+            getters: { getAllConversations: [], getSelectedChat: {} },
+            dispatch: vi.fn().mockResolvedValue(),
+          },
+          $route: { query: { panel } },
+        },
+      },
+    });
+    expect(openSalePanel).toHaveBeenCalledTimes(calls);
+    wrapper.unmount();
   });
 });

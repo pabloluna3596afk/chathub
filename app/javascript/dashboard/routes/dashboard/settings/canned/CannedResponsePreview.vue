@@ -16,6 +16,12 @@ import {
 import { CHAT_SKIN } from 'dashboard/helper/chatSkin';
 import FileCard from 'dashboard/components-next/message/media/FileCard.vue';
 import MessageFormatter from 'shared/helpers/MessageFormatter';
+import { variableExample } from 'dashboard/components-next/variable/variableExamples';
+import VariablePreviewWarning from 'dashboard/components-next/variable/VariablePreviewWarning.vue';
+import {
+  unknownVariablesIn,
+  withoutUnknownVariables,
+} from 'dashboard/components-next/variable/variablePreview';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
@@ -59,12 +65,14 @@ const STATUS_DOT_CLASSES = {
   blocked: 'bg-n-ruby-9',
 };
 
-const { t, te } = useI18n();
+const { t } = useI18n();
 const { currentAccount } = useAccount();
-const { bindings } =
-  props.variableBindings === null
-    ? useTemplateBindings('message')
-    : { bindings: computed(() => props.variableBindings) };
+const { bindings, status } = useTemplateBindings('message');
+const unknown = computed(() =>
+  !status || status.value === 'ready'
+    ? unknownVariablesIn([props.content], bindings.value, true)
+    : []
+);
 
 const selectedChannel = ref(null);
 const showAllChanges = ref(false);
@@ -95,12 +103,8 @@ const previews = computed(() => {
     };
     const variables = { ...contextValues };
     bindings.value.forEach(binding => {
-      const aliasKey = `VARIABLE_PICKER.LABELS.${binding.name}`;
-      const pathKey = `VARIABLES.LABELS.${binding.reference.path}`;
-      let label = binding.label;
-      if (te(aliasKey)) label = t(aliasKey);
-      else if (te(pathKey)) label = t(pathKey);
-      const value = contextValues[binding.reference.path] ?? label;
+      const value =
+        contextValues[binding.reference.path] ?? variableExample(binding, t);
       [binding.key, ...binding.legacyPaths].forEach(key => {
         variables[key] = value;
       });
@@ -108,7 +112,11 @@ const previews = computed(() => {
 
     const preview = adaptCannedResponse(
       {
-        content: resolveVariablesInMessage(props.content, variables),
+        content: withoutUnknownVariables(
+          resolveVariablesInMessage(props.content, variables),
+          unknown.value,
+          true
+        ),
         files: uploadedFiles,
         inline_images: props.inlineImages,
       },
@@ -318,7 +326,7 @@ const visibleChanges = computed(() =>
           <div :key="preview.inbox.id" class="flex min-w-0 flex-col gap-3 p-3">
             <div class="flex items-center justify-between gap-3">
               <span
-                v-if="!isEmpty"
+                v-if="!isEmpty && !unknown.length"
                 class="flex min-w-0 items-center gap-1.5 text-xs text-n-slate-11"
               >
                 <span
@@ -329,6 +337,7 @@ const visibleChanges = computed(() =>
               </span>
             </div>
 
+            <VariablePreviewWarning :expressions="unknown" />
             <p v-if="isEmpty" class="mb-0 text-body-main text-n-slate-10">
               {{ t('CANNED_MGMT.PREVIEW.EMPTY') }}
             </p>

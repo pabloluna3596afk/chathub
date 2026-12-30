@@ -145,6 +145,7 @@ onMounted(() => store.dispatch('inboxes/get'));
       </h3>
       <CannedResponsePreview
         v-model:content="v$.content.$model"
+        v-overlay-scrollbar
         editable
         class="min-h-0 overflow-y-auto p-3.5"
         :inboxes="inboxes || []"

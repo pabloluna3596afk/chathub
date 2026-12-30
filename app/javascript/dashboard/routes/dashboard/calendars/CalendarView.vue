@@ -483,7 +483,7 @@ onMounted(async () => {
         v-model="selectedPersonId"
         chat-menu
         compact-rows
-        show-thumbnails
+        has-thumbnail
         class="!w-fit col-span-2 min-w-0 max-w-full"
         :options="personOptions"
         :placeholder="$t('APPOINTMENTS_SETUP.PEOPLE')"
@@ -676,7 +676,10 @@ onMounted(async () => {
             @slot-click="openCreate"
             @event-click="openEvent"
           />
-          <div class="md:hidden flex-1 overflow-auto px-4 py-4">
+          <div
+            v-overlay-scrollbar
+            class="md:hidden flex-1 overflow-auto px-4 py-4"
+          >
             <div class="flex flex-col gap-4">
               <section
                 v-for="group in weekGroups"

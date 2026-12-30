@@ -85,6 +85,17 @@ export default {
         })),
       ];
     },
+    actionParamsSelectValue() {
+      if (this.action_name !== 'move_opportunity_stage') {
+        return this.action_params;
+      }
+      const id = Array.isArray(this.action_params)
+        ? this.action_params[0]
+        : this.action_params;
+      return id == null
+        ? null
+        : this.dropdownValues.find(option => option.id === id) || null;
+    },
     action_name: {
       get() {
         if (!this.modelValue) return null;
@@ -103,6 +114,9 @@ export default {
       },
       set(value) {
         const payload = this.modelValue || {};
+        if (this.action_name === 'move_opportunity_stage') {
+          value = value?.id ? [Number(value.id)] : [];
+        }
         this.$emit('update:modelValue', { ...payload, action_params: value });
         this.$emit('input', { ...payload, action_params: value });
       },
@@ -208,6 +222,7 @@ export default {
       this.$emit('input', payload);
     },
     defaultActionParams(actionName) {
+      if (actionName === 'move_opportunity_stage') return [];
       if (
         [
           'update_contact_custom_attribute',
@@ -275,7 +290,7 @@ export default {
         <template v-if="showActionInput && !isVerticalLayout">
           <SingleSelect
             v-if="inputType === 'search_select'"
-            v-model="action_params"
+            :model-value="actionParamsSelectValue"
             :compact="isMacro"
             :options="assignmentOptions"
             :dropdown-max-height="dropdownMaxHeight"
@@ -283,6 +298,7 @@ export default {
               'min-w-0 flex-1 max-sm:basis-full': isMacro,
               'max-sm:order-3 max-sm:w-full': action_name === 'assign_agent',
             }"
+            @update:model-value="action_params = $event"
           />
           <MultiSelect
             v-else-if="inputType === 'multi_select'"
@@ -366,20 +382,17 @@ export default {
         enable-variables
         :placeholder="$t('AUTOMATION.ACTION.TEAM_MESSAGE_INPUT_PLACEHOLDER')"
         class="[&_.ProseMirror-menubar]:hidden px-3 py-1 bg-n-alpha-1 rounded-lg outline outline-1 outline-n-weak dark:outline-n-strong"
-      />
-      <div
-        v-if="inputType === 'textarea'"
-        class="flex flex-wrap items-center justify-between gap-2 mt-1"
       >
-        <span class="min-w-0 flex-1 basis-40 text-xs text-n-slate-11">
-          {{ $t('AUTOMATION.ACTION.VARIABLES_HINT') }}
-        </span>
-        <InsertVariableButton
-          context="automation"
-          @insert="insertMessageVariable"
-          @close="$refs.messageEditor.focusEditorInputField(null)"
-        />
-      </div>
+        <template #footer>
+          <div class="flex items-center py-1">
+            <InsertVariableButton
+              context="automation"
+              @insert="insertMessageVariable"
+              @close="$refs.messageEditor.focusEditorInputField(null)"
+            />
+          </div>
+        </template>
+      </WootMessageEditor>
       <div
         v-if="showDeliveryOptions"
         class="flex flex-col gap-1.5 rounded-lg border border-dashed border-n-weak px-3 py-2"

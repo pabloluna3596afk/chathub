@@ -5,6 +5,7 @@ import CaptainInboxesAPI from 'dashboard/api/captain/inboxes';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { nextTick } from 'vue';
 import WhatsAppTemplateParser from 'dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue';
+import TemplateDataField from 'dashboard/components-next/whatsapp/send-center/TemplateDataField.vue';
 
 const { getConnections, getCalendars, getCaptainInboxes, inboxes } = vi.hoisted(
   () => ({
@@ -114,6 +115,21 @@ describe('AssistantAppointmentsForm', () => {
     getCalendars
       .mockReset()
       .mockResolvedValue({ data: { payload: CALENDARS } });
+  });
+
+  it('loads linked inboxes when the assistant arrives after the form mounts', async () => {
+    getCaptainInboxes.mockClear();
+    const wrapper = await mountForm({ id: undefined, config: {} });
+    expect(getCaptainInboxes).not.toHaveBeenCalled();
+
+    await wrapper.setProps({ assistant: { id: 2, config: {} } });
+    await flushPromises();
+
+    expect(getCaptainInboxes).toHaveBeenCalledWith({
+      assistantId: 2,
+      signal: expect.any(AbortSignal),
+    });
+    wrapper.unmount();
   });
 
   it('queues per-inbox permissions and submits them with Update', async () => {
@@ -608,10 +624,11 @@ describe('AssistantAppointmentsForm', () => {
     const parser = wrapper => wrapper.findComponent(WhatsAppTemplateParser);
 
     const fillParser = async (wrapper, values) => {
-      const inputs = parser(wrapper).findAll('input[type="text"]');
+      const inputs = parser(wrapper).findAllComponents(TemplateDataField);
       for (let index = 0; index < values.length; index += 1) {
+        inputs[index].vm.$emit('change', values[index]);
         // eslint-disable-next-line no-await-in-loop
-        await inputs[index].setValue(values[index]);
+        await nextTick();
       }
     };
 
@@ -732,8 +749,8 @@ describe('AssistantAppointmentsForm', () => {
 
       expect(
         parser(wrapper)
-          .findAll('input[type="text"]')
-          .map(input => input.element.value)
+          .findAllComponents(TemplateDataField)
+          .map(input => input.props('expression'))
       ).toEqual([
         '{{ appointment.title }}',
         '{{ contact.name }}',
@@ -771,8 +788,8 @@ describe('AssistantAppointmentsForm', () => {
 
       expect(
         parser(wrapper)
-          .findAll('input[type="text"]')
-          .map(input => input.element.value)
+          .findAllComponents(TemplateDataField)
+          .map(input => input.props('expression'))
       ).toEqual(['']);
     });
   });

@@ -1,0 +1,110 @@
+[
+  {
+    "file": "app/javascript/dashboard/components-next/calendar/InvitationEditor.vue",
+    "tag": "WootMessageEditor",
+    "classes": "[&_.ProseMirror]:min-h-48 [&_.ProseMirror]:max-h-80 [&_.ProseMirror]:overflow-y-auto",
+    "reason": "Editor or virtualized list: owns its scrolling DOM; integrating the directive here would target a component boundary."
+  },
+  {
+    "file": "app/javascript/dashboard/components-next/copilot/CopilotInput.vue",
+    "tag": "textarea",
+    "classes": "NATIVE_SCROLLBAR_CLASS w-full reset-base bg-n-alpha-3 ltr:pl-4 ltr:pr-12 rtl:pl-12 rtl:pr-4 py-3 text-sm border border-n-weak rounded-lg focus:outline-0 focus:outline-none focus:ring-2 focus:ring-n-blue-11 focus:border-n-blue-11 resize-none overflow-y-auto max-h-[200px] mb-0 text-n-slate-12",
+    "reason": "Native text editing control: preserves caret, selection and resizing; cannot contain an SVG."
+  },
+  {
+    "file": "app/javascript/dashboard/components-next/whatsapp/send-center/SendCenter.vue",
+    "tag": "component",
+    "classes": "flex min-h-0 min-w-0 flex-1 flex-col gap-3 [&>[data-template-preview]]:flex [&>[data-template-preview]]:min-h-0 [&>[data-template-preview]]:flex-1 [&>[data-template-fields]:empty]:hidden [&>[data-template-fields]:not(:empty)]:max-h-40 [&>[data-template-fields]]:shrink-0 [&>[data-template-fields]]:overflow-y-auto",
+    "reason": "Component forwards overflow classes to its own surface; changing its DOM requires a separate consumer review."
+  },
+  {
+    "file": "app/javascript/dashboard/components/widgets/conversation/MessagesView.vue",
+    "tag": "MessageList",
+    "classes": "conversation-panel relative z-0 flex min-h-0 flex-shrink flex-grow basis-px flex-col overflow-y-auto [scrollbar-gutter:stable] m-0 pb-4",
+    "reason": "Overflow classes fall through to the ul in components-next/message/MessageList.vue, which uses the shared directive."
+  },
+  {
+    "file": "app/javascript/dashboard/components/widgets/conversation/ReplyBox.vue",
+    "tag": "WootMessageEditor",
+    "classes": "reply-box__editor input popover-prosemirror-menu rounded-2xl bg-n-alpha-1 px-3 py-2 max-sm:[&_.empty-node::before]:max-w-full max-sm:[&_.empty-node::before]:overflow-hidden max-sm:[&_.empty-node::before]:text-ellipsis max-sm:[&_.empty-node::before]:whitespace-nowrap max-md:[&_.resizable-editor-body]:!h-auto max-md:[&_.resizable-editor-body]:!min-h-[max(1.5rem,calc(var(--editor-height)-4rem))] max-md:[&_.resizable-editor-body]:!max-h-[max(7.5rem,var(--editor-height))] max-md:[&_.resizable-editor-body]:overflow-y-auto {\n            '!bg-n-amber-12/5': isPrivate,\n            'text-n-slate-11': isEditorDisabled,\n            '!rounded-t-none': shouldShowReplyToMessage,\n          }",
+    "reason": "Editor or virtualized list: owns its scrolling DOM; integrating the directive here would target a component boundary."
+  },
+  {
+    "file": "app/javascript/dashboard/components/widgets/conversation/linear/LinkIssue.vue",
+    "tag": "FilterListDropdown",
+    "classes": "left-0 flex flex-col w-full overflow-y-auto h-fit !max-h-[160px] md:left-auto md:right-0 top-10",
+    "reason": "Overflow classes fall through to components/ui/Dropdown/DropdownList.vue, which uses the shared directive."
+  },
+  {
+    "file": "app/javascript/dashboard/components/widgets/conversation/linear/SearchableDropdown.vue",
+    "tag": "FilterListDropdown",
+    "classes": "left-0 flex flex-col w-full overflow-y-auto h-fit !max-h-[160px] md:left-auto md:right-0 top-10",
+    "reason": "Overflow classes fall through to components/ui/Dropdown/DropdownList.vue, which uses the shared directive."
+  },
+  {
+    "file": "app/javascript/dashboard/routes/dashboard/conversation/SidebarVisibilityMenu.vue",
+    "tag": "Draggable",
+    "classes": "NATIVE_SCROLLBAR_CLASS opacity-50 max-h-[min(60vh,32rem)] overflow-y-auto min-h-0 px-2",
+    "reason": "Sortable item indices depend on the list DOM: keep its existing thin scrollbar until the drag surface can host an external shared rail."
+  },
+  {
+    "file": "app/javascript/dashboard/routes/dashboard/settings/captain/components/ModelDropdown.vue",
+    "tag": "DropdownBody",
+    "classes": "absolute right-0 top-full mt-1 min-w-64 z-50 max-h-96 [&>ul]:max-h-96 [&>ul]:overflow-y-scroll",
+    "reason": "Overflow classes fall through to dropdown-menu/base/DropdownBody.vue, which uses the shared directive."
+  },
+  {
+    "file": "app/javascript/dashboard/routes/dashboard/settings/reports/components/Filters/v3/ActiveFilterChip.vue",
+    "tag": "FilterListDropdown",
+    "classes": "flex flex-col w-[240px] overflow-y-auto left-0 md:left-auto md:right-0 top-10",
+    "reason": "Overflow classes fall through to components/ui/Dropdown/DropdownList.vue, which uses the shared directive."
+  },
+  {
+    "file": "app/javascript/dashboard/routes/dashboard/settings/reports/components/Filters/v3/AddFilterChip.vue",
+    "tag": "FilterListDropdown",
+    "classes": "flex flex-col w-[216px] overflow-y-auto top-0 left-36",
+    "reason": "Overflow classes fall through to components/ui/Dropdown/DropdownList.vue, which uses the shared directive."
+  },
+  {
+    "file": "app/javascript/dashboard/routes/dashboard/settings/templates/Index.vue",
+    "tag": "SettingsLayout",
+    "classes": "max-md:!h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] max-md:min-h-0 max-md:overflow-hidden max-md:[&>main]:flex-1 max-md:[&>main]:min-h-0 max-md:[&>main]:overflow-y-auto",
+    "reason": "The main element in SettingsLayout.vue uses the shared directive; these are responsive classes forwarded to it."
+  },
+  {
+    "file": "app/javascript/dashboard/routes/dashboard/settings/templates/flows/FlowBuilderPage.vue",
+    "tag": "pre",
+    "classes": "NATIVE_SCROLLBAR_CLASS p-3 m-0 overflow-auto font-mono text-xs border rounded-lg max-h-[60vh] border-n-weak bg-n-alpha-2 text-n-slate-12",
+    "reason": "Code sample: preserves whitespace and horizontal navigation."
+  },
+  {
+    "file": "app/javascript/widget/components/PreChat/Form.vue",
+    "tag": "FormKit",
+    "classes": "`flex flex-col flex-1 w-full p-6 overflow-y-auto ${NATIVE_SCROLLBAR_CLASS}`",
+    "reason": "Editor or virtualized list: owns its scrolling DOM; integrating the directive here would target a component boundary."
+  },
+  {
+    "file": "app/javascript/dashboard/components/widgets/WootWriter/Editor.vue",
+    "tag": "style",
+    "classes": "@apply overflow-auto;",
+    "reason": "Editor scroll surface preserves caret and resize behavior; managed by the editor."
+  },
+  {
+    "file": "app/javascript/dashboard/components/widgets/conversation/EmptyState/EmptyState.vue",
+    "tag": "script",
+    "classes": "? 'h-full overflow-auto w-full'",
+    "reason": "Computed overflow classes are applied to the root using the shared directive."
+  },
+  {
+    "file": "app/javascript/dashboard/components/widgets/conversation/ResizableEditorWrapper.vue",
+    "tag": "style",
+    "classes": "@apply overflow-auto;",
+    "reason": "Editor scroll surface preserves caret and resize behavior; managed by the editor."
+  },
+  {
+    "file": "app/javascript/dashboard/components-next/variable/TemplateVariableInput.vue",
+    "tag": "div",
+    "classes": "[&_.ProseMirror-menubar]:!hidden [&_.ProseMirror-menubar-wrapper]:!gap-0 [&_.ProseMirror]:!m-0 [&_.ProseMirror]:!border-0 [&_.ProseMirror]:!text-[0.8125rem] [&_.ProseMirror]:!leading-5 [&_.ProseMirror]:!outline-none [&_.ProseMirror]:!shadow-none [&_.ProseMirror_p]:!m-0 [&_.ProseMirror_p]:!leading-5 \n          multiline\n            ? '[&_.ProseMirror]:!min-h-32 [&_.ProseMirror]:!p-3 [&_.ProseMirror]:!whitespace-pre-wrap'\n            : '[&_.ProseMirror]:!min-h-[1.875rem] [&_.ProseMirror]:!max-h-24 [&_.ProseMirror]:overflow-auto [&_.ProseMirror]:!py-[0.3125rem] [&_.ProseMirror]:!ps-3 [&_.ProseMirror]:!pe-9 [&_.ProseMirror]:!whitespace-pre'\n        ",
+    "reason": "The compact variable editor owns its ProseMirror scroll surface to preserve selection and caret. It uses NATIVE_SCROLLBAR_CLASS on that editor, matching WootWriter/Editor.vue."
+  }
+]
