@@ -1,7 +1,14 @@
 import { shallowMount } from '@vue/test-utils';
 import Index from './Index.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+
+vi.mock('@vueuse/core', async importOriginal => {
+  const { ref } = await import('vue');
+  return {
+    ...(await importOriginal()),
+    useBreakpoints: () => ({ smaller: () => ref(true) }),
+  };
+});
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('./AddSLA.vue', () => ({
@@ -46,10 +53,7 @@ const mountIndex = (dispatch, records = slas) =>
           emits: ['update:searchQuery'],
           template: '<div />',
         },
-        ListCard: {
-          ...ListCard,
-          template: '<div><slot name="chips"/></div>',
-        },
+        CompactTable: false,
         WootModal: { template: '<div><slot/></div>' },
         WootDeleteModal: {
           name: 'WootDeleteModal',
@@ -78,19 +82,22 @@ const mountIndex = (dispatch, records = slas) =>
 describe('SLA responsive list', () => {
   it('keeps the mobile cards and desktop table on the filtered SLA list', async () => {
     const wrapper = mountIndex(vi.fn().mockResolvedValue());
-    let cards = wrapper.findAllComponents(ListCard);
-    expect(cards.map(card => card.props('title'))).toEqual([
+    let cards = wrapper.findAll('[data-compact-card]');
+    expect(cards.map(card => card.get('span.font-medium').text())).toEqual([
       'Priority support',
       'Standard',
     ]);
-    expect(cards[0].props('menuItems').map(item => item.action)).toEqual([
-      'delete',
-    ]);
+    expect(
+      wrapper
+        .getComponent(CompactTable)
+        .props('rowActions')(slas[0])
+        .map(item => item.action)
+    ).toEqual(['delete']);
     expect(cards[0].text()).toContain('SLA.LIST.BUSINESS_HOURS_ON');
     expect(cards[0].text()).toContain('SLA.LIST.TABLE_HEADER.BUSINESS_HOURS');
-    expect(cards[0].text()).toContain('SLA.FORM.FIRST_RESPONSE_TIME.LABEL');
-    expect(cards[0].text()).toContain('SLA.FORM.NEXT_RESPONSE_TIME.LABEL');
-    expect(cards[0].text()).toContain('SLA.FORM.RESOLUTION_TIME.LABEL');
+    expect(cards[0].text()).toContain('SLA.LIST.TABLE_HEADER.FIRST_RESPONSE');
+    expect(cards[0].text()).toContain('SLA.LIST.TABLE_HEADER.NEXT_RESPONSE');
+    expect(cards[0].text()).toContain('SLA.LIST.TABLE_HEADER.RESOLUTION');
     expect(cards[0].text()).toContain('5m');
     const table = wrapper.getComponent(CompactTable);
     expect(
@@ -109,9 +116,9 @@ describe('SLA responsive list', () => {
       .getComponent({ name: 'BaseSettingsHeader' })
       .vm.$emit('update:searchQuery', 'standard');
     await wrapper.vm.$nextTick();
-    cards = wrapper.findAllComponents(ListCard);
+    cards = wrapper.findAll('[data-compact-card]');
     expect(cards).toHaveLength(1);
-    expect(cards[0].props('title')).toBe('Standard');
+    expect(cards[0].text()).toContain('Standard');
     expect(wrapper.getComponent(CompactTable).props('rows')).toEqual([slas[1]]);
     wrapper.unmount();
   });
@@ -122,16 +129,16 @@ describe('SLA responsive list', () => {
       { ...sla, first_response_time_threshold: null },
     ]);
 
-    expect(wrapper.getComponent(ListCard).text()).toContain('—');
+    expect(wrapper.get('[data-compact-card]').text()).toContain('—');
     wrapper.unmount();
   });
 
   it('opens the existing confirmation before deleting from a card', async () => {
     const dispatch = vi.fn().mockResolvedValue();
     const wrapper = mountIndex(dispatch);
-    const [card] = wrapper.findAllComponents(ListCard);
+    const table = wrapper.getComponent(CompactTable);
 
-    await card.vm.$emit('action', { action: 'delete' });
+    await table.vm.$emit('action', { row: slas[0], action: 'delete' });
     const dialog = wrapper.getComponent({ name: 'WootDeleteModal' });
     expect(dialog.props('show')).toBe(true);
     expect(dispatch).not.toHaveBeenCalledWith('sla/delete', 1);

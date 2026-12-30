@@ -3,7 +3,6 @@ import { useAlert } from 'dashboard/composables';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import CustomRoleModal from './component/CustomRoleModal.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
@@ -18,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { picoSearch } from '@chatwoot/pico-search';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 
 const store = useStore();
 const { currentAccount, accountScopedRoute } = useAccount();
@@ -31,7 +31,6 @@ const selectedRole = ref(null);
 const loading = ref({});
 const showDeleteConfirmationPopup = ref(false);
 const activeResponse = ref({});
-const searchQuery = ref('');
 
 const isFeatureEnabledOnAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
@@ -68,11 +67,8 @@ const records = computed(() => {
   }));
 });
 
-const filteredRecords = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return records.value;
-  return picoSearch(records.value, query, ['name', 'description']);
-});
+const searchRecords = (items, query) =>
+  picoSearch(items, query, ['name', 'description']);
 const uiFlags = useMapGetter('customRole/getUIFlags');
 
 const deleteConfirmText = computed(
@@ -232,14 +228,8 @@ const handleAction = ({ row, action }) => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('CUSTOM_ROLE.HEADER')"
         :description="$t('CUSTOM_ROLE.DESCRIPTION')"
-        :search-placeholder="$t('CUSTOM_ROLE.SEARCH_PLACEHOLDER')"
-        :count="filteredRecords.length"
-        :total-label="
-          records.length ? $t('CUSTOM_ROLE.COUNT', { n: records.length }) : ''
-        "
       >
         <template #actions>
           <SettingsHeaderAction
@@ -262,15 +252,15 @@ const handleAction = ({ row, action }) => {
       />
     </template>
     <template #body>
-      <CompactTable
+      <ListTable
         :label="$t('CUSTOM_ROLE.HEADER')"
         :columns="columns"
-        :rows="filteredRecords"
+        :rows="records"
+        :search="searchRecords"
+        :search-placeholder="$t('CUSTOM_ROLE.SEARCH_PLACEHOLDER')"
+        :count-label="count => t('CUSTOM_ROLE.COUNT', { n: count })"
         :empty-message="$t('CUSTOM_ROLE.LIST.404')"
       >
-        <template v-if="searchQuery.trim()" #empty>
-          <ListNoResults :query="searchQuery" @clear="searchQuery = ''" />
-        </template>
         <template #title="{ row }">
           <span class="inline-flex items-center gap-2">
             {{ row.name }}
@@ -356,7 +346,7 @@ const handleAction = ({ row, action }) => {
             </template>
           </MenuPopover>
         </template>
-      </CompactTable>
+      </ListTable>
       <p
         v-if="isBehindAPaywall"
         id="custom-role-plan"

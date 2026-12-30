@@ -32,6 +32,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def index
     @contacts = fetch_contacts(resolved_contacts)
     @contacts_count = @contacts.total_count
+    @unfiltered_contacts_count = @contacts_count
     preload_contact_list_labels
   end
 
@@ -40,7 +41,9 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
 
     # Without a label the search also finds visitors who only left a name, whom the list itself leaves out.
     base = params[:labels].present? ? resolved_contacts : visible_contacts
+    @unfiltered_contacts_count = base.count
     contacts = base.text_search(params[:q])
+    @total_contacts_count = contacts.count
     @contacts = fetch_contacts_with_has_more(contacts)
     preload_contact_list_labels
   end
@@ -72,6 +75,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
                   .get_available_contact_ids(Current.account.id))
     @contacts = fetch_contacts(contacts)
     @contacts_count = @contacts.total_count
+    @unfiltered_contacts_count = @contacts_count
     preload_contact_list_labels
   end
 
@@ -82,6 +86,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def filter
     result = ::Contacts::FilterService.new(Current.account, Current.user, params.permit!).perform
     contacts = result[:contacts]
+    @unfiltered_contacts_count = resolved_contacts.count
     @contacts_count = result[:count]
     if params[:q].present?
       contacts = contacts.text_search(params[:q])

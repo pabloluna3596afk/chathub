@@ -75,16 +75,21 @@ describe Labels::DestroyService do
       ).perform
     end
 
-    it 'invalidates filtered counts when conversation label associations are removed' do
+    it 'invalidates filtered counts only after the association removal commits' do
       account.enable_features!(:unread_count_for_filters)
+      after_commit = nil
+      allow(ActiveRecord).to receive(:after_all_transactions_commit) { |&callback| after_commit = callback }
+      version = store.conversation_version(account.id)
 
-      expect do
-        described_class.new(
-          label_title: label.title,
-          account_id: account.id,
-          label_deleted_at: label_deleted_at
-        ).perform
-      end.to change { store.conversation_version(account.id) }.by(1)
+      described_class.new(
+        label_title: label.title,
+        account_id: account.id,
+        label_deleted_at: label_deleted_at
+      ).perform
+
+      expect(store.conversation_version(account.id)).to eq(version)
+      expect(after_commit).to be_a(Proc)
+      expect { after_commit.call }.to change { store.conversation_version(account.id) }.by(1)
     end
 
     it 'does not remove label associations created after the label was deleted' do

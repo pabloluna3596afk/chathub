@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, onMounted, reactive, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
 import { debounce } from '@chatwoot/utils';
+import { initialTableState } from 'dashboard/components-next/compact-table/useListTable';
 import { useCompaniesStore } from 'dashboard/stores/companies';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -34,10 +35,7 @@ const companies = computed(() => companiesStore.getCompaniesList);
 const meta = computed(() => companiesStore.getMeta);
 const uiFlags = computed(() => companiesStore.getUIFlags);
 
-const searchQuery = computed(() => route.query?.search || '');
-const searchValue = ref(searchQuery.value);
 const createCompanyDialogRef = ref(null);
-const pageNumber = computed(() => Number(route.query?.page) || 1);
 const loadError = ref('');
 const hasLoadError = ref(false);
 const hasLoaded = ref(false);
@@ -53,70 +51,36 @@ const parseSortSettings = (sortString = '') => {
 
 const { companies_sort_by: companySortBy = DEFAULT_SORT_FIELD } =
   uiSettings.value ?? {};
-const { sort: initialSort, order: initialOrder } =
-  parseSortSettings(companySortBy);
+const { sort: initialSort, order: initialOrder } = parseSortSettings(
+  route.query.sort || companySortBy
+);
 
-const sortState = reactive({
-  activeSort: initialSort,
-  activeOrdering: initialOrder,
+const tableState = ref({
+  ...initialTableState(),
+  query: route.query.search || '',
+  page: Number(route.query.page) || 1,
+  sort: initialSort,
+  order: initialOrder,
 });
-
-const activeSort = computed(() => sortState.activeSort);
-const activeOrdering = computed(() => sortState.activeOrdering);
 
 const isFetchingList = computed(() => uiFlags.value.fetchingList);
 const isCreatingCompany = computed(() => uiFlags.value.creatingItem);
 
-const buildSortAttr = () =>
-  `${sortState.activeOrdering}${sortState.activeSort}`;
-
-const sortParam = computed(() => buildSortAttr());
-
-const updateURLParams = (page, search = '', sort = '') => {
-  const query = {
-    ...route.query,
-    page: page.toString(),
-  };
-
-  if (search) {
-    query.search = search;
-  } else {
-    delete query.search;
-  }
-
-  if (sort) {
-    query.sort = sort;
-  } else {
-    delete query.sort;
-  }
-
+const updateURLParams = () => {
+  const { page, query: search, sort, order } = tableState.value;
+  const query = { ...route.query, page: String(page), sort: `${order}${sort}` };
+  if (search) query.search = search;
+  else delete query.search;
   router.replace({ query });
 };
 
-const fetchCompanies = async (page, search, sort) => {
+const fetchCompanies = async () => {
   if (!companiesEnabled.value) return;
-  const currentPage = page ?? pageNumber.value;
-  const currentSearch = search ?? searchQuery.value;
-  const currentSort = sort ?? sortParam.value;
-
-  // Only update URL if arguments were explicitly provided
-  if (page !== undefined || search !== undefined || sort !== undefined) {
-    updateURLParams(currentPage, currentSearch, currentSort);
-  }
-
+  const { page, query: search, sort, order } = tableState.value;
   try {
-    if (currentSearch) {
-      await companiesStore.search({
-        search: currentSearch,
-        page: currentPage,
-        sort: currentSort,
-      });
-    } else {
-      await companiesStore.get({
-        page: currentPage,
-        sort: currentSort,
-      });
-    }
+    if (search)
+      await companiesStore.search({ search, page, sort: `${order}${sort}` });
+    else await companiesStore.get({ page, sort: `${order}${sort}` });
     hasLoaded.value = true;
     loadError.value = '';
     hasLoadError.value = false;
@@ -125,15 +89,15 @@ const fetchCompanies = async (page, search, sort) => {
     hasLoadError.value = true;
   }
 };
-
-const onSearch = debounce(query => {
-  searchValue.value = query;
-  fetchCompanies(1, query, sortParam.value);
-}, DEBOUNCE_DELAY);
-
-const onPageChange = page => {
-  fetchCompanies(page, searchValue.value, sortParam.value);
-};
+const searchCompanies = debounce(fetchCompanies, DEBOUNCE_DELAY);
+watch(tableState, (value, previous) => {
+  updateURLParams();
+  if (value.sort !== previous.sort || value.order !== previous.order) {
+    updateUISettings({ companies_sort_by: `${value.order}${value.sort}` });
+  }
+  if (value.query !== previous.query) searchCompanies();
+  else fetchCompanies();
+});
 
 const showCompany = companyId => {
   router.push({
@@ -160,28 +124,8 @@ const createCompany = async company => {
   }
 };
 
-const handleSort = async ({ sort, order }) => {
-  Object.assign(sortState, { activeSort: sort, activeOrdering: order });
-
-  await updateUISettings({
-    companies_sort_by: buildSortAttr(),
-  });
-
-  fetchCompanies(1, searchValue.value, buildSortAttr());
-};
-
-// On a page reload the account arrives after this page is mounted.
-watch(companiesEnabled, () => fetchCompanies());
-
-onMounted(() => {
-  searchValue.value = searchQuery.value;
-
-  if (!route.query.sort && sortParam.value !== DEFAULT_SORT_FIELD) {
-    updateURLParams(pageNumber.value, searchQuery.value, sortParam.value);
-  }
-
-  fetchCompanies();
-});
+watch(companiesEnabled, fetchCompanies);
+onMounted(fetchCompanies);
 </script>
 
 <template>
@@ -194,62 +138,33 @@ onMounted(() => {
   </div>
   <CompaniesListLayout
     v-else-if="companiesEnabled"
-    :search-value="searchValue"
     :header-title="t('COMPANIES.HEADER')"
-    :current-page="pageNumber"
-    :total-items="Number(meta.totalCount || 0)"
-    :active-sort="activeSort"
-    :active-ordering="activeOrdering"
-    :is-fetching-list="isFetchingList"
-    :show-pagination-footer="!!companies.length"
-    @update:current-page="onPageChange"
-    @update:sort="handleSort"
-    @search="onSearch"
     @create="openCreateCompanyDialog"
   >
-    <div data-testid="companies-content" :aria-busy="isFetchingList">
-      <CompaniesTable
-        v-if="isFetchingList && !hasLoaded && !hasLoadError"
-        is-loading
-        :active-sort="activeSort"
-        :active-ordering="activeOrdering"
-      />
+    <div
+      data-testid="companies-content"
+      class="flex min-h-0 flex-1 flex-col"
+      :aria-busy="isFetchingList"
+    >
       <LoadErrorNotice
-        v-else-if="hasLoadError && !hasLoaded"
+        v-if="hasLoadError"
+        :compact="hasLoaded"
         :title="t('COMPANIES.LOAD_ERROR')"
         :message="loadError"
         :retry-label="t('INTERNAL_TASKS.KANBAN.RETRY')"
         :retrying="isFetchingList"
-        @retry="fetchCompanies()"
+        @retry="fetchCompanies"
       />
-      <div v-else>
-        <LoadErrorNotice
-          v-if="hasLoadError"
-          compact
-          :title="t('COMPANIES.LOAD_ERROR')"
-          :message="loadError"
-          :retry-label="t('INTERNAL_TASKS.KANBAN.RETRY')"
-          :retrying="isFetchingList"
-          @retry="fetchCompanies()"
-        />
-        <div
-          v-if="companies.length === 0"
-          class="flex items-center justify-center p-8"
-        >
-          <span class="text-n-slate-11 text-base">{{
-            t('COMPANIES.EMPTY_STATE.TITLE')
-          }}</span>
-        </div>
-        <CompaniesTable
-          v-else
-          :companies="companies"
-          :is-updating="isFetchingList"
-          :active-sort="activeSort"
-          :active-ordering="activeOrdering"
-          @update:sort="handleSort"
-          @show-company="showCompany"
-        />
-      </div>
+      <CompaniesTable
+        v-if="!hasLoadError || hasLoaded"
+        v-model:state="tableState"
+        :companies="companies"
+        :total="Number(meta.totalCount || 0)"
+        :unfiltered-total="meta.unfilteredCount"
+        :is-loading="isFetchingList && !hasLoaded"
+        :is-updating="isFetchingList && hasLoaded"
+        @show-company="showCompany"
+      />
     </div>
     <CompanyCreateDialog
       ref="createCompanyDialogRef"

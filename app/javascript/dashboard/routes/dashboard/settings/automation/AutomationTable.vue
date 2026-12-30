@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { formatDelay } from 'dashboard/helper/automationHelper';
 import { summarizeTimeWindow } from 'dashboard/helper/timeWindow';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
 
 const props = defineProps({
@@ -34,20 +34,51 @@ const timeWindowRowSummary = automation => {
   );
 };
 const columns = computed(() => [
-  { key: 'name', label: t('AUTOMATION.LIST.TABLE_HEADER.NAME') },
   {
+    priority: 'essential',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    key: 'name',
+    sortKey: 'name',
+    label: t('AUTOMATION.LIST.TABLE_HEADER.NAME'),
+  },
+  {
+    priority: 'extra',
+    minWidth: 14,
+    maxWidth: 24,
+    name: true,
+    subtitle: true,
     key: 'description',
+    value: row =>
+      [row.description, timeWindowRowSummary(row)].filter(Boolean).join(' · '),
     label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
   },
   {
+    priority: 'essential',
+    minWidth: 6,
+    maxWidth: 10,
     key: 'active',
+    sortKey: 'active',
+    value: row => row.active,
+    cardValueVisible: () => true,
+    filter: {
+      options: [
+        { value: true, label: t('CHOICE_TOGGLE.YES') },
+        { value: false, label: t('CHOICE_TOGGLE.NO') },
+      ],
+    },
     label: t('AUTOMATION.LIST.TABLE_HEADER.ACTIVE'),
-    class: 'w-20',
   },
   {
+    priority: 'extra',
+    minWidth: 14,
+    maxWidth: 17,
     key: 'created_on',
+    sortKey: 'created_on',
+    sortValue: row => row.created_on,
     label: t('AUTOMATION.LIST.TABLE_HEADER.CREATED_ON'),
-    class: 'w-44',
+
     value: row => createdOnLabel(row),
   },
 ]);
@@ -81,7 +112,9 @@ const handleAction = ({ row, action }) => {
 </script>
 
 <template>
-  <CompactTable
+  <ListTable
+    :count-label="count => t('AUTOMATION.COUNT', { n: count })"
+    :search-placeholder="t('AUTOMATION.SEARCH_PLACEHOLDER')"
     :label="$t('AUTOMATION.HEADER')"
     :columns="columns"
     :rows="rows"
@@ -135,5 +168,5 @@ const handleAction = ({ row, action }) => {
         @update:model-value="toggle(row, $event)"
       />
     </template>
-  </CompactTable>
+  </ListTable>
 </template>

@@ -1,4 +1,5 @@
 json.meta do
+  json.unfiltered_count @unfiltered_contacts_count
   json.count @contacts_count
   json.current_page @current_page
 end

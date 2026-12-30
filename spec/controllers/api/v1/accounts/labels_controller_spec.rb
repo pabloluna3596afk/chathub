@@ -115,26 +115,99 @@ RSpec.describe 'Label API', type: :request do
     context 'when it is an authenticated user' do
       let(:admin) { create(:user, account: account, role: :administrator) }
 
-      it 'deletes the label and enqueues label cleanup' do
-        label_deleted_at = Time.zone.parse('2026-05-07 10:00:00 UTC')
+      it 'deletes the label and its associations in the request' do
+        label_deleted_at = 1.second.from_now
         conversation.label_list.add(label.title)
         conversation.save!
 
         clear_enqueued_jobs
 
         travel_to(label_deleted_at) do
-          expect do
-            delete "/api/v1/accounts/#{account.id}/labels/#{label.id}", headers: admin.create_new_auth_token, as: :json
-          end.to have_enqueued_job(Labels::RemoveAssociationsJob).with(
-            label_title: label.title,
-            account_id: account.id,
-            label_deleted_at: label_deleted_at
-          )
+          delete "/api/v1/accounts/#{account.id}/labels/#{label.id}", headers: admin.create_new_auth_token, as: :json
         end
 
         expect(response).to have_http_status(:ok)
         expect(Label.exists?(label.id)).to be(false)
+        expect(conversation.reload.label_list).not_to include(label.title)
+        expect(conversation.cached_label_list).not_to include(label.title)
+        expect(Labels::RemoveAssociationsJob).not_to have_been_enqueued
       end
+
+      it 'rolls back association removal when cleanup fails' do
+        conversation.update!(label_list: [label.title])
+        contact = conversation.contact
+        contact.update!(label_list: [label.title])
+        cleanup = Labels::DestroyService.new(label_title: label.title, account_id: account.id, label_deleted_at: 1.second.from_now)
+        allow(Labels::DestroyService).to receive(:new).and_return(cleanup)
+        allow(cleanup).to receive(:perform).and_wrap_original do |original|
+          original.call
+          label.errors.add(:base, 'Cannot delete')
+          raise ActiveRecord::RecordInvalid, label
+        end
+
+        delete "/api/v1/accounts/#{account.id}/labels/#{label.id}", headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(Label.exists?(label.id)).to be(true)
+        expect(conversation.reload.label_list).to include(label.title)
+        expect(conversation.cached_label_list).to include(label.title)
+        expect(contact.reload.label_list).to include(label.title)
+      end
+    end
+  end
+
+  describe 'POST /api/v1/accounts/{account.id}/labels/deletion_preview' do
+    let(:admin) { create(:user, account: account, role: :administrator) }
+    let(:path) { "/api/v1/accounts/#{account.id}/labels/deletion_preview" }
+
+    it 'requires authentication' do
+      post path, params: { ids: [label.id] }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'rejects an agent' do
+      agent = create(:user, account: account, role: :agent)
+      post path, params: { ids: [label.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'rejects labels belonging to another account' do
+      other = create(:label)
+      post path, params: { ids: [label.id, other.id] }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    [nil, [], ['1'], [0], [true], '1'].each do |ids|
+      it "rejects invalid ids #{ids.inspect}" do
+        post path, params: { ids: ids }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+    end
+
+    it 'counts distinct records and names only matching automations and macros in this account' do
+      second = create(:label, account: account)
+      conversation.update!(label_list: [label.title, second.title])
+      conversation.contact.update!(label_list: [label.title, second.title])
+      create(:conversation, label_list: [label.title])
+      rule = create(:automation_rule, account: account, actions: [{ action_name: 'add_label', action_params: [label.title] }])
+      contact_rule = create(:automation_rule, account: account, name: 'VIP contacts',
+                                              conditions: [{ attribute_key: 'contact_labels', filter_operator: 'equal_to', values: [second.title] }])
+      macro = create(:macro, account: account, actions: [{ action_name: 'remove_label', action_params: [second.title] }])
+      create(:macro, actions: macro.actions)
+      create(:macro, account: account, actions: [{ action_name: 'send_message', action_params: [label.title] }])
+
+      post path, params: { ids: [label.id, second.id, label.id] }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('contacts' => 1, 'conversations' => 1)
+      expect(response.parsed_body['labels'].pluck('id')).to contain_exactly(label.id, second.id)
+      expect(response.parsed_body['automations'].pluck('name')).to contain_exactly(rule.name, contact_rule.name)
+      expect(response.parsed_body['macros']).to eq([{ 'id' => macro.id, 'name' => macro.name }])
+      expect(Label.exists?(label.id)).to be(true)
     end
   end
 

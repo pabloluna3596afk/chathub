@@ -436,10 +436,12 @@
             "ERROR_MESSAGE": "Unable to delete filter. Please try again later."
           }
         },
-        "MORE": "More contact actions"
+        "MORE": "More contact actions",
+        "FILTER": "Filter"
       }
     },
     "TABLE": {
+      "COUNT": "{n} contact | {n} contacts",
       "SELECT_PAGE": "Select all {count} contacts on this page",
       "COLUMNS": {
         "NAME": "Name",
