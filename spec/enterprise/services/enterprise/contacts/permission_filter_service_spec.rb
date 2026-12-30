@@ -1,12 +1,12 @@
 require 'rails_helper'
 
-RSpec.describe Contacts::PermissionFilterService, 'Enterprise contact visibility' do
+RSpec.describe Contacts::PermissionFilterService do
   let(:account) { create(:account, settings: { agent_contact_visibility: 'all', agent_contact_export: true }) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:role) { create(:custom_role, account: account, permissions: permissions) }
   let(:membership) { account.account_users.find_by!(user: agent) }
   let(:contact) { create(:contact, account: account) }
-  let(:service) { Contacts::PermissionFilterService.new(account.contacts, agent, account) }
+  let(:service) { described_class.new(account.contacts, agent, account) }
 
   before { membership.update!(custom_role: role) }
 
@@ -49,7 +49,7 @@ RSpec.describe Contacts::PermissionFilterService, 'Enterprise contact visibility
       expect(service.perform).to include(contact)
       expect(service.export?).to be(false)
       role.update!(permissions: %w[contact_view_all contact_export])
-      expect(Contacts::PermissionFilterService.new(account.contacts, agent, account).export?).to be(true)
+      expect(described_class.new(account.contacts, agent, account).export?).to be(true)
     end
   end
 
@@ -67,7 +67,7 @@ RSpec.describe Contacts::PermissionFilterService, 'Enterprise contact visibility
       contact.update!(assigned_agent: agent)
       expect(service.perform).to include(contact)
       role.update!(permissions: [])
-      access = Contacts::PermissionFilterService.new(account.contacts, agent, account)
+      access = described_class.new(account.contacts, agent, account)
       expect(access.perform).not_to include(contact)
       expect(access.export?).to be(false)
     end

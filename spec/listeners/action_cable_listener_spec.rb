@@ -392,7 +392,9 @@ describe ActionCableListener do
     let(:event_name) { :'contact.deleted' }
     let!(:contact) { create(:contact, account: account) }
     let(:contact_data) { { id: contact.id, account_id: contact.account_id } }
-    let!(:event) { Events::Base.new(event_name, Time.zone.now, contact_data: contact_data, recipient_tokens: [agent.pubsub_token, admin.pubsub_token]) }
+    let!(:event) do
+      Events::Base.new(event_name, Time.zone.now, contact_data: contact_data, recipient_tokens: [agent.pubsub_token, admin.pubsub_token])
+    end
 
     it 'sends message to account admins, inbox agents' do
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(

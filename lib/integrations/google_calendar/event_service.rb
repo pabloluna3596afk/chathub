@@ -628,7 +628,7 @@ class Integrations::GoogleCalendar::EventService
 
   def authorized_people!(params, record: nil)
     authorize_conversation!(record&.conversation)
-    find_contact(record.contact_id) if record&.contact_id && record.conversation_id.nil?
+    authorize_event_contact!(record)
     conversation = find_conversation(params[:conversation_id])
     authorize_conversation!(conversation)
     contact = find_contact(params[:contact_id])
@@ -646,6 +646,12 @@ class Integrations::GoogleCalendar::EventService
     raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless conversation
 
     conversation
+  end
+
+  def authorize_event_contact!(record)
+    return unless record&.contact_id
+
+    find_contact(record.contact_id) if record.conversation_id.nil?
   end
 
   def authorize_conversation!(conversation)

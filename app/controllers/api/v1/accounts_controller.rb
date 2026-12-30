@@ -1,6 +1,5 @@
 class Api::V1::AccountsController < Api::BaseController
-  include AuthHelper
-  include ContactVisibility
+  include AuthHelper, ContactVisibility
   include AccountTimezoneValidation
   include AccountProactiveAlertSettings
 
@@ -13,8 +12,7 @@ class Api::V1::AccountsController < Api::BaseController
   before_action :validate_token_api_access, if: :authenticate_by_access_token?, except: [:create]
   before_action :check_authorization, except: [:create]
   before_action :validate_mfa_enforcement_setting, only: [:update]
-  before_action :validate_contact_owner_settings, only: [:update]
-  before_action :validate_contact_permissions_settings, only: [:update]
+  before_action :validate_contact_owner_settings, :validate_contact_permissions_settings, only: [:update]
   before_action :validate_proactive_alerts_setting, only: [:update]
 
   rescue_from CustomExceptions::Account::InvalidEmail,
@@ -43,7 +41,7 @@ class Api::V1::AccountsController < Api::BaseController
       # need the full response with account_id. API-only deployments have no
       # frontend to handle the email confirmation flow, so they need auth
       # tokens to proceed.
-      # Unauthenticated web signup returns only the email â€” no session is
+      # Unauthenticated web signup returns only the email — no session is
       # created until the user confirms via the email link.
       if current_user || api_only_signup?
         send_auth_headers(@user)
@@ -120,7 +118,7 @@ class Api::V1::AccountsController < Api::BaseController
     Account::BrandingEnrichmentJob.perform_later(@account.id, email)
     Redis::Alfred.set(format(Redis::Alfred::ACCOUNT_ONBOARDING_ENRICHMENT, account_id: @account.id), '1', ex: 30)
   rescue StandardError => e
-    # Enrichment is optional â€” never let queue/Redis failures abort signup
+    # Enrichment is optional — never let queue/Redis failures abort signup
     ChatwootExceptionTracker.new(e).capture_exception
   end
 

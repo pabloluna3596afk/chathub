@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe Contacts::PermissionFilterService, 'permission consumers' do
+RSpec.describe Contacts::PermissionFilterService do
   let(:account) { create(:account, settings: { agent_contact_visibility: 'inbox', agent_contact_export: true }) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let!(:visible) { create(:contact, account: account, email: 'visible@local.test', assigned_agent: agent) }
