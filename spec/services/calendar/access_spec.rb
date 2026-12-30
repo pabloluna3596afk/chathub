@@ -33,6 +33,13 @@ RSpec.describe Calendar::Access do
     expect(access.allowed?(calendar)).to be(true)
   end
 
+  it 'denies, without raising, an appointment whose calendar row no longer exists' do
+    event = build(:calendar_event, account: account, calendar_connection: connection, external_calendar_id: 'removed')
+    expect(described_class.new(account: account, user: admin).event_allowed?(event)).to be(false)
+    expect(access.event_allowed?(event)).to be(false)
+    expect { access.authorize_event!(event) }.to raise_error(Pundit::NotAuthorizedError)
+  end
+
   it 'does not grant access across accounts' do
     expect { described_class.new(account: create(:account), user: agent).calendars }.to raise_error(ActiveRecord::RecordNotFound)
     expect(access.calendars).to contain_exactly(calendar)

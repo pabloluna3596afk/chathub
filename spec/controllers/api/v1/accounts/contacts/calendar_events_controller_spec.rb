@@ -66,6 +66,29 @@ RSpec.describe 'Contact calendar events API', type: :request do
     expect(response.parsed_body['payload'].sole).to include('verified' => false, 'deleted' => false, 'appointment_status' => 'confirmed')
   end
 
+  describe 'an appointment whose calendar no longer exists' do
+    before do
+      event('healthy', Time.zone.parse('2030-01-15T10:00:00-05:00'))
+      event('orphan', Time.zone.parse('2030-01-16T10:00:00-05:00'), external_calendar_id: 'removed-calendar')
+    end
+
+    it 'lists it read-only for an agent without breaking the list' do
+      get url, headers: agent.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].to_h { |row| [row['id'], row['read_only']] }).to eq('healthy' => false, 'orphan' => true)
+    end
+
+    it 'lists it read-only for an administrator without breaking the list' do
+      admin = create(:user, account: account, role: :administrator)
+
+      get url, headers: admin.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].to_h { |row| [row['id'], row['read_only']] }).to eq('healthy' => false, 'orphan' => true)
+    end
+  end
+
   describe 'A6 conversation privacy' do
     let(:conversation) { create(:conversation, account: account, contact: contact) }
 

@@ -57,12 +57,17 @@ class Calendar::Access
     raise Pundit::NotAuthorizedError if record && !event_allowed?(record)
   end
 
+  # An appointment whose calendar row is gone (removed calendar, old primary id) is readable but never editable.
   def event_allowed?(record)
-    calendars = if record.calendar_service_id
-                  Calendar::BookingResources.for_event(record).calendars
-                else
-                  [record.calendar_connection.connection_calendars.find_by!(external_id: record.external_calendar_id)]
-                end
-    calendars.all? { |calendar| allowed?(calendar) }
+    calendars = event_calendars(record)
+    calendars.present? && calendars.none?(&:nil?) && calendars.all? { |calendar| allowed?(calendar) }
+  end
+
+  private
+
+  def event_calendars(record)
+    return Calendar::BookingResources.for_event(record).calendars if record.calendar_service_id
+
+    [record.calendar_connection.connection_calendars.find_by(external_id: record.external_calendar_id)]
   end
 end
