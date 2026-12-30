@@ -12,12 +12,18 @@ export function useFormSave({
   afterSave,
 }) {
   const snapshot = () => JSON.stringify(read());
+  const comparable = value =>
+    JSON.stringify(value, (_key, field) =>
+      field === null || field === '' ? undefined : field
+    );
   const baseline = ref(initiallyReady ? snapshot() : null);
   const saving = ref(false);
   const error = ref('');
   const ready = ref(initiallyReady);
   const hasChanges = computed(
-    () => ready.value && snapshot() !== baseline.value
+    () =>
+      ready.value &&
+      comparable(read()) !== comparable(JSON.parse(baseline.value))
   );
   watch(hasChanges, changed => {
     if (!changed) error.value = '';
@@ -29,7 +35,10 @@ export function useFormSave({
   };
   const discard = () => {
     if (!ready.value) return;
-    restore(JSON.parse(baseline.value));
+    const emptyFields = Object.fromEntries(
+      Object.keys(read()).map(key => [key, undefined])
+    );
+    restore({ ...emptyFields, ...JSON.parse(baseline.value) });
     error.value = '';
   };
   const save = async () => {

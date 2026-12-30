@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import en from 'dashboard/i18n/locale/en/helpCenter.json';
@@ -6,7 +7,8 @@ import ArticleEditor from '../ArticleEditor.vue';
 
 vi.mock('vue-router', () => ({ onBeforeRouteLeave: vi.fn() }));
 vi.mock('dashboard/composables/store.js', () => ({
-  useMapGetter: () => () => ({ isUpdating: false }),
+  useMapGetter: key =>
+    ref(key === 'articles/uiFlags' ? () => ({ isUpdating: false }) : []),
 }));
 vi.mock('dashboard/components/widgets/WootWriter/FullEditor.vue', () => ({
   default: { template: '<div />' },

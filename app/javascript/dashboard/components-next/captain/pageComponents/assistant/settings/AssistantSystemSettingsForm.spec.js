@@ -3,6 +3,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import Editor from 'dashboard/components-next/Editor/Editor.vue';
 import AssistantSystemSettingsForm from './AssistantSystemSettingsForm.vue';
 import DurationSelect from './DurationSelect.vue';
 import HandoffRoutingRow from './HandoffRoutingRow.vue';
@@ -260,4 +261,16 @@ describe('AssistantSystemSettingsForm', () => {
       expect(wrapper.emitted('submit')).toHaveLength(1);
     }
   );
+});
+
+it('discards an optional handoff message back to its absent value', async () => {
+  const wrapper = mountComponent({ assistant: { config: {} } });
+  const editor = wrapper.findComponent(Editor);
+  editor.vm.$emit('update:modelValue', 'Pending handoff');
+  await nextTick();
+  expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(true);
+  wrapper.findComponent(SaveBar).vm.$emit('discard');
+  await nextTick();
+  expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(false);
+  wrapper.unmount();
 });

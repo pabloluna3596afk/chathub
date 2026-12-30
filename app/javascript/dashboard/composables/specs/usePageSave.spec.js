@@ -118,3 +118,58 @@ it('registers a section owned by the same component without losing it', async ()
   expect(page.hasChanges.value).toBe(false);
   wrapper.unmount();
 });
+
+it('compares optional empty fields without rewriting the model or save payload', async () => {
+  let state;
+  let form;
+  let payload;
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        state = reactive({
+          name: 'Original',
+          optional: undefined,
+          nullable: null,
+          count: 0,
+          enabled: false,
+        });
+        form = useFormSave({
+          read: () => state,
+          restore: saved => Object.assign(state, saved),
+          persist: async () => {
+            payload = { ...state };
+            return true;
+          },
+          errorMessage: 'Failed',
+        });
+        return () => h('div');
+      },
+    })
+  );
+  state.optional = 'Draft';
+  expect(form.hasChanges.value).toBe(true);
+  state.optional = '';
+  expect(form.hasChanges.value).toBe(false);
+  expect(state.optional).toBe('');
+  state.nullable = '';
+  expect(form.hasChanges.value).toBe(false);
+  state.count = 1;
+  expect(form.hasChanges.value).toBe(true);
+  state.count = 0;
+  state.enabled = true;
+  expect(form.hasChanges.value).toBe(true);
+  state.enabled = false;
+  expect(form.hasChanges.value).toBe(false);
+  state.optional = undefined;
+  state.nullable = null;
+  state.name = 'Saved';
+  await form.save();
+  expect(payload).toEqual({
+    name: 'Saved',
+    optional: undefined,
+    nullable: null,
+    count: 0,
+    enabled: false,
+  });
+  wrapper.unmount();
+});
