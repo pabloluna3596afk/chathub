@@ -10,7 +10,7 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CitasSettingsSection from './CitasSettingsSection.vue';
 import TemplateSubmissionDialog from './TemplateSubmissionDialog.vue';
-import TemplatePreviewDrawer from './TemplatePreviewDrawer.vue';
+import TemplatePreviewDrawer from '../templates/TemplatePreviewDrawer.vue';
 
 const props = defineProps({
   step: { type: Number, default: 3 },

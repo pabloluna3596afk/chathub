@@ -133,7 +133,8 @@
     "READY_COMPLETE": "Ya puedes agendar.",
     "READY_REMINDER_OFF": "Ya puedes agendar. Recordatorio de 24 h apagado.",
     "COPY_DAYS": "Copiar a los demás días",
-    "EDIT_PERSON": "Editar a {name}"
+    "EDIT_PERSON": "Editar a {name}",
+    "CHOOSE_MEMBER": "Elige a una persona"
   },
   "CITAS_SIMPLE": {
     "PEOPLE": "Quién atiende",
@@ -158,7 +159,6 @@
     "MISSING_PERSON": "Falta quién atiende",
     "CHOOSE_PERSON": "Elige quién atiende para poder agendar",
     "CALENDAR_SOURCE": "¿De dónde viene este calendario?",
-
     "TITLE": "Calendarios",
     "DESCRIPTION": "Configura tus calendarios de Google, sus horarios y quién puede agendar.",
     "SEARCH": "Buscar calendarios…",
@@ -181,9 +181,9 @@
     "READ_ONLY": "Puedes ver esta cita. Pide acceso a un administrador para cambiarla.",
     "GOOGLE_ACCOUNT": "Cuenta de Google",
     "DISCONNECT_ACCOUNT": "Desconectar la cuenta",
-    "USE_CALENDAR": "Usar este calendario",
-    "STOP_USING": "Dejar de usar",
-    "UNUSED": "Sin usar",
+    "USE_CALENDAR": "Pausar este calendario",
+    "STOP_USING": "Pausar",
+    "UNUSED": "Pausado",
     "EDIT": "Editar",
     "CONNECT_ANOTHER": "Conectar otra cuenta de Google",
     "GENERAL_HOURS": "Horario general",
@@ -202,6 +202,8 @@
     "AI_INBOX_OFF": "Sus bandejas tienen las citas apagadas.",
     "CONFIGURE_ASSISTANT": "Configurar asistente",
     "AI_STATUS_ERROR": "No se pudo comprobar el estado de las bandejas. Revisa los ajustes del asistente.",
-    "AI_LOADING": "Comprobando bandejas…"
+    "AI_LOADING": "Comprobando bandejas…",
+    "PAUSE_HELP": "Las citas ya creadas se conservan. Este calendario no ofrecerá horarios ni aceptará nuevas citas hasta que lo reanudes.",
+    "RESUME": "Reanudar"
   }
 }

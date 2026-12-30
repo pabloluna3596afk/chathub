@@ -1,5 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import {
+  fillExamples,
+  exampleSegments,
+} from '../citas/calendarTemplatePreview';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -28,6 +32,7 @@ const props = defineProps({
   },
 });
 
+const emit = defineEmits(['correct', 'submit']);
 const { t } = useI18n();
 const META_TEMPLATE_MANAGER_URL =
   'https://business.facebook.com/latest/whatsapp_manager/message_templates';
@@ -35,6 +40,8 @@ const TWILIO_TEMPLATE_MANAGER_URL =
   'https://console.twilio.com/us1/develop/sms/content-editor';
 
 const panelRef = ref(null);
+const activeTemplate = ref(null);
+const trigger = ref(null);
 
 const platform = computed(() => props.template?.platform || PLATFORMS.WHATSAPP);
 const normalizedTemplate = computed(() =>
@@ -69,7 +76,12 @@ const statusLabel = computed(() =>
     ? t('WHATSAPP_TEMPLATE_MGMT.STATUSES.UNSUBMITTED')
     : formatTemplateLabel(props.template?.status)
 );
-const open = () => panelRef.value?.open();
+const open = async (element, appointment) => {
+  trigger.value = element;
+  activeTemplate.value = appointment || null;
+  await nextTick();
+  panelRef.value?.open();
+};
 const close = () => panelRef.value?.close();
 
 defineExpose({ open, close });
@@ -79,10 +91,89 @@ defineExpose({ open, close });
   <SidePanel
     ref="panelRef"
     width="md"
-    :title="template?.name"
-    :description="$t('WHATSAPP_TEMPLATE_MGMT.PREVIEW.DESCRIPTION')"
+    :title="activeTemplate?.title || template?.name"
+    :description="
+      activeTemplate
+        ? $t('CITAS_SCREEN.PREVIEW_HINT')
+        : $t('WHATSAPP_TEMPLATE_MGMT.PREVIEW.DESCRIPTION')
+    "
+    full-screen-on-mobile
+    @close="trigger?.focus({ preventScroll: true })"
   >
-    <div v-if="template" class="flex flex-col gap-6">
+    <div v-if="activeTemplate" class="flex flex-col gap-4">
+      <div class="flex items-center gap-2">
+        <span
+          class="size-2 shrink-0 rounded-full"
+          :class="
+            activeTemplate.color === 'ruby'
+              ? 'bg-n-ruby-9'
+              : activeTemplate.color === 'amber'
+                ? 'bg-n-amber-9'
+                : activeTemplate.color === 'teal'
+                  ? 'bg-n-teal-9'
+                  : 'bg-n-slate-8'
+          "
+          aria-hidden="true"
+        />
+        <span class="text-body-main text-n-slate-12">{{
+          activeTemplate.statusLabel
+        }}</span>
+      </div>
+      <p v-if="activeTemplate.reason" class="m-0 text-body-main text-n-ruby-11">
+        {{
+          $t('CITAS_SCREEN.REJECT_REASON', { reason: activeTemplate.reason })
+        }}
+      </p>
+      <p
+        v-if="activeTemplate.key && activeTemplate.key !== 'reminder'"
+        class="m-0 text-body-main text-n-slate-11"
+      >
+        {{ $t('CITAS_SIMPLE.PER_APPOINTMENT') }}
+      </p>
+      <p class="m-0 text-body-main text-n-slate-11">
+        {{ $t('CITAS_SIMPLE.APPOINTMENT_VARIABLE') }}
+      </p>
+      <slot name="controls" :template="activeTemplate" />
+      <p
+        v-if="activeTemplate.state !== 'approved'"
+        class="m-0 text-body-main text-n-slate-11"
+      >
+        {{ $t('CITAS_SIMPLE.WHILE_PENDING') }}
+      </p>
+      <div
+        class="flex flex-wrap gap-2"
+        :aria-label="$t('CITAS_SIMPLE.VARIABLES')"
+      >
+        <span
+          v-for="token in ['nombre', 'cita', 'fecha', 'hora']"
+          :key="token"
+          class="rounded-md bg-n-alpha-2 px-2 py-1 text-xs text-n-slate-12"
+          >{{ $t(`CALENDAR_INVITATION.VARIABLES.${token}`) }}</span
+        >
+      </div>
+      <WhatsAppBubble
+        :body="
+          fillExamples(
+            activeTemplate.preview?.body || '',
+            activeTemplate.language || 'es'
+          )
+        "
+        :body-segments="
+          exampleSegments(
+            activeTemplate.preview?.body || '',
+            activeTemplate.language || 'es'
+          )
+        "
+        :buttons="activeTemplate.preview?.buttons || []"
+      />
+      <Button
+        v-if="activeTemplate.preview"
+        intent="secondary"
+        :label="$t('CITAS_SIMPLE.EDIT_TEMPLATE')"
+        @click="emit('correct', activeTemplate.draftId)"
+      />
+    </div>
+    <div v-else-if="template" class="flex flex-col gap-6">
       <WhatsAppBubble
         v-if="bubble"
         v-bind="bubble"
@@ -143,8 +234,23 @@ defineExpose({ open, close });
       </div>
     </div>
 
-    <template v-if="managementUrl" #footer>
-      <a :href="managementUrl" target="_blank" rel="noopener noreferrer">
+    <template v-if="activeTemplate?.canSubmit || managementUrl" #footer>
+      <Button
+        v-if="
+          activeTemplate?.canSubmit &&
+          ['unsent', 'failed', 'rejected'].includes(activeTemplate.state)
+        "
+        type="button"
+        intent="primary"
+        :label="$t('CITAS_SCREEN.SUBMIT.TITLE')"
+        @click="emit('submit', activeTemplate.key)"
+      />
+      <a
+        v-else-if="managementUrl"
+        :href="managementUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         <Button
           class="w-full"
           :label="managementLabel"

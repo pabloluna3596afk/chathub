@@ -9,7 +9,6 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import PersonSelect from '../../calendars/PersonSelect.vue';
 
 const props = defineProps({
   calendar: { type: Object, required: true },
@@ -161,9 +160,12 @@ defineExpose({
           :disabled="busy"
           @update:model-value="person.user_id = null"
         />
-        <PersonSelect
+        <ComboBox
           v-if="person.kind === 'team'"
           v-model="person.user_id"
+          chat-menu
+          compact-rows
+          show-thumbnails
           :options="
             agents.map(agent => ({
               value: agent.id,
@@ -171,7 +173,8 @@ defineExpose({
               thumbnail: { name: agent.name, src: agent.thumbnail },
             }))
           "
-          :label="$t('APPOINTMENTS_SETUP.MEMBER')"
+          :placeholder="$t('APPOINTMENTS_SETUP.MEMBER')"
+          :aria-label="$t('APPOINTMENTS_SETUP.MEMBER')"
           @update:model-value="
             person.name =
               agents.find(agent => agent.id === $event)?.name || person.name
@@ -233,10 +236,11 @@ defineExpose({
     <SettingsFieldSection
       align-top
       :label="$t('CALENDAR_SETTINGS.USE_CALENDAR')"
+      :help-text="$t('CALENDAR_SETTINGS.PAUSE_HELP')"
     >
       <label class="m-0 flex items-center gap-2 text-body-main text-n-slate-12">
         <Checkbox
-          :model-value="calendar.is_enabled"
+          :model-value="!calendar.is_enabled"
           :disabled="busy"
           @update:model-value="emit('toggle')"
         />

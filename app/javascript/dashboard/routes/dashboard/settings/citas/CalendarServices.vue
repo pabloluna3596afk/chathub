@@ -8,7 +8,6 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
-import PersonSelect from '../../calendars/PersonSelect.vue';
 
 const props = defineProps({
   services: { type: Array, required: true },
@@ -168,8 +167,11 @@ const save = async () => {
           v-if="people.length"
           class="flex flex-col gap-1.5 text-body-main text-n-slate-11"
           ><span>{{ $t('APPOINTMENTS_SETUP.PEOPLE') }}</span
-          ><PersonSelect
+          ><ComboBox
             v-model="peopleIds"
+            chat-menu
+            compact-rows
+            show-thumbnails
             :options="
               people.map(person => ({
                 value: person.id,
@@ -177,7 +179,8 @@ const save = async () => {
                 thumbnail: { name: person.name, src: person.thumbnail },
               }))
             "
-            :label="$t('APPOINTMENTS_SETUP.PEOPLE')"
+            :placeholder="$t('APPOINTMENTS_SETUP.PEOPLE')"
+            :aria-label="$t('APPOINTMENTS_SETUP.PEOPLE')"
             multiple
         /></label>
         <ComboBox

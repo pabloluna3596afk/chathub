@@ -1,7 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import AgentsAPI from 'dashboard/api/agents';
 import CalendarBooking, {
   CalendarResourcesAPI,
 } from 'dashboard/api/integrations/calendarBooking';
@@ -11,10 +10,10 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import PersonSelect from '../../calendars/PersonSelect.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 
 const props = defineProps({
+  agents: { type: Array, default: () => [] },
   hideAdd: Boolean,
   connecting: Boolean,
   connectionError: { type: String, default: '' },
@@ -27,7 +26,6 @@ const emit = defineEmits(['updated', 'connect']);
 const { t } = useI18n();
 const dialog = ref(null);
 const form = reactive({});
-const agents = ref([]);
 const busy = ref(false);
 const error = ref('');
 const more = ref(false);
@@ -40,7 +38,7 @@ const kinds = computed(() =>
   }))
 );
 const selectedAgent = computed(() =>
-  agents.value.find(agent => agent.id === form.user_id)
+  props.agents.find(agent => agent.id === form.user_id)
 );
 const calendarOptions = computed(() =>
   props.calendars
@@ -65,7 +63,7 @@ const valid = computed(
         ? form.connection_id
         : form.calendar_connection_calendar_id))
 );
-const open = async record => {
+const open = record => {
   Object.keys(form).forEach(key => delete form[key]);
   Object.assign(
     form,
@@ -89,12 +87,6 @@ const open = async record => {
   requestId.value = crypto.randomUUID();
   error.value = '';
   dialog.value.open();
-  try {
-    const { data } = await AgentsAPI.get();
-    agents.value = data;
-  } catch {
-    error.value = t('APPOINTMENTS_SETUP.ERROR');
-  }
 };
 const save = async () => {
   if (!valid.value || busy.value) return;
@@ -218,7 +210,7 @@ defineExpose({ open });
     >
       <div class="flex flex-col gap-3">
         <template v-if="!form.id">
-          <div class="flex flex-col gap-1.5 text-body-main text-n-slate-11">
+          <div class="flex flex-col gap-1.5 text-body-main text-n-slate-12">
             <span>{{ $t('CALENDAR_SETTINGS.CALENDAR_SOURCE') }}</span>
             <TabBar
               :tabs="[
@@ -275,7 +267,7 @@ defineExpose({ open });
         >
           {{ error || connectionError }}
         </p>
-        <div class="flex flex-col gap-1.5 text-body-main text-n-slate-11">
+        <div class="flex flex-col gap-1.5 text-body-main text-n-slate-12">
           <span>{{ $t('APPOINTMENTS_SETUP.TYPE') }}</span
           ><TabBar
             :tabs="kinds"
@@ -287,10 +279,13 @@ defineExpose({ open });
           />
         </div>
         <template v-if="form.kind === 'team'">
-          <label class="flex flex-col gap-1.5 text-body-main text-n-slate-11"
+          <label class="flex flex-col gap-1.5 text-body-main text-n-slate-12"
             ><span>{{ $t('APPOINTMENTS_SETUP.MEMBER') }}</span
-            ><PersonSelect
+            ><ComboBox
               v-model="form.user_id"
+              chat-menu
+              compact-rows
+              show-thumbnails
               :options="
                 agents.map(agent => ({
                   value: agent.id,
@@ -298,7 +293,8 @@ defineExpose({ open });
                   thumbnail: { name: agent.name, src: agent.thumbnail },
                 }))
               "
-              :label="$t('APPOINTMENTS_SETUP.MEMBER')"
+              :placeholder="$t('APPOINTMENTS_SETUP.CHOOSE_MEMBER')"
+              :aria-label="$t('APPOINTMENTS_SETUP.MEMBER')"
               @update:model-value="
                 form.name = selectedAgent?.name || form.name
               "

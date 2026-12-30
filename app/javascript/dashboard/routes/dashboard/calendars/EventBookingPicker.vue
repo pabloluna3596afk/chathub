@@ -13,7 +13,6 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import DateField from 'dashboard/components-next/date-field/DateField.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import PersonSelect from './PersonSelect.vue';
 
 const props = defineProps({
   date: { type: String, required: true },
@@ -429,10 +428,14 @@ onMounted(loadCatalog);
       class="flex w-fit max-w-full flex-col gap-1.5 text-body-main text-n-slate-11"
     >
       <span>{{ $t('APPOINTMENTS_SETUP.PERSON') }}</span>
-      <PersonSelect
+      <ComboBox
         v-model="personId"
+        chat-menu
+        compact-rows
+        show-thumbnails
         :options="personOptions"
-        :label="$t('APPOINTMENTS_SETUP.PERSON')"
+        :placeholder="$t('APPOINTMENTS_SETUP.PERSON')"
+        :aria-label="$t('APPOINTMENTS_SETUP.PERSON')"
         :disabled="disabled"
       />
     </div>

@@ -18,7 +18,6 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { CalendarResourcesAPI } from 'dashboard/api/integrations/calendarBooking';
 import AppointmentParticipants from './AppointmentParticipants.vue';
-import PersonSelect from './PersonSelect.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import WeekGrid from './WeekGrid.vue';
 import AgendaSidebar from './AgendaSidebar.vue';
@@ -479,13 +478,16 @@ onMounted(async () => {
           @update:model-value="selectCalendar"
         />
       </div>
-      <PersonSelect
+      <ComboBox
         v-if="hasConnections && multiplePeople"
         v-model="selectedPersonId"
-        fit
-        class="col-span-2 min-w-0 max-w-full"
+        chat-menu
+        compact-rows
+        show-thumbnails
+        class="!w-fit col-span-2 min-w-0 max-w-full"
         :options="personOptions"
-        :label="$t('APPOINTMENTS_SETUP.PEOPLE')"
+        :placeholder="$t('APPOINTMENTS_SETUP.PEOPLE')"
+        :aria-label="$t('APPOINTMENTS_SETUP.PEOPLE')"
       />
       <div
         v-if="hasConnections"

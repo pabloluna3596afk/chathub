@@ -133,7 +133,8 @@
     "READY_COMPLETE": "Ready to book.",
     "READY_REMINDER_OFF": "Ready to book. The 24-hour reminder is off.",
     "COPY_DAYS": "Copy to other days",
-    "EDIT_PERSON": "Edit {name}"
+    "EDIT_PERSON": "Edit {name}",
+    "CHOOSE_MEMBER": "Choose a person"
   },
   "CITAS_SIMPLE": {
     "PEOPLE": "Who takes appointments",
@@ -158,7 +159,6 @@
     "MISSING_PERSON": "Missing who attends",
     "CHOOSE_PERSON": "Choose who attends to allow booking",
     "CALENDAR_SOURCE": "Where does this calendar come from?",
-
     "TITLE": "Calendars",
     "DESCRIPTION": "Manage your Google calendars, availability and who can book.",
     "SEARCH": "Search calendars…",
@@ -181,9 +181,9 @@
     "READ_ONLY": "You can view this appointment. Ask an administrator for access to change it.",
     "GOOGLE_ACCOUNT": "Google account",
     "DISCONNECT_ACCOUNT": "Disconnect account",
-    "USE_CALENDAR": "Use this calendar",
-    "STOP_USING": "Stop using",
-    "UNUSED": "Not in use",
+    "USE_CALENDAR": "Pause this calendar",
+    "STOP_USING": "Pause",
+    "UNUSED": "Paused",
     "EDIT": "Edit",
     "CONNECT_ANOTHER": "Connect another Google account",
     "GENERAL_HOURS": "General hours",
@@ -202,6 +202,8 @@
     "AI_INBOX_OFF": "Appointments are turned off in its inboxes.",
     "CONFIGURE_ASSISTANT": "Configure assistant",
     "AI_STATUS_ERROR": "Could not check inbox status. Review the assistant settings.",
-    "AI_LOADING": "Checking inboxes…"
+    "AI_LOADING": "Checking inboxes…",
+    "PAUSE_HELP": "Existing appointments are kept. This calendar will not offer times or accept new appointments until you resume it.",
+    "RESUME": "Resume"
   }
 }

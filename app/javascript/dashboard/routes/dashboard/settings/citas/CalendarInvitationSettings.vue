@@ -143,6 +143,10 @@ defineExpose({ discard, save, canSave });
         @click="load"
       />
     </div>
+    <div v-else-if="isLoading" class="flex flex-col gap-3" aria-busy="true">
+      <div class="h-8 w-1/3 animate-pulse rounded-md bg-n-alpha-2" />
+      <div class="h-48 w-full animate-pulse rounded-md bg-n-alpha-2" />
+    </div>
     <template v-else>
       <InvitationEditor
         v-model="template"

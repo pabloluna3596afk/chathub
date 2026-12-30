@@ -9,9 +9,7 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Modal from 'dashboard/components/Modal.vue';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
-import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import ToolCategoryPicker from 'dashboard/components-next/ToolList/ToolCategoryPicker.vue';
-import InsertVariableButton from 'dashboard/components-next/variable/InsertVariableButton.vue';
 import CannedResponseFiles from './CannedResponseFiles.vue';
 import CannedResponsePreview from './CannedResponsePreview.vue';
 
@@ -25,7 +23,6 @@ const { isAdmin } = useAdmin();
 const store = useStore();
 const inboxes = useMapGetter('inboxes/getInboxes');
 const boundary = ref(null);
-const editor = ref(null);
 provide('comboboxBoundary', boundary);
 provide('compactActionMenu', true);
 const shortCode = ref(props.cannedResponse.short_code ?? '');
@@ -91,6 +88,7 @@ const onImageUpload = uploading => {
   pendingImageUploads.value += uploading ? 1 : -1;
 };
 const save = async () => {
+  v$.value.$touch();
   if (!canSave.value) return;
   isSaving.value = true;
   const submittedSnapshot = snapshot.value;
@@ -141,26 +139,36 @@ onMounted(() => store.dispatch('inboxes/get'));
       @submit.prevent="save"
     >
       <h3
-        class="m-0 shrink-0 border-b border-n-weak px-5 py-4 pe-14 text-heading-2 text-n-slate-12"
+        class="m-0 shrink-0 border-b border-n-weak px-3.5 py-3.5 pe-14 text-heading-2 text-n-slate-12"
       >
         {{ title }}
       </h3>
-      <div class="flex min-h-0 flex-col gap-5 overflow-y-auto p-5 lg:flex-row">
-        <div class="flex min-w-0 flex-1 flex-col gap-4">
+      <CannedResponsePreview
+        v-model:content="v$.content.$model"
+        editable
+        class="min-h-0 overflow-y-auto p-3.5"
+        :inboxes="inboxes || []"
+        :files="files"
+        :inline-images="inlineImages"
+        @toggle-image-upload="onImageUpload"
+        @inline-image-uploaded="inlineImages.push($event)"
+      >
+        <template #before-editor>
           <div class="grid gap-3 sm:grid-cols-2">
             <label
               class="!m-0 min-w-0 !text-sm"
               :class="{ error: v$.shortCode.$error }"
             >
-              <span class="flex h-6 items-center">{{
+              <span class="block">{{
                 t('CANNED_MGMT.ADD.FORM.SHORT_CODE.LABEL')
               }}</span>
               <input
-                v-model="v$.shortCode.$model"
+                v-model="shortCode"
                 type="text"
-                class="!mb-0 !mt-2 !h-10"
+                class="!mb-0 !mt-1.5 !h-8"
                 :aria-invalid="v$.shortCode.$dirty && v$.shortCode.$invalid"
                 aria-describedby="canned-short-code-help"
+                @blur="v$.shortCode.$touch"
               />
               <span
                 id="canned-short-code-help"
@@ -179,30 +187,8 @@ onMounted(() => store.dispatch('inboxes/get'));
               inline-clear
             />
           </div>
-          <div>
-            <span class="mb-1 block text-sm text-n-slate-12">
-              {{ t('CANNED_MGMT.ADD.FORM.CONTENT.LABEL') }}
-            </span>
-            <WootMessageEditor
-              ref="editor"
-              v-model="v$.content.$model"
-              class="rounded-lg border border-n-weak bg-n-alpha-2 [&_.ProseMirror-menubar]:!flex [&_.ProseMirror-menubar]:!h-auto [&_.ProseMirror-menubar]:!min-h-[2.75rem] [&_.ProseMirror-menubar]:!items-center [&_.ProseMirror-menubar]:!gap-1 [&_.ProseMirror-menubar]:!overflow-y-hidden [&_.ProseMirror-menubar]:!max-w-full [&_.ProseMirror-menubar]:!flex-nowrap [&_.ProseMirror-menubar]:!overflow-x-auto [&_.ProseMirror-menubar]:!whitespace-nowrap [&_.ProseMirror-menubar]:!p-2 [&_.ProseMirror-menuitem]:!m-0 [&_.ProseMirror-menuitem]:!size-7 [&_.ProseMirror-menuitem]:!shrink-0 [&_.ProseMirror-icon]:!box-border [&_.ProseMirror-icon]:!size-7 [&_.ProseMirror-icon]:!p-1.5 [&_.ProseMirror-woot-style]:!min-h-[10rem] [&_.ProseMirror-woot-style]:!max-h-[14rem] [&_.ProseMirror-woot-style]:!px-3 [&_.ProseMirror-woot-style]:!py-2.5 [&_.ProseMirror-woot-style]:!text-sm [&_.ProseMirror-woot-style]:!leading-6 [&_.ProseMirror-woot-style>:first-child]:!mt-0 [&_.ProseMirror-woot-style>:last-child]:!mb-0 [&_.ProseMirror-woot-style_ul]:!ps-5 [&_.ProseMirror-woot-style_ol]:!ps-5"
-              channel-type="Context::CannedResponse"
-              enable-variables
-              :enable-canned-responses="false"
-              :placeholder="t('CANNED_MGMT.ADD.FORM.CONTENT.PLACEHOLDER')"
-              @toggle-image-upload="onImageUpload"
-              @inline-image-uploaded="inlineImages.push($event)"
-            />
-            <InsertVariableButton
-              class="mt-2"
-              @insert="editor.insertVariable($event)"
-              @close="editor.focusEditorInputField(null)"
-            />
-            <p class="mb-0 mt-1 text-xs text-n-slate-11">
-              {{ t('CANNED_MGMT.ADD.FORM.CONTENT.VARIABLES_HELP') }}
-            </p>
-          </div>
+        </template>
+        <template #after-editor>
           <CannedResponseFiles v-model="files" />
           <p class="m-0 text-xs text-n-slate-11">
             {{ t('CANNED_MGMT.FILES.NOTE') }}
@@ -235,17 +221,10 @@ onMounted(() => store.dispatch('inboxes/get'));
           <p v-else class="m-0 text-xs text-n-slate-11">
             {{ t('CANNED_MGMT.ADD.AGENT_PENDING_HINT') }}
           </p>
-        </div>
-        <CannedResponsePreview
-          v-if="inboxes?.length"
-          :inboxes="inboxes"
-          :content="content"
-          :files="files"
-          :inline-images="inlineImages"
-        />
-      </div>
+        </template>
+      </CannedResponsePreview>
       <div
-        class="flex shrink-0 justify-end gap-2 border-t border-n-weak px-5 py-3"
+        class="flex shrink-0 justify-end gap-2 border-t border-n-weak px-3.5 py-3.5"
       >
         <Button
           type="button"

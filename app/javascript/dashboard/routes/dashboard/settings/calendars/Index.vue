@@ -164,8 +164,7 @@ const loadCatalog = async () => {
   }
 };
 const refresh = async () => {
-  await panel.loadConnections();
-  await loadCatalog();
+  await Promise.all([panel.loadConnections(), loadCatalog()]);
 };
 const reviewHours = async () => {
   onboardingDismissed.value = true;
@@ -376,7 +375,7 @@ const rowActions = calendar => [
     label: t(
       calendar.is_enabled
         ? 'CALENDAR_SETTINGS.STOP_USING'
-        : 'CALENDAR_SETTINGS.USE_CALENDAR'
+        : 'CALENDAR_SETTINGS.RESUME'
     ),
     icon: calendar.is_enabled ? 'i-lucide-pause' : 'i-lucide-play',
   },
@@ -699,6 +698,7 @@ onMounted(async () => {
           class="hidden"
           hide-add
           :resources="[]"
+          :agents="agents"
           :calendars="calendars"
           :connections="connections"
           :connecting="connectionBusy"

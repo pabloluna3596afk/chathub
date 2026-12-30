@@ -1,19 +1,20 @@
 <script setup>
 import { nextTick, onMounted, ref, watch } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
+import Modal from 'dashboard/components/Modal.vue';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import CalendarInvitationSettings from './CalendarInvitationSettings.vue';
 
 const props = defineProps({ expanded: Boolean, disabled: Boolean });
-const panel = ref(null);
+const shown = ref(false);
 const settings = ref(null);
 const guard = ref(null);
 const dirty = ref(false);
 const saving = ref(false);
 const trigger = ref(null);
 const open = async () => {
-  await panel.value.open();
+  dirty.value = false;
+  shown.value = true;
   await nextTick();
 };
 const beforeClose = async () => {
@@ -25,7 +26,7 @@ const save = async () => {
   saving.value = true;
   try {
     const success = await settings.value.save();
-    if (success) panel.value.close();
+    if (success) shown.value = false;
   } finally {
     saving.value = false;
   }
@@ -57,21 +58,31 @@ defineExpose({ open });
       aria-hidden="true"
     />
   </button>
-  <SidePanel
-    ref="panel"
-    width="lg"
-    full-screen-on-mobile
-    :title="$t('CITAS_SCREEN.STEP_INVITATION')"
+  <Modal
+    v-if="shown"
+    show
+    size="medium"
+    class="[&_.modal-container]:!w-[calc(100%-2rem)] [&_.modal-container]:!max-w-5xl [&_.modal-container]:!max-h-[calc(100dvh-2rem)] [&_.modal-container]:!overflow-hidden"
     :before-close="beforeClose"
-    @close="trigger?.focus()"
+    @close="
+      shown = false;
+      trigger?.focus();
+    "
   >
-    <CalendarInvitationSettings
-      ref="settings"
-      external-save
-      @dirty="dirty = $event"
-    />
-    <template #footer>
-      <div class="flex justify-end gap-2">
+    <div class="flex max-h-[calc(100dvh-2rem)] flex-col">
+      <h3
+        class="m-0 shrink-0 border-b border-n-weak px-3.5 py-3.5 pe-14 text-heading-2 text-n-slate-12"
+      >
+        {{ $t('CITAS_SCREEN.STEP_INVITATION') }}
+      </h3>
+      <div class="min-h-0 overflow-y-auto p-3.5">
+        <CalendarInvitationSettings
+          ref="settings"
+          external-save
+          @dirty="dirty = $event"
+        />
+      </div>
+      <div class="flex shrink-0 justify-end gap-2 border-t border-n-weak p-3.5">
         <Button
           intent="secondary"
           :label="$t('APPOINTMENTS_SETUP.DISCARD')"
@@ -86,7 +97,7 @@ defineExpose({ open });
           @click="save"
         />
       </div>
-    </template>
+    </div>
     <UnsavedChangesGuard ref="guard" :has-unsaved-changes="dirty" />
-  </SidePanel>
+  </Modal>
 </template>

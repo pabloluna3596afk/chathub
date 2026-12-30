@@ -16,10 +16,13 @@ vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ({ value: [] }),
 }));
 vi.mock('dashboard/components/widgets/WootWriter/Editor.vue', () => ({
-  default: { template: '<div />' },
+  default: { props: ['modelValue'], template: '<div />' },
 }));
-vi.mock('../CannedResponsePreview.vue', () => ({
-  default: { template: '<div />' },
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ currentAccount: { value: { name: 'Local account' } } }),
+}));
+vi.mock('dashboard/composables/useTemplateBindings', () => ({
+  useTemplateBindings: () => ({ bindings: { value: [] } }),
 }));
 vi.mock('../CannedResponseFiles.vue', () => ({
   default: { template: '<div />' },
@@ -53,6 +56,7 @@ const mountDialog = ({ withGuard = false, cannedResponse = reply } = {}) => {
     global: {
       stubs: withGuard
         ? {
+            CannedResponsePreview: false,
             Modal: false,
             UnsavedChangesGuard: false,
             Dialog: confirmationStub,
@@ -60,7 +64,10 @@ const mountDialog = ({ withGuard = false, cannedResponse = reply } = {}) => {
             ToolCategoryPicker: true,
             InsertVariableButton: true,
           }
-        : { Modal: { template: '<div><slot /></div>' } },
+        : {
+            CannedResponsePreview: false,
+            Modal: { template: '<div><slot /></div>' },
+          },
     },
   });
   wrappers.push(wrapper);
@@ -152,9 +159,9 @@ describe.each(['create', 'edit'])('unsaved replies: %s', mode => {
       expect(wrapper.get('input[type="text"]').element.value).toBe(
         'changed-reply'
       );
-      expect(
-        wrapper.getComponent(WootMessageEditor).attributes('modelvalue')
-      ).toBe('Draft text');
+      expect(wrapper.getComponent(WootMessageEditor).props('modelValue')).toBe(
+        'Draft text'
+      );
       expect(wrapper.emitted('close')).toBeUndefined();
       await dismiss();
       await wrapper.get('[data-test="discard"]').trigger('click');
