@@ -39,6 +39,17 @@ RSpec.describe Contacts::PermissionFilterService, 'permission consumers' do
     expect(DataExportPolicy.new(context, DataExport).create?).to be(false)
   end
 
+  it 'does not invalidate a saved selection when a new contact arrives after its upper bound' do
+    account.enable_features!('customer_data_export')
+    selection = DataExports::ContactSelection.new(account: account, user: agent, options: {})
+    export = account.data_exports.create!(name: 'Contacts', initiated_by: agent,
+                                         export_options: { column_names: ['name'], contact_selection_max_id: visible.id,
+                                                           contact_visibility_signature: selection.visibility_signature(upper_id: visible.id) })
+    create(:contact, account: account, assigned_agent: agent, email: 'new@local.test')
+    expect(export.requester_authorized?).to be(true)
+    expect(DataExports::ContactSelection.for_export(export).contacts).to contain_exactly(visible)
+  end
+
   it 'does not broadcast identity updates to hidden-contact agents' do
     admin = create(:user, account: account, role: :administrator)
     expect(Contacts::AudienceService.tokens(hidden)).to contain_exactly(admin.pubsub_token)

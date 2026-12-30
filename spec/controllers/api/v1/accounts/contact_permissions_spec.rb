@@ -49,6 +49,31 @@ RSpec.describe 'Contact permissions API', type: :request do
     expect(hidden.reload.name).to eq('Private customer')
   end
 
+  it 'applies the same visibility to a personal API key' do
+    account.enable_features!('api_and_webhooks')
+    get "#{url}/#{hidden.id}", headers: { api_access_token: agent.access_token.token }
+    expect(response).to have_http_status(:not_found)
+    get "#{url}/#{visible.id}", headers: { api_access_token: agent.access_token.token }
+    expect(response).to have_http_status(:ok)
+  end
+
+  it 'does not persist a contact that would have no visible inbox or owner' do
+    expect do
+      post url, headers: headers, params: { name: 'Unlinked', email: 'unlinked@local.test' }, as: :json
+    end.not_to change(account.contacts, :count)
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it 'creates a contact in an authorized inbox before a conversation exists' do
+    create(:inbox_member, inbox: inbox, user: agent)
+    expect do
+      post url, headers: headers, params: { name: 'Linked', email: 'linked@local.test', inbox_id: inbox.id }, as: :json
+    end.to change(account.contacts, :count).by(1)
+    expect(response).to have_http_status(:ok)
+    contact = account.contacts.find_by!(email: 'linked@local.test')
+    expect(contact.contact_inboxes.pluck(:inbox_id)).to eq([inbox.id])
+  end
+
   %w[notes labels conversations contactable_inboxes duplicates attachments calendar_events].each do |endpoint|
     it "hides the #{endpoint} of an inaccessible contact" do
       get "#{url}/#{hidden.id}/#{endpoint}", headers: headers
