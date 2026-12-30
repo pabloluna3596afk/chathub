@@ -211,7 +211,9 @@ defineExpose({ open });
       <div class="flex flex-col gap-3">
         <template v-if="!form.id">
           <div class="flex flex-col gap-1.5 text-body-main text-n-slate-12">
-            <span>{{ $t('CALENDAR_SETTINGS.CALENDAR_SOURCE') }}</span>
+            <span class="font-medium">{{
+              $t('CALENDAR_SETTINGS.CALENDAR_SOURCE')
+            }}</span>
             <TabBar
               :tabs="[
                 {
@@ -268,7 +270,7 @@ defineExpose({ open });
           {{ error || connectionError }}
         </p>
         <div class="flex flex-col gap-1.5 text-body-main text-n-slate-12">
-          <span>{{ $t('APPOINTMENTS_SETUP.TYPE') }}</span
+          <span class="font-medium">{{ $t('APPOINTMENTS_SETUP.TYPE') }}</span
           ><TabBar
             :tabs="kinds"
             :initial-active-tab="
@@ -280,7 +282,9 @@ defineExpose({ open });
         </div>
         <template v-if="form.kind === 'team'">
           <label class="flex flex-col gap-1.5 text-body-main text-n-slate-12"
-            ><span>{{ $t('APPOINTMENTS_SETUP.MEMBER') }}</span
+            ><span class="font-medium">{{
+              $t('APPOINTMENTS_SETUP.MEMBER')
+            }}</span
             ><ComboBox
               v-model="form.user_id"
               chat-menu
