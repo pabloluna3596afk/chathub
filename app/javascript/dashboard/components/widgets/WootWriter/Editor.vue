@@ -15,6 +15,13 @@ import CannedResponse from '../conversation/CannedResponse.vue';
 import KeyboardEmojiSelector from './keyboardEmojiSelector.vue';
 import TagAgents from '../conversation/TagAgents.vue';
 import VariableList from '../conversation/VariableList.vue';
+import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
+import {
+  withVariableSchema,
+  tokenizeVariables,
+  restoreVariableText,
+} from 'dashboard/components-next/variable/variableDocument';
+import { variableNodeView } from 'dashboard/components-next/variable/variablePresentation';
 import MacroList from '../conversation/MacroList.vue';
 import TagTools from '../conversation/TagTools.vue';
 import CopilotMenuBar from './CopilotMenuBar.vue';
@@ -47,10 +54,8 @@ import {
   imageResizeView,
   toggleMark,
 } from '@chatwoot/prosemirror-schema';
-import {
-  suggestionsPlugin,
-  triggerCharacters,
-} from '@chatwoot/prosemirror-schema/src/mentions/plugin';
+import { suggestionsPlugin } from '@chatwoot/prosemirror-schema/src/mentions/plugin';
+import { triggerBeforeCaret } from 'dashboard/helper/editorSuggestions';
 
 import {
   appendSignature,
@@ -88,6 +93,8 @@ const props = defineProps({
   updateSelectionWith: { type: String, default: '' },
   variableContext: { type: String, default: 'message' },
   enableVariables: { type: Boolean, default: false },
+  variableBindings: { type: Array, default: null },
+  variableFilter: { type: Function, default: () => true },
   enableCannedResponses: { type: Boolean, default: true },
   enableCaptainTools: { type: Boolean, default: false },
   enableMacros: { type: Boolean, default: false },
@@ -126,7 +133,7 @@ const emit = defineEmits([
   'executeCopilotAction',
 ]);
 
-const { t } = useI18n();
+const { t, te: i18nTe, locale } = useI18n();
 const { captainTasksEnabled } = useCaptain();
 
 const TYPING_INDICATOR_IDLE_TIME = 4000;
@@ -146,8 +153,27 @@ const effectiveChannelType = computed(() =>
   getEffectiveChannelType(props.channelType, props.medium)
 );
 
+const chipsEnabled = computed(
+  () =>
+    !props.isPrivate &&
+    (props.enableVariables || props.variableBindings !== null)
+);
+const variableCatalog =
+  props.enableVariables && props.variableBindings === null
+    ? useTemplateBindings(() => props.variableContext)
+    : { bindings: computed(() => props.variableBindings || []) };
+const chipBindings = computed(
+  () => props.variableBindings || variableCatalog.bindings.value
+);
+const catalogReady = computed(
+  () => !variableCatalog.status || variableCatalog.status.value === 'ready'
+);
+
 const editorSchema = computed(() => {
-  if (!props.channelType) return messageSchema;
+  if (!props.channelType)
+    return chipsEnabled.value
+      ? withVariableSchema(messageSchema)
+      : messageSchema;
 
   const formatType = props.isPrivate
     ? PRIVATE_NOTE_FORMATTING
@@ -156,7 +182,8 @@ const editorSchema = computed(() => {
     formatType,
     captainTasksEnabled.value
   );
-  return buildMessageSchema(formatting.marks, formatting.nodes);
+  const schema = buildMessageSchema(formatting.marks, formatting.nodes);
+  return chipsEnabled.value ? withVariableSchema(schema) : schema;
 });
 
 const editorMenuOptions = computed(() => {
@@ -175,8 +202,10 @@ const createState = (content, placeholder, plugins = [], methods = {}) => {
   const schema = editorSchema.value;
   // Strip unsupported formatting before parsing to prevent "Token type not supported" errors
   const sanitizedContent = stripUnsupportedFormatting(content, schema);
+  const doc = new MessageMarkdownTransformer(schema).parse(sanitizedContent);
+  const initial = EditorState.create({ doc });
   return EditorState.create({
-    doc: new MessageMarkdownTransformer(schema).parse(sanitizedContent),
+    doc: chipsEnabled.value ? tokenizeVariables(initial.tr).doc : doc,
     plugins: buildEditor({
       schema,
       placeholder,
@@ -284,8 +313,27 @@ const handleCopilotAction = actionKey => {
 };
 
 const contentFromEditor = () => {
-  return MessageMarkdownSerializer.serialize(editorView.state.doc);
+  return MessageMarkdownSerializer.serialize(
+    restoreVariableText(editorView.state.doc)
+  );
 };
+
+watch([chipBindings, catalogReady, locale, () => props.disabled], () => {
+  if (!editorView) return;
+  editorView.setProps({
+    nodeViews: {
+      ...editorView.props.nodeViews,
+      variable: variableNodeView({
+        bindings: chipBindings.value,
+        ready: catalogReady.value,
+        t,
+        te: i18nTe,
+        removable: false,
+        disabled: props.disabled,
+      }),
+    },
+  });
+});
 
 const shouldShowVariables = computed(() => {
   return props.enableVariables && showVariables.value && !props.isPrivate;
@@ -341,25 +389,6 @@ const onSelectMacro = macro => {
   showMacroMenu.value = false;
   removeSuggestionTrigger();
   emit('executeMacro', macro);
-};
-
-// The package matcher also takes the text after the caret; the query ends at the caret.
-const triggerBeforeCaret = (trigger, minChars) => {
-  const matchWord = triggerCharacters(trigger, minChars);
-
-  return $position => {
-    const match = matchWord($position);
-    if (!match) return null;
-
-    const { from } = match.range;
-    const queryStart = from + trigger.length;
-    if ($position.pos - queryStart < minChars) return null;
-
-    return {
-      range: { from, to: $position.pos },
-      text: $position.doc.textBetween(queryStart, $position.pos),
-    };
-  };
 };
 
 function createSuggestionPlugin({
@@ -937,8 +966,18 @@ function createEditorView() {
         ? t(`CANNED_MGMT.EDITOR_MENU.${EDITOR_MENU_KEYS[text]}`)
         : text,
     editable: () => !props.disabled,
-    attributes: { class: 'resizable-editor-body' },
+    attributes: {
+      class: 'resizable-editor-body [&_.ProseMirror-separator]:!inline',
+    },
     nodeViews: {
+      variable: variableNodeView({
+        bindings: chipBindings.value,
+        ready: catalogReady.value,
+        t,
+        te: key => i18nTe(key),
+        removable: false,
+        disabled: props.disabled,
+      }),
       image: (node, view, getPos) => {
         const imageView = imageResizeView(node, view, getPos);
         if (props.channelType === 'Context::CannedResponse') {
@@ -951,6 +990,7 @@ function createEditorView() {
       },
     },
     dispatchTransaction: tx => {
+      if (chipsEnabled.value && tx.docChanged) tokenizeVariables(tx);
       state = state.apply(tx);
       editorView.updateState(state);
       if (tx.docChanged) {
@@ -1153,6 +1193,8 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
       :caret-position="caretPosition"
       :search-key="variableSearchKey"
       :context="variableContext"
+      :bindings="variableBindings"
+      :filter="variableFilter"
       @close="dismissVariables"
       @remove-trigger="removeSuggestionTrigger"
       @select-variable="content => insertSpecialContent('variable', content)"

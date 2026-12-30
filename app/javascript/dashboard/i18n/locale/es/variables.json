@@ -1,13 +1,13 @@
 {
   "VARIABLES": {
-    "INSERT_IN_FIELD": "Insertar variable",
-    "INSERT": "Añadir variable",
-    "SEARCH_PLACEHOLDER": "Buscar variables...",
+    "INSERT_IN_FIELD": "Insertar dato",
+    "INSERT": "Insertar dato",
+    "SEARCH_PLACEHOLDER": "Buscar datos...",
     "LABELS": {
       "conversation": {
-        "id": "Número de conversación (alias compatible)",
-        "display_id": "Número visible de conversación",
-        "contact_name": "Nombre del contacto de la conversación",
+        "id": "NÃºmero de conversaciÃ³n (alias compatible)",
+        "display_id": "NÃºmero visible de conversaciÃ³n",
+        "contact_name": "Nombre del contacto de la conversaciÃ³n",
         "recent_messages": "Mensajes recientes"
       },
       "contact": {
@@ -15,18 +15,18 @@
         "name": "Nombre del contacto",
         "first_name": "Nombre",
         "last_name": "Apellido",
-        "email": "Correo electrónico",
-        "phone_number": "Teléfono del contacto",
-        "phone": "Teléfono del contacto",
+        "email": "Correo electrÃ³nico",
+        "phone_number": "TelÃ©fono del contacto",
+        "phone": "TelÃ©fono del contacto",
         "identifier": "Identificador del contacto",
-        "document_number": "Número de documento",
-        "country_code": "Código de país",
+        "document_number": "NÃºmero de documento",
+        "country_code": "CÃ³digo de paÃ­s",
         "city": "Ciudad",
         "company_name": "Empresa del contacto",
         "assigned_agent": {
           "id": "ID del agente asignado",
           "name": "Nombre del agente asignado",
-          "available_name": "Nombre público del agente asignado",
+          "available_name": "Nombre pÃºblico del agente asignado",
           "email": "Correo del agente asignado",
           "first_name": "Primer nombre del agente asignado",
           "last_name": "Apellido del agente asignado"
@@ -38,7 +38,7 @@
         "last_name": "Apellido del agente",
         "email": "Correo del agente",
         "id": "ID del agente",
-        "available_name": "Nombre público del agente"
+        "available_name": "Nombre pÃºblico del agente"
       },
       "inbox": {
         "name": "Nombre de la Bandeja",
@@ -56,13 +56,13 @@
       "date": {
         "today": "Hoy",
         "now": "Fecha y hora actuales",
-        "tomorrow": "Mañana",
+        "tomorrow": "MaÃ±ana",
         "yesterday": "Ayer",
-        "days_from_now": "Días a partir de hoy",
-        "days_ago": "Días atrás",
-        "current_year": "Año actual",
+        "days_from_now": "DÃ­as a partir de hoy",
+        "days_ago": "DÃ­as atrÃ¡s",
+        "current_year": "AÃ±o actual",
         "current_month": "Mes actual",
-        "current_day": "Día actual"
+        "current_day": "DÃ­a actual"
       },
       "message": {
         "id": "ID del mensaje",
@@ -73,42 +73,52 @@
         "id": "ID de la empresa",
         "name": "Nombre de la empresa",
         "domain": "Dominio de la empresa",
-        "description": "Descripción de la empresa",
+        "description": "DescripciÃ³n de la empresa",
         "contacts_count": "Total de contactos de la empresa"
       },
       "flow": {
-        "variables": "Variables del Flow"
+        "variables": "Datos del Flow"
       }
     },
-    "DELIVERY_WARNING": "Última plantilla omitida: {template} ({at}). {path}: {reason}. Revisa los valores de la plantilla y los datos del contacto. Las plantillas antiguas sin valores guardados conservan su comportamiento anterior.",
+    "DELIVERY_WARNING": "Ãšltima plantilla omitida: {template} ({at}). {path}: {reason}. Revisa los valores de la plantilla y los datos del contacto. Las plantillas antiguas sin valores guardados conservan su comportamiento anterior.",
     "STATUS": {
       "MISSING": "Falta un valor",
       "UNAVAILABLE": "Contexto no disponible",
-      "INVALID": "Expresión inválida"
-    }
+      "INVALID": "ExpresiÃ³n invÃ¡lida"
+    },
+    "DATA_LABEL": "dato {name}",
+    "REMOVE_DATA": "Quitar {name}",
+    "EXAMPLES": {
+      "TEXT": "Ejemplo",
+      "NUMBER": "24",
+      "DATE": "30/12/2026",
+      "CHECKBOX": "SÃ­"
+    },
+    "GO_TO_FIELD": "Ir al campo: {name}",
+    "NUMBERED_DATA": "Dato {number}"
   },
   "VARIABLE_PICKER": {
     "GROUPS": {
-      "SYSTEM": "Sistema",
-      "CONTACT": "Atributos del contacto",
-      "CONVERSATION": "Atributos de la conversación",
-      "APPOINTMENT": "Citas de Captain",
+      "SYSTEM": "Empresa",
+      "CONTACT": "Cliente",
+      "CONVERSATION": "ConversaciÃ³n",
+      "APPOINTMENT": "Cita",
       "ASSISTANT": "Asistente",
       "COMPANY": "Empresa",
-      "FLOW": "Flow"
+      "FLOW": "Flujo"
     },
     "LABELS": {
       "nombre": "Nombre del contacto",
       "primer_nombre": "Nombre",
       "apellido": "Apellido",
-      "correo": "Correo electrónico",
-      "telefono": "Teléfono",
+      "correo": "Correo electrÃ³nico",
+      "telefono": "TelÃ©fono",
       "empresa": "Empresa",
       "ciudad": "Ciudad",
-      "pais": "Código de país",
-      "documento": "Número de documento",
+      "pais": "CÃ³digo de paÃ­s",
+      "documento": "NÃºmero de documento",
       "agente": "Nombre del agente",
-      "numero_conversacion": "Número de conversación (alias compatible)",
+      "numero_conversacion": "NÃºmero de conversaciÃ³n (alias compatible)",
       "cita": "Cita",
       "fecha": "Fecha de la cita",
       "hora": "Hora de la cita",
@@ -117,17 +127,21 @@
       "asistente": "Nombre del asistente",
       "cuenta": "Nombre de tu cuenta"
     },
-    "PLACEHOLDER": "Elegir variable",
-    "SEARCH": "Buscar variables…",
-    "EMPTY": "No se encontraron variables",
+    "PLACEHOLDER": "Elige un dato",
+    "SEARCH": "Buscar: nombre, fechaâ€¦",
+    "EMPTY": "No se encontraron datos",
     "NONE": "No guardar",
     "CREATE_ATTRIBUTE": "Crear atributo nuevo",
-    "NO_ATTRIBUTES": "Todavía no hay atributos",
-    "NO_COMPATIBLE": "No hay variables compatibles",
-    "LOADING": "Cargando variables…",
-    "ERROR": "No se pudieron cargar las variables.",
+    "NO_ATTRIBUTES": "TodavÃ­a no hay atributos",
+    "NO_COMPATIBLE": "No hay datos compatibles",
+    "LOADING": "Cargando datosâ€¦",
+    "ERROR": "No se pudieron cargar los datos.",
     "RETRY": "Reintentar",
-    "UNKNOWN": "Esta asignación no está disponible. Se ha conservado el valor guardado.",
+    "UNKNOWN": "Este dato ya no existe",
+    "UNKNOWN_PREVIEW_EMPTY": "Este dato ya no existe: se envÃ­a vacÃ­o.",
+    "UNKNOWN_PREVIEW_CODE": "Este dato ya no existe: el cliente verÃ¡ el cÃ³digo.",
+    "UNKNOWN_PREVIEW_CAMPAIGN": "Este dato ya no existe: los contactos sin este dato no recibirÃ¡n la campaÃ±a.",
+    "UNKNOWN_PREVIEW_TEMPLATE": "Este dato ya no existe: esta plantilla no se enviarÃ¡ hasta corregirlo.",
     "UNAVAILABLE": "No disponible: este mensaje no tiene contexto de cita o asistente."
   }
 }

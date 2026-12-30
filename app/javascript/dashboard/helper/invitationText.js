@@ -2,6 +2,7 @@ import { addDaysKey, todayKey, TIMEZONE } from './calendarTime';
 import MessageFormatter from 'shared/helpers/MessageFormatter';
 import { escapeHtml } from 'shared/helpers/HTMLSanitizer';
 import { hasUsableContactName } from 'shared/helpers/contactName';
+import { VARIABLE_EXAMPLES } from 'dashboard/components-next/variable/variableExamples';
 
 export const MAX_INVITATION_LENGTH = 4000;
 
@@ -143,11 +144,11 @@ export const sampleValues = (
 ) => {
   const tomorrow = addDaysKey(todayKey(new Date(), timezone), 1);
   return invitationValues({
-    contactName: 'Ana Pérez',
-    contactEmail: 'ana@ejemplo.com',
-    contactPhone: '+593 99 999 9999',
-    agentName: 'Aurora',
-    accountName: 'Tu empresa',
+    contactName: VARIABLE_EXAMPLES['contact.name'],
+    contactEmail: VARIABLE_EXAMPLES['contact.email'],
+    contactPhone: VARIABLE_EXAMPLES['contact.phone'],
+    agentName: VARIABLE_EXAMPLES['agent.name'],
+    accountName: VARIABLE_EXAMPLES['account.name'],
     date: tomorrow,
     time: '10:30',
     summary: 'Consulta',

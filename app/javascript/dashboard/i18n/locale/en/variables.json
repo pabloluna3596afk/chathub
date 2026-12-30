@@ -1,8 +1,8 @@
 {
   "VARIABLES": {
-    "INSERT_IN_FIELD": "Insert variable",
-    "INSERT": "Add variable",
-    "SEARCH_PLACEHOLDER": "Search variables...",
+    "INSERT_IN_FIELD": "Insert data",
+    "INSERT": "Insert data",
+    "SEARCH_PLACEHOLDER": "Search: name, dateâ€¦",
     "LABELS": {
       "conversation": {
         "id": "Conversation number (compatibility alias)",
@@ -77,7 +77,7 @@
         "contacts_count": "Company contact count"
       },
       "flow": {
-        "variables": "Flow variables"
+        "variables": "Flow data"
       }
     },
     "DELIVERY_WARNING": "Last omitted template: {template} ({at}). {path}: {reason}. Check the template mappings and contact data. Legacy templates without saved mappings keep their previous behavior.",
@@ -85,14 +85,24 @@
       "MISSING": "Missing value",
       "UNAVAILABLE": "Context unavailable",
       "INVALID": "Invalid expression"
-    }
+    },
+    "DATA_LABEL": "data {name}",
+    "REMOVE_DATA": "Remove {name}",
+    "EXAMPLES": {
+      "TEXT": "Example",
+      "NUMBER": "24",
+      "DATE": "30/12/2026",
+      "CHECKBOX": "Yes"
+    },
+    "GO_TO_FIELD": "Go to field: {name}",
+    "NUMBERED_DATA": "Data {number}"
   },
   "VARIABLE_PICKER": {
     "GROUPS": {
-      "SYSTEM": "System",
-      "CONTACT": "Contact attributes",
-      "CONVERSATION": "Conversation attributes",
-      "APPOINTMENT": "Captain appointments",
+      "SYSTEM": "Company",
+      "CONTACT": "Customer",
+      "CONVERSATION": "Conversation",
+      "APPOINTMENT": "Appointment",
       "ASSISTANT": "Assistant",
       "COMPANY": "Company",
       "FLOW": "Flow"
@@ -117,17 +127,21 @@
       "asistente": "Assistant name",
       "cuenta": "Your account name"
     },
-    "PLACEHOLDER": "Choose a variable",
-    "SEARCH": "Search variables…",
-    "EMPTY": "No variables found",
+    "PLACEHOLDER": "Choose data",
+    "SEARCH": "Search: name, dateâ€¦",
+    "EMPTY": "No data found",
     "NONE": "Do not save",
     "CREATE_ATTRIBUTE": "Create new attribute",
     "NO_ATTRIBUTES": "No attributes yet",
-    "NO_COMPATIBLE": "No compatible variables",
-    "LOADING": "Loading variables…",
-    "ERROR": "Variables could not be loaded.",
+    "NO_COMPATIBLE": "No compatible data",
+    "LOADING": "Loading dataâ€¦",
+    "ERROR": "Data could not be loaded.",
     "RETRY": "Retry",
-    "UNKNOWN": "This mapping is unavailable. Its saved value has been preserved.",
+    "UNKNOWN": "This data no longer exists",
+    "UNKNOWN_PREVIEW_EMPTY": "This data no longer exists: it is sent as empty text.",
+    "UNKNOWN_PREVIEW_CODE": "This data no longer exists: the customer will see the code.",
+    "UNKNOWN_PREVIEW_CAMPAIGN": "This data no longer exists: contacts missing it will not receive the campaign.",
+    "UNKNOWN_PREVIEW_TEMPLATE": "This data no longer exists: this template will not be sent until you fix it.",
     "UNAVAILABLE": "Not available: this message has no appointment or assistant context."
   }
 }
