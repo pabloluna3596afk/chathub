@@ -27,6 +27,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  hideSectionTitle: {
+    type: Boolean,
+    default: false,
+  },
   isNewContact: {
     type: Boolean,
     default: false,
@@ -371,7 +375,10 @@ defineExpose({
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col items-start gap-2">
-      <span class="py-1 text-sm font-medium text-n-slate-12">
+      <span
+        v-if="!hideSectionTitle"
+        class="py-1 text-sm font-medium text-n-slate-12"
+      >
         {{ contactDataSectionTitle }}
       </span>
       <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
