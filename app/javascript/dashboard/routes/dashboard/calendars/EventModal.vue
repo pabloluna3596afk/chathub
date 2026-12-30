@@ -1658,7 +1658,7 @@ defineExpose({ open, close });
     v-if="invitationExpanded"
     ref="invitationEditorRef"
     compact
-    width="3xl"
+    width="5xl"
     body-scroll
     :title="$t('CALENDAR_INVITATION.MODAL.EDIT_GOOGLE_MESSAGE')"
     :description="$t('CALENDAR_INVITATION.MODAL.HELP')"

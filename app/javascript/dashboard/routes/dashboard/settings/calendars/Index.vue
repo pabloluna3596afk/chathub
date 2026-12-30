@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
@@ -392,12 +392,21 @@ const handleAction = ({ row, action }) => {
   if (action === 'reconnect') connect();
   if (action === 'delete') requestDisconnect(row);
 };
+const messagesVisited = ref(false);
+watch(
+  () => !selectedId.value && tab.value === 'messages',
+  visible => {
+    if (!visible || messagesVisited.value) return;
+    messagesVisited.value = true;
+    panel.loadAttributes();
+    panel.loadTemplateState();
+  },
+  { immediate: true }
+);
 onMounted(async () => {
   await Promise.all([
     refresh(),
     store.dispatch('agents/get'),
-    panel.loadAttributes(),
-    panel.loadTemplateState(),
     ...(isCloudFeatureEnabled(FEATURE_FLAGS.CAPTAIN)
       ? [panel.loadAssistants()]
       : []),
@@ -669,6 +678,7 @@ onMounted(async () => {
           @updated="loadCatalog"
         />
         <div
+          v-if="messagesVisited"
           v-show="!selectedId && tab === 'messages'"
           class="flex min-w-0 flex-col gap-3"
         >
