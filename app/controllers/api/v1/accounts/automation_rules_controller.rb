@@ -4,6 +4,7 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   before_action :check_authorization
   before_action :fetch_automation_rule, only: [:show, :update, :destroy, :clone, :runs]
   before_action :ensure_execution_delay_allowed, only: [:create, :update]
+  before_action :ensure_condition_objects, only: [:create, :update, :lint]
 
   def index
     @automation_rules = Current.account.automation_rules
@@ -108,6 +109,15 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   end
 
   private
+
+  def ensure_condition_objects
+    return unless params.key?(:conditions)
+
+    conditions = params[:conditions]
+    return if conditions.is_a?(Array) && conditions.all?(ActionController::Parameters)
+
+    render_could_not_create_error(conditions: ['must be an array of objects'])
+  end
 
   def save_updated_rule(blobs, actions)
     @automation_rule.assign_attributes(automation_rules_permit)

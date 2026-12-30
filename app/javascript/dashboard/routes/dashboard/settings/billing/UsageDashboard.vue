@@ -8,6 +8,7 @@ import BagIcon from 'next/plans/BagIcon.vue';
 import BarChart from 'shared/components/charts/BarChart.vue';
 import BillingMeter from './components/BillingMeter.vue';
 import { formatBillingDate, formatBillingDateRange } from './billingDate';
+import { bagState } from '../ai/supportTasks';
 
 const props = defineProps({
   extraBalances: { type: Object, default: () => ({}) },
@@ -70,8 +71,12 @@ const bags = computed(() =>
       bag.limits?.totalCount > 0
         ? (bag.limits.consumed / bag.limits.totalCount) * 100
         : 0;
+    const mode =
+      usage.value.bag_modes?.[bag.key] ||
+      (bag.limits?.totalCount > 0 ? 'included' : 'not_included');
     return {
       ...bag,
+      kind: bagState({ limits: bag.limits, mode }).kind,
       extraAvailable:
         props.extraBalances?.[bag.balanceKey]?.extra_available ??
         bag.limits?.extraAvailable ??
@@ -83,9 +88,7 @@ const bags = computed(() =>
             ? `<${numberFormatter.value.format(1)}`
             : numberFormatter.value.format(Math.round(percent)),
       }),
-      mode:
-        usage.value.bag_modes?.[bag.key] ||
-        (bag.limits?.totalCount > 0 ? 'included' : 'not_included'),
+      mode,
     };
   })
 );
@@ -243,9 +246,7 @@ onMounted(async () => {
           </InfoChip>
           <button
             v-else-if="
-              bag.mode !== 'unlimited' &&
-              bag.limits &&
-              bag.limits.consumed >= bag.limits.totalCount
+              bag.mode !== 'unlimited' && bag.limits?.currentAvailable === 0
             "
             type="button"
             class="text-sm ui-link"
@@ -287,9 +288,9 @@ onMounted(async () => {
               :width="bag.percent"
               height="8"
               :class="
-                bag.limits.consumed >= bag.limits.totalCount
+                bag.kind === 'out'
                   ? 'fill-n-ruby-9'
-                  : bag.limits.consumed / bag.limits.totalCount >= 0.8
+                  : bag.kind === 'low'
                     ? 'fill-n-amber-9'
                     : 'fill-n-blue-9'
               "
