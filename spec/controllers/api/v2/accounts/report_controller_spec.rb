@@ -5,7 +5,7 @@ RSpec.describe 'Reports API', type: :request do
     Time.use_zone('UTC') { travel_to(Time.utc(2026, 1, 15, 12)) { example.run } }
   end
 
-  let(:account) { create(:account) }
+  let(:account) { create(:account, reporting_timezone: 'Etc/UTC') }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let!(:user) { create(:user, account: account) }
@@ -339,6 +339,7 @@ RSpec.describe 'Reports API', type: :request do
     end
 
     context 'with an hourly inbox traffic bucket' do
+      let(:account) { create(:account, reporting_timezone: 'Asia/Kolkata') }
       let(:bucket_start) { Time.utc(2026, 5, 20, 4, 30) }
       let(:headers) { admin.create_new_auth_token }
       let(:traffic_params) do

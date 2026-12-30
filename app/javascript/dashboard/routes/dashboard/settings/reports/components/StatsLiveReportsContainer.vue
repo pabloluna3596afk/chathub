@@ -22,7 +22,7 @@ const teams = useMapGetter('teams/getTeams');
 const teamMenuList = computed(() => {
   return [
     { label: t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.ALL_TEAMS'), value: null },
-    ...teams.value.map(team => ({ label: team.name, value: team.id })),
+    ...teams.value.map(team => ({ label: team.name, value: team.id, team })),
   ];
 });
 

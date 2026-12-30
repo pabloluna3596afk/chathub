@@ -32,6 +32,7 @@ const deleteProfilePicture = () => {
       :name="name || ''"
       :size="72"
       allow-upload
+      rounded-full
       @upload="updateProfilePicture"
       @delete="deleteProfilePicture"
     />

@@ -32,4 +32,20 @@ RSpec.describe Reports::RawDataSource do
     expect(source.summary[user.id][:conversations_count]).to eq(0)
     expect(source.summary[user.id][:resolved_conversations_count]).to eq(4)
   end
+
+  it 'groups a UTC midnight event on the Ecuador civil day when the account never saved a zone' do
+    timestamps = account.reporting_events.order(:id).pluck(:created_at)
+    point = source.timeseries.find { |item| item[:value].positive? }
+
+    expect(point).to include(value: 4, timestamp: Time.iso8601('2026-10-04T05:00:00Z').to_i)
+    expect(account.reporting_events.order(:id).pluck(:created_at)).to eq(timestamps)
+    expect(account.reload.reporting_timezone).to be_nil
+  end
+
+  it 'keeps the UTC civil day when the account explicitly selected UTC' do
+    account.update!(reporting_timezone: 'UTC')
+    point = source.timeseries.find { |item| item[:value].positive? }
+
+    expect(point).to include(value: 4, timestamp: Time.iso8601('2026-10-05T00:00:00Z').to_i)
+  end
 end

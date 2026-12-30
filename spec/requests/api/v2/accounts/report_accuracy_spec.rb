@@ -63,9 +63,10 @@ RSpec.describe 'Report accuracy across a local month boundary', type: :request d
     )
   end
 
-  it 'redistributes the same conversations into UTC days without changing the total' do
+  it 'redistributes the same conversations when the account switches to UTC without changing the total' do
+    account.update!(reporting_timezone: 'Etc/UTC')
     get "/api/v2/accounts/#{account.id}/reports",
-        params: query.merge(metric: 'conversations_count', group_by: 'day', timezone_offset: 0), headers: headers
+        params: query.merge(metric: 'conversations_count', group_by: 'day'), headers: headers
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to contain_exactly(

@@ -317,7 +317,7 @@ export default {
         ...(type === 'text' && { label: option.label }),
         ...(type === 'label' && { label: option.title }),
         ...(type === 'agent' && { label: option.name }),
-        ...(type === 'team' && { label: option.name }),
+        ...(type === 'team' && { label: option.name, team: option }),
       };
     },
   },

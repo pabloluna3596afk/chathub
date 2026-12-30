@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useElementSize, useMediaQuery } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
+import TeamIcon from 'dashboard/components-next/TeamIcon.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import ListFilterPanel from './ListFilterPanel.vue';
 import ListResponsiveFilterPanel from './ListResponsiveFilterPanel.vue';
@@ -12,6 +14,7 @@ import {
   hasValue,
   isNarrowing,
   selectedLabels,
+  singleSelectedOption,
 } from './filterState';
 
 const props = defineProps({
@@ -196,7 +199,7 @@ const chipValue = filter => {
     ref="root"
     :role="searchPlaceholder ? 'search' : 'group'"
     :aria-label="searchPlaceholder ? undefined : $t('LIST_TOOLBAR.FILTERS')"
-    class="flex w-full min-w-0 items-center gap-2 pb-[3px]"
+    class="flex w-full min-w-0 items-center gap-2 py-[3px]"
     :class="{
       'flex-wrap':
         (!responsiveFilters && isMobile) || wraps || usesResponsivePanel,
@@ -323,6 +326,17 @@ const chipValue = filter => {
           "
           @click="mobilePanel.openAt(filter.key)"
         >
+          <TeamIcon
+            v-if="singleSelectedOption(filter)?.team"
+            :team="singleSelectedOption(filter).team"
+          />
+          <Icon
+            v-else-if="
+              filter.icon && filter.options.some(option => option.team)
+            "
+            :icon="filter.icon"
+            class="size-3.5 shrink-0 text-n-slate-11"
+          />
           <span class="shrink-0 text-n-slate-11">
             {{ $t('LIST_TOOLBAR.FILTER_NAME', { name: filter.label }) }}
           </span>

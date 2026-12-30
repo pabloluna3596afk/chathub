@@ -11,13 +11,20 @@ vi.mock('dashboard/api/reports', () => ({
   default: { getReports: vi.fn() },
 }));
 
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: { value: { reporting_timezone: 'UTC' } },
+    accountTimezone: { value: 'UTC' },
+  }),
+}));
+
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, locale: { value: 'en' } }),
 }));
 
 describe('Traffic heatmap drill-downs', () => {
-  const timestamp = new Date(2026, 11, 4, 10).getTime() / 1000;
+  const timestamp = new Date('2026-12-04T10:00:00Z').getTime() / 1000;
   let wrapper;
 
   const mountHeatmap = (component, role = 'administrator') => {
@@ -127,7 +134,12 @@ describe('Traffic heatmap drill-downs', () => {
     await wrapper.get('button[role="gridcell"]').trigger('click');
     expect(wrapper.getComponent(ReportDrilldownDrawer).props()).toMatchObject({
       open: true,
-      from: rangeStart.getTime() / 1000,
+      from:
+        Date.UTC(
+          rangeStart.getFullYear(),
+          rangeStart.getMonth(),
+          rangeStart.getDate()
+        ) / 1000,
       bucketValue: 2,
     });
   });

@@ -7,7 +7,8 @@ import {
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
-const { trigger } = defineProps({
+const { trigger, positionOptions } = defineProps({
+  positionOptions: { type: Object, default: () => ({}) },
   trigger: {
     type: Function,
     required: true,
@@ -22,6 +23,7 @@ const { teleportTarget } = useFloatingPanel(trigger, panelRef, ref(true), true);
 
 const { fixedPosition } = useDropdownPosition(trigger, menuRef, true, {
   align: 'start',
+  ...positionOptions,
 });
 </script>
 

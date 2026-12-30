@@ -13,6 +13,7 @@ const props = defineProps({
 const emit = defineEmits(['change']);
 const { t } = useI18n();
 const open = ref(false);
+const menu = ref(null);
 const asksReason = ref(false);
 const reason = ref('');
 const cancelDialog = ref(null);
@@ -48,25 +49,27 @@ const select = item => {
     reason.value = props.task.blockedReason || '';
     return;
   }
-  open.value = false;
+  menu.value.close(true);
   asksReason.value = false;
   emit('change', { status: item.value });
 };
 const block = () => {
   if (!reason.value.trim()) return;
   emit('change', { status: 'blocked', blocked_reason: reason.value.trim() });
-  open.value = false;
+  menu.value.close(true);
   asksReason.value = false;
 };
 const confirmCancel = () => {
   emit('change', { status: 'cancelled' });
   cancelDialog.value.close();
+  menu.value.close(true);
 };
 defineExpose({ cancel });
 </script>
 
 <template>
   <MenuPopover
+    ref="menu"
     v-model:open="open"
     chat-menu
     show-section-dividers
@@ -76,29 +79,31 @@ defineExpose({ cancel });
     align="start"
     @action="select"
   >
-    <template #trigger="{ toggle }">
-      <Button
-        type="button"
-        intent="tertiary"
-        :disabled="disabled"
-        :aria-label="t('INTERNAL_TASKS.EDITOR.STATE')"
-        @click="toggle"
-      >
-        <span
-          class="rounded-md px-2 py-0.5 text-xs"
-          :class="
-            task.status === 'blocked'
-              ? 'bg-n-amber-3 text-n-amber-11'
-              : 'bg-n-slate-3 text-n-slate-12'
-          "
+    <template #trigger="{ toggle, open: isOpen }">
+      <slot name="trigger" :toggle="toggle" :open="isOpen">
+        <Button
+          type="button"
+          intent="tertiary"
+          :disabled="disabled"
+          :aria-label="t('INTERNAL_TASKS.EDITOR.STATE')"
+          @click="toggle"
         >
-          {{ t(`INTERNAL_TASKS.STATUS.${task.status.toUpperCase()}`) }}
-        </span>
-        <span
-          class="i-lucide-chevron-down size-3 text-n-slate-11"
-          aria-hidden="true"
-        />
-      </Button>
+          <span
+            class="rounded-md px-2 py-0.5 text-xs"
+            :class="
+              task.status === 'blocked'
+                ? 'bg-n-amber-3 text-n-amber-11'
+                : 'bg-n-slate-3 text-n-slate-12'
+            "
+          >
+            {{ t(`INTERNAL_TASKS.STATUS.${task.status.toUpperCase()}`) }}
+          </span>
+          <span
+            class="i-lucide-chevron-down size-3 text-n-slate-11"
+            aria-hidden="true"
+          />
+        </Button>
+      </slot>
     </template>
     <template #trailing-icon="{ item }">
       <span

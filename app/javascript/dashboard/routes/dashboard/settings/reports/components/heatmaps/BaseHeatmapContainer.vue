@@ -15,7 +15,7 @@ import { useLiveRefresh } from 'dashboard/composables/useLiveRefresh';
 import differenceInCalendarDays from 'date-fns/differenceInCalendarDays';
 import endOfDay from 'date-fns/endOfDay';
 import format from 'date-fns/format';
-import getUnixTime from 'date-fns/getUnixTime';
+import { useReportDateRange } from '../../composables/useReportDateRange';
 import startOfDay from 'date-fns/startOfDay';
 import startOfMonth from 'date-fns/startOfMonth';
 import subDays from 'date-fns/subDays';
@@ -49,6 +49,13 @@ const props = defineProps({
 });
 
 const store = useStore();
+const {
+  timezone,
+  accountDate,
+  getUnixStartOfDay,
+  getUnixEndOfDay,
+  fromUnixTime,
+} = useReportDateRange();
 const { t } = useI18n();
 const { resolvedLocale } = useLocale();
 
@@ -143,7 +150,7 @@ const formatHeatmapValue = value => {
 // Keeps relative presets (last 7 days / this month) aligned with "now" during live refreshes.
 const resolveActiveRange = () => {
   if (isMonthFilter.value && currentMonthOffset.value === 0) {
-    const now = new Date();
+    const now = accountDate();
     const monthStart = startOfMonth(now);
     return {
       from: startOfDay(monthStart),
@@ -152,7 +159,7 @@ const resolveActiveRange = () => {
   }
 
   if (!isMonthFilter.value && selectedDaysBefore.value !== null) {
-    const to = endOfDay(new Date());
+    const to = endOfDay(accountDate());
     return {
       from: startOfDay(subDays(to, Number(selectedDaysBefore.value))),
       to,
@@ -176,7 +183,7 @@ const downloadHeatmapData = () => {
   if (shouldUseBackendDownload) {
     store.dispatch(props.downloadAction, {
       daysBefore: selectedDaysBefore.value,
-      to: getUnixTime(to),
+      to: getUnixEndOfDay(to),
     });
     return;
   }
@@ -191,7 +198,7 @@ const downloadHeatmapData = () => {
 
   // Convert heatmap data to rows
   heatmapData.value.forEach(item => {
-    const date = new Date(item.timestamp * 1000);
+    const date = fromUnixTime(item.timestamp);
     const dateStr = format(date, 'yyyy-MM-dd');
     const hour = date.getHours();
     rows.push([dateStr, `${hour}:00 - ${hour + 1}:00`, item.value]);
@@ -205,7 +212,7 @@ const downloadHeatmapData = () => {
     ? `_${selectedInbox.value.name.replace(/[^a-z0-9]/gi, '_')}`
     : '';
   const fileName = `${props.downloadTitle}${inboxName}_${format(
-    new Date(),
+    accountDate(),
     'dd-MM-yyyy'
   )}.csv`;
 
@@ -225,8 +232,8 @@ const fetchHeatmapData = async () => {
 
   const params = {
     metric: props.metric,
-    from: getUnixTime(from),
-    to: getUnixTime(to),
+    from: getUnixStartOfDay(from),
+    to: getUnixEndOfDay(to),
     type: selectedInbox.value ? 'inbox' : 'account',
     id: selectedInbox.value?.id,
     groupBy: 'hour',
@@ -267,6 +274,7 @@ const openDrilldown = cell => {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
+      timeZone: timezone.value,
     }).format(cell.date),
   };
 };

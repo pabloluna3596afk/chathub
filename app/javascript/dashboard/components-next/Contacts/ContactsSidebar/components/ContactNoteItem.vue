@@ -74,7 +74,7 @@ onMounted(() => {
               : '/assets/images/chatwoot_bot.png'
           "
           :size="16"
-          rounded-full
+          :rounded-full="!!note?.user?.name"
         />
         <div class="min-w-0 truncate">
           <span class="inline-flex items-center gap-1 text-sm text-n-slate-11">

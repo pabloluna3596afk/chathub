@@ -3,11 +3,13 @@
  * Outlined floating-label select using DropdownMenu (same pattern as list custom attributes).
  */
 import { computed, ref, useId } from 'vue';
+import { isAIAssigneeType } from 'dashboard/helper/assigneeHelper';
 import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import OutlinedAttributeField from 'dashboard/components-next/CustomAttributes/OutlinedAttributeField.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const props = defineProps({
   compact: { type: Boolean, default: false },
@@ -19,6 +21,7 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   /** Show avatar thumbnails in the menu (agents). */
   hasThumbnail: { type: Boolean, default: false },
+  teamOptions: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['select']);
@@ -58,14 +61,19 @@ const menuItems = computed(() =>
     label: option.name,
     value: option.id,
     action: 'select',
+    team: props.teamOptions && option.id ? option : undefined,
     isSelected: isSelectedOption(option),
     // The image already identifies the assignee; the icon is only the fallback when there is none.
-    icon: option.thumbnail ? undefined : option.icon || undefined,
+    icon:
+      props.teamOptions || option.thumbnail
+        ? undefined
+        : option.icon || undefined,
     thumbnail:
       props.hasThumbnail && option.id && option.name
         ? {
             name: option.name,
             src: option.thumbnail || '',
+            roundedFull: !isAIAssigneeType(option.assignee_type),
           }
         : undefined,
     option,
@@ -133,14 +141,15 @@ const onAction = item => {
             :status="selectedItem.availability_status"
             :size="20"
             hide-offline-status
-            rounded-full
+            :rounded-full="!isAIAssigneeType(selectedItem.assignee_type)"
             class="shrink-0"
           />
           <Icon
-            v-else-if="hasValue && selectedItem.icon"
+            v-else-if="!teamOptions && hasValue && selectedItem.icon"
             :icon="selectedItem.icon"
             class="size-4 shrink-0 text-n-slate-11"
           />
+          <TeamIcon v-else-if="teamOptions && hasValue" :team="selectedItem" />
           <span
             class="flex-1 min-w-0 text-sm text-start truncate"
             :class="hasValue ? 'text-n-slate-12' : 'text-n-slate-11'"

@@ -1,5 +1,10 @@
 {
   "INTERNAL_TASKS": {
+    "SIDEBAR_COUNT": {
+      "TASKS": "{count} tarea | {count} tareas",
+      "OVERDUE": "{count} vencida | {count} vencidas",
+      "URGENT": "{count} urgente | {count} urgentes"
+    },
     "TEMPLATE_FIELDS": {
       "payment_reference": "Referencia de pago",
       "invoice_number": "Número de factura",
@@ -49,7 +54,8 @@
       "CLAIM": "Reclamar",
       "ASSIGN_TO_ME": "Asignarme",
       "START": "Empezar",
-      "COMPLETE": "Completar"
+      "COMPLETE": "Completar",
+      "REOPEN": "Reabrir"
     },
     "STATUS": {
       "PENDING": "Pendiente",
@@ -76,6 +82,7 @@
       "CONVERSATION_EMPTY": "Sin conversación vinculada"
     },
     "ACTIVITY": {
+      "CHANGE": "{field}: {from} → {to}",
       "TITLE": "Actividad",
       "EMPTY": "Aún no hay actividad.",
       "EVENTS": {
@@ -97,6 +104,7 @@
         "ASSIGNED": "{name} cambió el responsable",
         "TEAM_CHANGED": "{name} cambió el equipo",
         "STATUS_CHANGED": "{name} cambió el estado a {status}",
+        "STATUS_TRANSITION": "{name} cambió el estado: {from} → {to}",
         "COMPLETED": "{name} completó la tarea",
         "CANCELLED": "{name} canceló la tarea",
         "METADATA_UPDATED": "{name} actualizó los datos",
@@ -178,6 +186,8 @@
       "STALE": "La tarea cambió. Vuelve a cargarla antes de intentarlo otra vez."
     },
     "LIST": {
+      "RESULTS": "{n} resultado | {n} resultados",
+      "RECENT": "Actividad reciente",
       "TASK": "Tarea",
       "CLIENT": "Cliente",
       "DUE": "Vence",
@@ -195,10 +205,15 @@
       "EMPTY_TITLE": "No tienes tareas pendientes",
       "EMPTY": "Las que te asignen aparecerán aquí.",
       "LOADING": "Cargando tareas",
-      "SELECTED": "{count} seleccionadas",
+      "SELECTED": "Seleccionadas: {count}",
       "ASSIGN": "Asignar",
       "BULK_RESULT": "{done} de {total} tareas actualizadas",
-      "ALL": "Todas"
+      "ALL": "Todas",
+      "SELECT_MODE": "Seleccionar",
+      "DONE": "Listo",
+      "CHANGE_DATE": "Cambiar fecha",
+      "VIEW": "Vista de tareas",
+      "FILTER_NOTICE": "Tarea actualizada. Los filtros pueden ocultarla de esta lista."
     },
     "GROUPS": {
       "OVERDUE": "Vencidas",
@@ -230,7 +245,12 @@
       "OPTIONAL": "Opcional",
       "CLOSE": "Cerrar tarea",
       "NO_DATE": "Sin fecha",
-      "TOMORROW": "Mañana"
+      "TOMORROW": "Mañana",
+      "TODAY": "Hoy",
+      "NEXT_WEEK": "Próxima semana",
+      "CHOOSE_DATE": "Elegir fecha",
+      "REMOVE_DATE": "Quitar fecha",
+      "REOPENED": "Tarea reabierta"
     },
     "ASSIGNER": {
       "SEARCH": "Buscar persona o equipo",

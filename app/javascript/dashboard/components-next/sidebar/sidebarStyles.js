@@ -23,3 +23,7 @@ export const SIDEBAR_ICON = 'size-[0.9375rem] shrink-0';
 
 export const SIDEBAR_FOCUS =
   'focus-visible:transition-none focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-n-blue-9 focus-visible:!outline-offset-2';
+
+export const SIDEBAR_COLLAPSED_CONTROL =
+  '!size-8 !min-h-8 !min-w-8 shrink-0 flex items-center justify-center rounded-md';
+export const SIDEBAR_COLLAPSED_ICON = '!size-4 !text-base shrink-0';

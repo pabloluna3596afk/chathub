@@ -196,7 +196,6 @@ const overlayDescriptionId = useId();
               :name="suggestion.assistant?.name || ''"
               :src="suggestion.assistant?.avatar_url"
               :size="16"
-              rounded-full
             />
             {{ suggestion.assistant?.name }}
           </span>

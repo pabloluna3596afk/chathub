@@ -22,7 +22,7 @@ RSpec.describe Api::V2::Accounts::ReportsController, type: :request do
         end
       end
 
-      it 'timezone_offset affects data grouping and timestamps correctly' do
+      it 'groups in the account timezone independently of the browser offset' do
         travel_to Time.utc(2024, 1, 15, 12, 0) do
           Time.use_zone('UTC') do
             base_time = Time.utc(2024, 1, 14, 23, 0) # Start at 23:00 to span 2 days
@@ -34,9 +34,10 @@ RSpec.describe Api::V2::Accounts::ReportsController, type: :request do
               group_by: 'day'
             }
 
-            responses = [0, -8, 9].map do |offset|
+            responses = ['Etc/UTC', 'America/Los_Angeles', 'Asia/Tokyo'].map do |timezone|
+              account.update!(reporting_timezone: timezone)
               get "/api/v2/accounts/#{account.id}/reports",
-                  params: base_params.merge(timezone_offset: offset),
+                  params: base_params.merge(timezone_offset: 0),
                   headers: admin.create_new_auth_token, as: :json
               response.parsed_body
             end

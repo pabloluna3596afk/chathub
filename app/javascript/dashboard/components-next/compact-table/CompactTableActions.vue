@@ -5,6 +5,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 
+import { ROW_ACTION_VISIBILITY } from './rowActionVisibility';
+
 const props = defineProps({
   items: { type: Array, required: true },
   label: { type: String, required: true },
@@ -45,8 +47,8 @@ const mountAndOpen = async () => {
 <template>
   <div
     ref="root"
-    class="flex justify-end group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
-    :class="mobile || open ? 'opacity-100' : 'opacity-0'"
+    class="flex justify-end"
+    :class="!(mobile || open) && ROW_ACTION_VISIBILITY"
   >
     <template v-if="quickActions">
       <Button

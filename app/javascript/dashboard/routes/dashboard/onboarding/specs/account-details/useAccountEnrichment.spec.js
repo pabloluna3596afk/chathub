@@ -52,6 +52,16 @@ beforeEach(() => {
 });
 
 describe('useAccountEnrichment', () => {
+  it('prefers the single saved account zone over an old onboarding attribute and the browser', () => {
+    const { fields, wrapper } = mountComposable({
+      account: {
+        reporting_timezone: 'Europe/Madrid',
+        custom_attributes: { timezone: 'America/Guayaquil' },
+      },
+    });
+    expect(fields.timezone.value).toBe('Europe/Madrid');
+    wrapper.unmount();
+  });
   describe('populateFormFields', () => {
     it('does not send the Latin America locale region as a country', () => {
       const timezone = vi
@@ -103,6 +113,7 @@ describe('useAccountEnrichment', () => {
         account: {
           locale: 'en',
           name: 'Acme',
+          reporting_timezone: 'America/New_York',
           custom_attributes: {
             website: 'https://acme.com',
             timezone: 'America/New_York',

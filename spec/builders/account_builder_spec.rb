@@ -6,6 +6,7 @@ RSpec.describe AccountBuilder do
   let(:email) { 'user@example.com' }
   let(:user_password) { 'Password123!' }
   let(:account_name) { 'Test Account' }
+  let(:browser_timezone) { 'Europe/Madrid' }
   let(:user_full_name) { 'Test User' }
   let(:validation_service) { instance_double(Account::SignUpEmailValidationService, perform: true) }
   let(:account_builder) do
@@ -14,6 +15,7 @@ RSpec.describe AccountBuilder do
       email: email,
       user_full_name: user_full_name,
       user_password: user_password,
+      timezone: browser_timezone,
       confirmed: true
     )
   end
@@ -29,6 +31,7 @@ RSpec.describe AccountBuilder do
         _user, account = account_builder.perform
         expect(account).to be_an(Account)
         expect(account.name).to eq(account_name)
+        expect(account.reload.reporting_timezone).to eq(browser_timezone)
       end
 
       it 'creates a new confirmed user with correct details' do
@@ -58,6 +61,17 @@ RSpec.describe AccountBuilder do
         expect(account.custom_attributes['onboarding_step']).to eq('account_details')
         expect(account.custom_attributes['onboarding_version']).to eq(2)
       end
+    end
+  end
+
+  context 'without a browser timezone' do
+    let(:browser_timezone) { nil }
+
+    it 'creates the account and uses the shared default without inventing a stored zone' do
+      _user, account = account_builder.perform
+
+      expect(account.reload.reporting_timezone).to be_nil
+      expect(account.timezone.tzinfo.name).to eq('America/Guayaquil')
     end
   end
 end

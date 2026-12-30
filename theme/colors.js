@@ -294,9 +294,11 @@ export const colors = {
       DEFAULT: 'rgba(var(--hover))',
       strong: 'rgba(var(--hover-strong))',
     },
+    'snackbar-action': 'rgb(var(--snackbar-action) / <alpha-value>)',
     counter: {
       DEFAULT: 'rgba(var(--counter))',
       text: 'rgb(var(--counter-text) / <alpha-value>)',
+      danger: 'rgb(var(--counter-danger) / <alpha-value>)',
     },
     label: {
       color: 'rgb(var(--label-background) / <alpha-value>)',

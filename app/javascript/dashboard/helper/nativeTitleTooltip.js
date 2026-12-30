@@ -1,6 +1,7 @@
 import { createTooltip, destroyTooltip } from 'floating-vue';
 import { useResizeObserver } from '@vueuse/core';
 import { CHAT_ACTION_TOOLTIP_CLASS } from './chatActionTooltip';
+import { FLOATING_TOOLTIP_Z_INDEX } from 'dashboard/composables/useFloatingPanel';
 
 const SHOW_DELAY = 200;
 const directiveOptions = new WeakMap();
@@ -142,12 +143,15 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
         triggers: [],
         delay: 0,
         strategy: 'fixed',
+        zIndex: FLOATING_TOOLTIP_Z_INDEX,
         placement: options?.placement === 'right' ? 'right' : 'bottom',
         flip: false,
         shift: true,
         disposeTimeout: 0,
         container:
-          element.closest('dialog[open]') ||
+          element.closest(
+            'dialog[open], [data-floating-panel][popover=manual]'
+          ) ||
           document.querySelector('#app[dir]') ||
           document.body,
         popperClass: CHAT_ACTION_TOOLTIP_CLASS,

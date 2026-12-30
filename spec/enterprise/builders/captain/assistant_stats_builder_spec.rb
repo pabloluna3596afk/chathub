@@ -220,7 +220,7 @@ RSpec.describe Captain::AssistantStatsBuilder do
         # Reopened on July 1, after the June window closed; June's rate must not count it.
         create(:reporting_event, account: account, inbox: inbox, conversation: convo,
                                  name: 'conversation_opened', value: 120,
-                                 event_start_time: Time.utc(2026, 6, 12), event_end_time: Time.utc(2026, 7, 1))
+                                 event_start_time: Time.utc(2026, 6, 12), event_end_time: account.timezone.local(2026, 7, 1))
 
         expect(described_class.new(assistant, 'last_month').metrics[:reopen_rate][:current]).to eq(0.0)
       end
@@ -240,10 +240,12 @@ RSpec.describe Captain::AssistantStatsBuilder do
 
   describe 'timezone anchoring' do
     # 2026-07-01 03:00 UTC is still 2026-06-30 in any timezone behind UTC by 4h+.
-    it 'anchors the this_month window to the supplied offset, not UTC' do
+    it 'anchors the month to the saved account zone instead of the viewer offset' do
       travel_to(Time.utc(2026, 7, 1, 3, 0, 0)) do
-        utc = described_class.new(assistant, 'this_month').period
-        la = described_class.new(assistant, 'this_month', -7).period
+        assistant.account.update!(reporting_timezone: 'UTC')
+        utc = described_class.new(assistant, 'this_month', -7).period
+        assistant.account.update!(reporting_timezone: 'America/Los_Angeles')
+        la = described_class.new(assistant, 'this_month', 0).period
 
         expect(utc[:starts_on]).to eq(Date.new(2026, 7, 1))
         expect(la[:starts_on]).to eq(Date.new(2026, 6, 1))
@@ -251,9 +253,9 @@ RSpec.describe Captain::AssistantStatsBuilder do
       end
     end
 
-    it 'defaults to UTC when no offset is given' do
+    it 'defaults to Ecuador when the account never saved a zone' do
       travel_to(Time.utc(2026, 7, 1, 3, 0, 0)) do
-        expect(described_class.new(assistant, 'this_month').period[:starts_on]).to eq(Date.new(2026, 7, 1))
+        expect(described_class.new(assistant, 'this_month').period[:starts_on]).to eq(Date.new(2026, 6, 1))
       end
     end
   end

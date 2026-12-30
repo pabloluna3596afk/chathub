@@ -1,5 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import {
+  SIDEBAR_COLLAPSED_CONTROL,
+  SIDEBAR_COLLAPSED_ICON,
+  SIDEBAR_FOCUS,
+} from '../sidebar/sidebarStyles';
+import { vSidebarTooltip } from '../sidebar/sidebarTooltip';
 import { emitter } from 'shared/helpers/mitt';
 import {
   isActivityPanelOpen,
@@ -169,7 +175,11 @@ const openFromHeader = () => emitter.emit('backgroundTask:open');
       aria-hidden="true"
     />
   </button>
-  <div v-else-if="!triggerOnly" class="w-full [&>span]:flex [&>span]:w-full">
+  <div
+    v-else-if="!triggerOnly"
+    class="w-full [&>span]:flex [&>span]:w-full"
+    :class="{ 'flex justify-center [&>span]:!w-auto': collapsed }"
+  >
     <Popover
       ref="panel"
       align="start"
@@ -183,18 +193,23 @@ const openFromHeader = () => emitter.emit('backgroundTask:open');
       <template #default>
         <button
           v-if="visible"
+          v-sidebar-tooltip="{ content: triggerLabel, always: collapsed }"
           type="button"
           :aria-expanded="open"
           :aria-controls="panelId"
           aria-haspopup="dialog"
           :aria-label="triggerLabel"
-          :title="collapsed ? triggerLabel : undefined"
-          class="relative flex h-5 min-h-5 w-full items-center rounded-none gap-1.5 overflow-hidden bg-n-alpha-1 text-start text-[11px] text-n-slate-11 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none motion-reduce:transition-none"
-          :class="collapsed ? 'justify-center px-0' : 'justify-start px-3'"
+          class="relative flex items-center gap-1.5 overflow-hidden bg-n-alpha-1 text-start text-[11px] text-n-slate-11 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 motion-reduce:transition-none"
+          :class="
+            collapsed
+              ? [SIDEBAR_COLLAPSED_CONTROL, SIDEBAR_FOCUS, 'px-0']
+              : 'h-5 min-h-5 w-full rounded-none justify-start px-3 focus-visible:outline-none'
+          "
         >
           <span
-            class="size-3 shrink-0"
+            class="shrink-0"
             :class="[
+              collapsed ? SIDEBAR_COLLAPSED_ICON : 'size-3',
               iconName,
               iconTone,
               { 'motion-safe:animate-spin': active && !failed },
