@@ -391,7 +391,7 @@ describe ActionCableListener do
   describe '#contact_deleted' do
     let(:event_name) { :'contact.deleted' }
     let!(:contact) { create(:contact, account: account) }
-    let(:contact_data) { { id: contact.id, account_id: contact.account_id } }
+    let(:contact_data) { contact.push_event_data.merge(account_id: contact.account_id) }
     let!(:event) do
       Events::Base.new(event_name, Time.zone.now, contact_data: contact_data, recipient_tokens: [agent.pubsub_token, admin.pubsub_token])
     end
@@ -400,7 +400,7 @@ describe ActionCableListener do
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
         'contact.deleted',
-        contact_data
+        contact_data.slice(:id, :account_id)
       )
       listener.contact_deleted(event)
     end

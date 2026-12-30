@@ -12,9 +12,9 @@ class DataExportSerializer
   def as_json(*)
     permitted = @policy.show?
     public_metadata(permitted).merge(export_options: public_options, file_format: file_format, expires_at: @export.expires_at,
-                                 initiated_by: @export.initiated_by&.slice(:id, :name, :email), stalled: @export.stalled?,
-                                 can_retry: permitted && @export.retryable?, downloadable: permitted && @export.downloadable?,
-                                 can_rerun: permitted && (@export.completed? || @export.failed? || @export.stalled?))
+                                     initiated_by: @export.initiated_by&.slice(:id, :name, :email), stalled: @export.stalled?,
+                                     can_retry: permitted && @export.retryable?, downloadable: permitted && @export.downloadable?,
+                                     can_rerun: permitted && (@export.completed? || @export.failed? || @export.stalled?))
   end
 
   private

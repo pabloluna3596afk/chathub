@@ -362,12 +362,14 @@ class Contact < ApplicationRecord
   end
 
   def dispatch_destroy_event
+    return unless account
+
     # Pass serialized data instead of ActiveRecord object to avoid DeserializationError
     # when the async EventDispatcherJob runs after the contact has been deleted
     Rails.configuration.dispatcher.dispatch(
       CONTACT_DELETED,
       Time.zone.now,
-      contact_data: { id: id, account_id: account_id }, recipient_tokens: @contact_event_recipients
+      contact_data: push_event_data.merge(account_id: account_id), recipient_tokens: @contact_event_recipients
     )
   end
 

@@ -15,13 +15,6 @@ class Contacts::PermissionFilterService
     accessible_contacts
   end
 
-  def accessible_contacts
-    inboxes = user.inboxes.where(account_id: account.id).select(:id)
-    channels = ContactInbox.where(inbox_id: inboxes).select(:contact_id)
-    conversations = account.conversations.where(inbox_id: inboxes).select(:contact_id)
-    contacts.where(id: channels).or(contacts.where(id: conversations)).or(contacts.where(assigned_agent_id: user.id))
-  end
-
   def visibility
     return 'all' unless user.is_a?(User)
     return 'none' unless membership
@@ -40,6 +33,15 @@ class Contacts::PermissionFilterService
 
     readable? && account.settings.fetch('agent_contact_export', false)
   end
+  private
+
+  def accessible_contacts
+    inboxes = user.inboxes.where(account_id: account.id).select(:id)
+    channels = ContactInbox.where(inbox_id: inboxes).select(:contact_id)
+    conversations = account.conversations.where(inbox_id: inboxes).select(:contact_id)
+    contacts.where(id: channels).or(contacts.where(id: conversations)).or(contacts.where(assigned_agent_id: user.id))
+  end
+
 end
 
 Contacts::PermissionFilterService.prepend_mod_with('Contacts::PermissionFilterService')

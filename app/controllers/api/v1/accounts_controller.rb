@@ -1,5 +1,6 @@
 class Api::V1::AccountsController < Api::BaseController
-  include AuthHelper, ContactVisibility
+  include AuthHelper
+  include ContactVisibility
   include AccountTimezoneValidation
   include AccountProactiveAlertSettings
 
@@ -11,9 +12,8 @@ class Api::V1::AccountsController < Api::BaseController
   before_action :fetch_account, except: [:create]
   before_action :validate_token_api_access, if: :authenticate_by_access_token?, except: [:create]
   before_action :check_authorization, except: [:create]
-  before_action :validate_mfa_enforcement_setting, only: [:update]
-  before_action :validate_contact_owner_settings, :validate_contact_permissions_settings, only: [:update]
-  before_action :validate_proactive_alerts_setting, only: [:update]
+  before_action :validate_mfa_enforcement_setting, :validate_contact_owner_settings, :validate_contact_permissions_settings,
+                :validate_proactive_alerts_setting, only: [:update]
 
   rescue_from CustomExceptions::Account::InvalidEmail,
               CustomExceptions::Account::InvalidParams,

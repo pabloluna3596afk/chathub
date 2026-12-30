@@ -41,7 +41,7 @@ RSpec.describe 'Enterprise contact permission consumers', type: :request do
     create(:inbox_member, inbox: inbox, user: agent)
     identity = create(:contact_inbox, inbox: inbox, contact: visible)
     post "/api/v1/accounts/#{account.id}/contact_inboxes/filter", headers: headers,
-                                                               params: { inbox_id: inbox.id, source_id: identity.source_id }, as: :json
+                                                                  params: { inbox_id: inbox.id, source_id: identity.source_id }, as: :json
     expect(response).to have_http_status(:not_found)
     expect(response.body).not_to include(visible.email)
   end

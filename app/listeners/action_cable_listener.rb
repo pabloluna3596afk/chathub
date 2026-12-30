@@ -140,7 +140,7 @@ class ActionCableListener < BaseListener
     return if account.blank?
 
     tokens = account.users.where(pubsub_token: event.data[:recipient_tokens]).pluck(:pubsub_token)
-    broadcast(account, tokens, CONTACT_DELETED, contact_data)
+    broadcast(account, tokens, CONTACT_DELETED, contact_data.slice(:id, :account_id))
   end
 
   def conversation_mentioned(event)

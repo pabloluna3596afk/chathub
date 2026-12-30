@@ -87,10 +87,8 @@ class Api::V1::Accounts::VariablesController < Api::V1::Accounts::BaseController
     records = {}
     records[:conversation] = Current.account.conversations.find_by!(display_id: context[:conversation_id]) if context[:conversation_id]
     records[:contact] = context_contact(context[:contact_id], records[:conversation]) if context[:contact_id]
-    %i[inbox campaign].each do |type|
-      id = context["#{type}_id"]
-      records[type] = Current.account.public_send(type.to_s.pluralize).find(id) if id
-    end
+    records[:inbox] = Current.account.inboxes.find(context[:inbox_id]) if context[:inbox_id]
+    records[:campaign] = Current.account.campaigns.find(context[:campaign_id]) if context[:campaign_id]
     records[:flow_run] = records.fetch(:conversation).flow_runs.find(context[:flow_run_id]) if context[:flow_run_id]
     records
   end
@@ -102,10 +100,13 @@ class Api::V1::Accounts::VariablesController < Api::V1::Accounts::BaseController
   end
 
   def authorize_records(records)
-    authorize records[:conversation], :show? if records[:conversation]
-    authorize records[:contact], :show? if records[:contact] && !records[:conversation]
+    if records[:conversation]
+      authorize records[:conversation], :show?
+    else
+      authorize records[:contact], :show? if records[:contact]
+      authorize records[:inbox], :show? if records[:inbox] && !records[:campaign]
+    end
     check_admin_authorization? if records[:campaign]
-    authorize records[:inbox], :show? if records[:inbox] && !records[:conversation] && !records[:campaign]
   end
 
   def validate_context_links!(records)
