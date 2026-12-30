@@ -40,7 +40,7 @@ describe ConversationFinder do
 
     it 'counts AI owners in the eager-loaded count path too' do
       create(:conversation, account: account, inbox: inbox, status: :pending,
-                             ai_assignee: create(:captain_assistant, account: account))
+                            ai_assignee: create(:captain_assistant, account: account))
       permission_filter = instance_double(Conversations::PermissionFilterService,
                                           perform: account.conversations.eager_load(:contact))
       allow(Conversations::PermissionFilterService).to receive(:new).and_return(permission_filter)
@@ -210,16 +210,12 @@ describe ConversationFinder do
       end
 
       it 'filter conversations by assignee type assigned' do
-        skip 'TODO(chathub): fallo previo del fork: el fork solo cuenta como asignadas las de personas y deja las de AgentBot en sin asignar'
-
         result = conversation_finder.perform
         expect(result[:conversations].length).to be 4
         expect(result[:conversations]).to include(agent_bot_conversation)
       end
 
       it 'returns the correct meta' do
-        skip 'TODO(chathub): fallo previo del fork: el fork solo cuenta como asignadas las de personas y deja las de AgentBot en sin asignar'
-
         result = conversation_finder.perform
         expect(result[:count]).to eq({
                                        mine_count: 2,
