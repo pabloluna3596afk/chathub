@@ -96,6 +96,11 @@
         "ERROR_MESSAGE": "No se pudo conectar al servidor. Inténtalo de nuevo."
       }
     },
+    "VIEW": {
+      "TITLE": "Respuesta rápida",
+      "BUTTON": "Ver",
+      "CLOSE": "Cerrar"
+    },
     "EDIT": {
       "TITLE": "Editar respuesta rápida",
       "CANCEL_BUTTON_TEXT": "Cancelar",
@@ -225,12 +230,6 @@
       }
     },
     "CARDS": {
-      "SHOW_MORE": "Ver más",
-      "SHOW_LESS": "Ver menos",
-      "CREATED_BY": "Creó",
-      "APPROVED_BY": "Aprobó",
-      "COPY": "Copiar",
-      "COPIED": "Copiado",
       "COPY_TEXT": "Copiar texto",
       "TEXT_COPIED": "Texto copiado"
     },

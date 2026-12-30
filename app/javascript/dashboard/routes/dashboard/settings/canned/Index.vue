@@ -24,6 +24,9 @@ provide('compactActionMenu', true);
 
 const AddCanned = defineAsyncComponent(() => import('./AddCanned.vue'));
 const EditCanned = defineAsyncComponent(() => import('./EditCanned.vue'));
+const CannedResponseView = defineAsyncComponent(
+  () => import('./CannedResponseView.vue')
+);
 
 defineOptions({
   name: 'CannedResponseSettings',
@@ -40,6 +43,7 @@ const customAttributes = useMapGetter('attributes/getAttributes');
 const showAddPopup = ref(false);
 const loading = ref({});
 const showEditPopup = ref(false);
+const showViewPopup = ref(false);
 const showDeleteConfirmationPopup = ref(false);
 const showRejectPopup = ref(false);
 const rejectionReason = ref('');
@@ -179,7 +183,7 @@ const columns = computed(() => [
     sortKey: 'visibility',
     label: t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY'),
     priority: 'useful',
-    minWidth: 9,
+    minWidth: 8,
     maxWidth: 12,
     value: visibilityLabel,
     filter: {
@@ -193,7 +197,7 @@ const columns = computed(() => [
     sortKey: 'approval_status',
     label: t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS'),
     priority: 'useful',
-    minWidth: 9,
+    minWidth: 8,
     maxWidth: 12,
     value: statusLabel,
     ...(isAdmin.value && {
@@ -210,7 +214,7 @@ const columns = computed(() => [
     sortValue: row => Date.parse(row.created_at) || 0,
     label: t('CANNED_MGMT.TRACE.CREATED'),
     priority: 'extra',
-    minWidth: 14,
+    minWidth: 12,
     maxWidth: 16,
     value: row => trace(row.created_by, row.created_at),
   },
@@ -234,6 +238,12 @@ const searchRecords = (items, query) =>
   ]);
 
 const listActions = computed(() => [
+  {
+    key: 'view',
+    label: t('CANNED_MGMT.VIEW.BUTTON'),
+    icon: 'i-lucide-eye',
+    visible: item => !canEditItem(item),
+  },
   {
     key: 'copy',
     label: t('CANNED_MGMT.CARDS.COPY_TEXT'),
@@ -357,6 +367,15 @@ const openEditPopup = response => {
 const hideEditPopup = () => {
   showEditPopup.value = false;
 };
+const openViewPopup = response => {
+  activeResponse.value = response;
+  showViewPopup.value = true;
+};
+const hideViewPopup = () => {
+  showViewPopup.value = false;
+};
+const openRow = row =>
+  canEditItem(row) ? openEditPopup(row) : openViewPopup(row);
 
 const openDeletePopup = response => {
   showDeleteConfirmationPopup.value = true;
@@ -544,6 +563,7 @@ const copyCanned = async item => {
 };
 
 const handleListAction = ({ action, row: item }) => {
+  if (action === 'view') openViewPopup(item);
   if (action === 'copy') copyCanned(item);
   if (action === 'duplicate') duplicateCanned(item);
   if (action === 'approve-global') approveResponse(item, 'global');
@@ -596,7 +616,7 @@ const handleListAction = ({ action, row: item }) => {
         :empty-message="emptyListMessage"
         clickable
         :stacked="isPhone"
-        @row-click="row => canEditItem(row) && openEditPopup(row)"
+        @row-click="openRow"
         @action="handleListAction"
       >
         <template #title-note="{ row }">
@@ -669,6 +689,13 @@ const handleListAction = ({ action, row: item }) => {
       :inline-images="activeResponse.inline_images"
       :categories="categories"
       :on-close="hideEditPopup"
+    />
+
+    <CannedResponseView
+      v-if="showViewPopup"
+      :canned-response="activeResponse"
+      :variable-labels="variableLabels"
+      @close="hideViewPopup"
     />
 
     <woot-delete-modal
