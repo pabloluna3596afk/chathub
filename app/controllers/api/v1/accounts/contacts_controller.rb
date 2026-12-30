@@ -113,10 +113,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     ActiveRecord::Base.transaction do
       @contact = Current.account.contacts.new(permitted_params.except(:avatar_url))
       @contact.contact_type = :lead if manual_creation?
-      @contact.assigned_agent_id = permitted_assigned_agent_id
-      if params[:inbox_id].blank? && Contacts::PermissionFilterService.new(Current.account.contacts, Current.user, Current.account).visibility == 'inbox'
-        @contact.assigned_agent_id ||= Current.user.id
-      end
+      @contact.assigned_agent_id = initial_contact_owner
       @contact.save!
       @contact_inbox = build_contact_inbox
       visible_contacts.find(@contact.id)
@@ -151,6 +148,14 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  def initial_contact_owner
+    requested_owner = permitted_assigned_agent_id
+    return requested_owner if params[:inbox_id].present?
+
+    access = Contacts::PermissionFilterService.new(Current.account.contacts, Current.user, Current.account)
+    access.visibility == 'inbox' ? requested_owner || Current.user.id : requested_owner
+  end
 
   def validate_contact_identity_access
     matches = Current.account.contacts.none
