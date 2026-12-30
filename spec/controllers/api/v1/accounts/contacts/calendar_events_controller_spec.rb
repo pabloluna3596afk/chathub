@@ -17,7 +17,11 @@ RSpec.describe 'Contact calendar events API', type: :request do
     )
   end
 
-  before { allow(Integrations::GoogleCalendar::EventService).to receive(:refresh_upcoming_invitations) }
+  before do
+    CalendarConnectionCalendar.create!(account: account, calendar_connection: connection, external_id: 'cal-1',
+                                       summary: 'Main', is_enabled: true)
+    allow(Integrations::GoogleCalendar::EventService).to receive(:refresh_upcoming_invitations)
+  end
 
   around { |example| travel_to(Time.zone.parse('2030-01-14T12:00:00-05:00')) { example.run } }
 
