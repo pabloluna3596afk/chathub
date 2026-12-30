@@ -216,7 +216,6 @@ const chipValue = filter => {
       v-if="searchPlaceholder"
       ref="search"
       v-model="searchQuery"
-      tall
       size="sm"
       :placeholder="searchPlaceholder"
       :aria-label="searchLabel || searchPlaceholder"

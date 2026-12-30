@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Virtualizer } from 'virtua/vue';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 
 import {
   buildEmojiSections,
@@ -27,7 +28,8 @@ const emojiSections = computed(() =>
   buildEmojiSections(
     emojiSearch.value,
     recentEmojis.value,
-    t('EMOJI_ICON_PICKER.FREQUENTLY_USED')
+    t('EMOJI_ICON_PICKER.FREQUENTLY_USED'),
+    t
   )
 );
 
@@ -49,14 +51,10 @@ const selectEmoji = emoji => {
   >
     <div class="flex flex-col gap-1.5 pt-2">
       <div class="relative px-2">
-        <span
-          class="absolute z-10 -translate-y-1/2 i-lucide-search size-4 text-n-slate-10 top-1/2 start-5"
-        />
-        <input
+        <SearchInput
           ref="searchInput"
           v-model="emojiSearch"
-          type="text"
-          class="block w-full h-10 text-sm reset-base outline outline-1 outline-offset-[-1px] outline-n-weak focus:outline-n-brand border-none rounded-lg !ps-9 !pe-3 !py-2.5 bg-transparent text-n-slate-12 placeholder:text-n-slate-10"
+          :clear-on-escape="false"
           :placeholder="t('EMOJI_ICON_PICKER.SEARCH_EMOJI')"
         />
       </div>
