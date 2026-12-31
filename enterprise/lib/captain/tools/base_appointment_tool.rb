@@ -20,8 +20,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   def conversation_for(tool_context, maintenance: false)
     conversation = find_conversation(tool_context.state)
     return [nil, 'Conversation not found'] unless conversation
-    return [nil, translate('disabled')] unless @assistant.account.feature_enabled?('calendar_integration') &&
-                                               @assistant.appointments_active_in?(conversation.inbox)
+    return [nil, translate('disabled')] unless @assistant.appointments_active_in?(conversation.inbox)
     return [nil, translate('no_calendar')] unless maintenance || booking_calendar_configured?
 
     [conversation, nil]

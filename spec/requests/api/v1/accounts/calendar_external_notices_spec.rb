@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe 'External notice settings', type: :request do
-  let(:account) { create(:account) }
+  let(:account) { create(:account).tap { |record| record.enable_features!('calendar_integration') } }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:connection) { create(:calendar_connection, account: account) }

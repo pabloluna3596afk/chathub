@@ -105,13 +105,6 @@ RSpec.describe Captain::AppointmentSelection do
     expect(client).not_to have_received(:create_event)
   end
 
-  it 'does nothing while the account has no Calendars feature' do
-    account.disable_features!('calendar_integration')
-    result = Captain::Tools::CheckAvailabilityTool.new(assistant).perform(context)
-    expect(result).to eq(I18n.t('captain.appointments.disabled', locale: account.locale))
-    expect(client).not_to have_received(:free_busy)
-  end
-
   it 'limits the preview to the chosen calendar' do
     other_calendar = connection.connection_calendars.create!(account: account, external_id: 'other', is_enabled: true)
     elsewhere = account.calendar_services.create!(name: 'Otro lugar', duration_minutes: 30)

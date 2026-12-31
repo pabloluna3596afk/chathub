@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Calendar::ExternalAgendasJob do
-  let(:account) { create(:account, reporting_timezone: 'America/Guayaquil') }
+  let(:account) { create(:account, reporting_timezone: 'America/Guayaquil').tap { |record| record.enable_features!('calendar_integration') } }
   let(:connection) { create(:calendar_connection, account: account) }
   let(:calendar) { connection.connection_calendars.create!(account: account, external_id: 'doctor', is_enabled: true) }
   let(:channel) do

@@ -1,7 +1,9 @@
 require 'rails_helper'
 
 RSpec.describe Calendar::ExternalNotices::Delivery do
-  let!(:account) { create(:account, locale: 'es', reporting_timezone: 'America/Guayaquil') }
+  let!(:account) do
+    create(:account, locale: 'es', reporting_timezone: 'America/Guayaquil').tap { |record| record.enable_features!('calendar_integration') }
+  end
   let!(:channel) do
     create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
   end
