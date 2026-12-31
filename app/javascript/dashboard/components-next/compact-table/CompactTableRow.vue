@@ -203,14 +203,14 @@ const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
       <td v-if="expandable" :class="[bodyCell, background]">
         <button
           type="button"
-          class="flex size-6 items-center justify-center rounded-md text-n-slate-10 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          class="flex size-6 items-center justify-center rounded-md p-0 text-n-slate-10 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           :aria-expanded="expanded"
           :aria-label="expandLabel"
           @click.stop="emit('toggleExpand', row)"
         >
           <span
             aria-hidden="true"
-            class="size-4"
+            class="size-4 shrink-0"
             :class="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
           />
         </button>
