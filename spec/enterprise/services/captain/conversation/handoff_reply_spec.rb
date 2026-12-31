@@ -82,4 +82,44 @@ RSpec.describe Captain::Conversation::HandoffReply do
     expect(reply.perform).to eq(:handoff_message)
     expect(reply.message.content).to eq('The team will help.')
   end
+
+  describe 'with a written answer' do
+    let(:answer) { 'The haircut costs 15 dollars.' }
+    let(:reply) { described_class.new(conversation, assistant, fallback: 'Default handoff', answer: answer) }
+
+    before { allow(inbox).to receive(:out_of_office?).and_return(false) }
+
+    it 'puts the answer first and the handoff phrase in its own paragraph' do
+      expect(reply.perform).to eq(:handoff_message)
+      expect(conversation.messages.where(private: false).pluck(:content)).to eq(["#{answer}\n\nThe team will help."])
+    end
+
+    it 'does not repeat a phrase the answer already carries' do
+      reply = described_class.new(conversation, assistant, fallback: 'Default handoff', answer: 'The team will help.')
+      reply.perform
+
+      expect(conversation.messages.where(private: false).pluck(:content)).to eq(['The team will help.'])
+    end
+
+    it 'keeps only the handoff phrase when both together would pass the channel limit' do
+      allow(Captain::MessageLengthLimit).to receive(:for).and_return(answer.length + 5)
+      reply.perform
+
+      expect(conversation.messages.where(private: false).pluck(:content)).to eq(['The team will help.'])
+    end
+
+    it 'sends the answer alone when there is no handoff phrase at all' do
+      assistant.update!(config: {})
+      described_class.new(conversation, assistant, answer: answer).perform
+
+      expect(conversation.messages.where(private: false).pluck(:content)).to eq([answer])
+    end
+
+    it 'leads the out-of-office message with the answer' do
+      allow(inbox).to receive(:out_of_office?).and_return(true)
+
+      expect(reply.perform).to eq(:out_of_office)
+      expect(conversation.messages.where(private: false).pluck(:content)).to eq(["#{answer}\n\nWe are closed."])
+    end
+  end
 end
