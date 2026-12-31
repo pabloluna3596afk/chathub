@@ -20,6 +20,8 @@ module Enterprise::Message
     base.singleton_class.prepend(ClassMethods)
     base.class_eval do
       after_create :cancel_captain_completion_signal
+      after_update_commit -> { ::Captain::Conversation::DeliveryFailureJob.perform_later(id) },
+                          if: -> { saved_change_to_status? && failed? && ::Captain::Conversation::DeliveryFailureJob.counts?(self) }
       has_many :captain_decisions, class_name: 'Captain::Decision', foreign_key: :anchor_message_id, dependent: :nullify, inverse_of: :anchor_message
 
       has_one :call, class_name: 'Call', foreign_key: :message_id, dependent: :nullify, inverse_of: :message

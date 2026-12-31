@@ -1019,6 +1019,9 @@ es:
       handoff_assistant_disconnected: "El asistente que atendía esta conversación ya no está en esta bandeja. La conversación pasó al equipo."
       handoff_customer_unanswered: "%{assistant} no respondió el último mensaje del cliente. La conversación pasó al equipo."
       handoff_close_blocked: "%{assistant} no pudo resolver la conversación por una regla del negocio y la pasó al equipo."
+      handoff_delivery_failed: "%{assistant} no pudo entregar su respuesta al cliente: %{reason}. La respuesta no se volvió a enviar y la conversación pasó al equipo."
+      delivery_failed_unknown_reason: "motivo desconocido"
+      handoff_plan_without_captain: "La cuenta ya no tiene disponible el agente de IA, así que %{assistant} no puede responder. La conversación pasó al equipo."
       closed_unanswered: '%{assistant} cerró la conversación: el cliente no respondió.'
       unavailable:
         missing_key: '%{assistant} no pudo responder: falta configurar la llave de IA.'

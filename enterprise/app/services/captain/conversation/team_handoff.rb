@@ -3,13 +3,16 @@ class Captain::Conversation::TeamHandoff
   REASONS = {
     assistant_disconnected: { category: 'unknown', trigger: 'assignment' },
     customer_unanswered: { category: 'unknown', trigger: 'error' },
-    close_blocked: { category: 'policy_restriction', trigger: 'inactivity' }
+    close_blocked: { category: 'policy_restriction', trigger: 'inactivity' },
+    delivery_failed: { category: 'unknown', trigger: 'error' },
+    plan_without_captain: { category: 'unknown', trigger: 'assignment' }
   }.freeze
 
-  def initialize(conversation, assistant, reason:)
+  def initialize(conversation, assistant, reason:, note_values: {})
     @conversation = conversation
     @assistant = assistant
     @reason = reason
+    @note_values = note_values
   end
 
   # The block checks the fresh, locked row; a false answer leaves the conversation as it is.
@@ -24,7 +27,7 @@ class Captain::Conversation::TeamHandoff
 
   private
 
-  attr_reader :conversation, :assistant, :reason
+  attr_reader :conversation, :assistant, :reason, :note_values
 
   def transfer
     routing = Captain::HandoffRouter.new(conversation: conversation, assistant: assistant).plan if serves_inbox?
@@ -42,7 +45,7 @@ class Captain::Conversation::TeamHandoff
   def create_note
     conversation.messages.create!(
       message_type: :outgoing, private: true, sender: assistant, account_id: conversation.account_id, inbox_id: conversation.inbox_id,
-      content: I18n.t("captain.notes.handoff_#{reason}", assistant: assistant&.name, locale: conversation.account.locale),
+      content: I18n.t("captain.notes.handoff_#{reason}", assistant: assistant&.name, locale: conversation.account.locale, **note_values),
       content_attributes: { captain_handoff: { reason_category: REASONS.dig(reason, :category), source: 'safety_net' } }
     )
   end
