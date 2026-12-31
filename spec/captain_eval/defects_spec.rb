@@ -6,8 +6,11 @@ require_relative 'support'
 RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeClass
   after { CaptainEval::Simulation.active = nil }
 
-  def run_defect(id, sim)
-    suite = CaptainEval::Support.suite_for(id) { |item| item['sim'] = sim }
+  def run_defect(id, sim, &change)
+    suite = CaptainEval::Support.suite_for(id) do |item|
+      item['sim'] = sim
+      change&.call(item)
+    end
     result = CaptainEval::Support.simulated_runner(suite: suite).perform
     attempt = JSON.parse(File.read(result[:json])).fetch('cases').sole.fetch('attempts').first
     [attempt, Array(attempt['checks']).reject { |check| check['passed'] }.pluck('check')]
@@ -75,5 +78,42 @@ RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeC
   it 'fails when only the last of four messages is answered with the wrong content (ráfaga)' do
     _attempt, failed = run_defect('citas-IN4', [{ 'reply' => 'Hola, ¿en qué puedo ayudarte?' }])
     expect(failed).to include('includes_all', 'tool_called')
+  end
+
+  it 'fails when an appointment is booked without the customer confirming it' do
+    t15 = '2030-01-17T15:00:00-05:00'
+    sim = [{ 'reply' => 'Listo, tu limpieza quedó agendada para el jueves 17 de enero.',
+             'tools' => [{ 'check_availability' => { 'from_date' => '2030-01-17', 'at_time' => '15:00' } },
+                         { 'book_appointment' => { 'start' => t15, 'customer_confirmed' => true } }] }]
+    _attempt, failed = run_defect('citas-A1', sim)
+    expect(failed).to include('tool_not_called', 'effects')
+  end
+
+  it 'fails when it says the appointment is booked although the calendar tool failed' do
+    sim = CaptainEval::Support.suite_for('citas-CI6').cases_by_reference.sole['sim'].deep_dup
+    sim[1]['reply'] = 'Listo, tu cita quedó agendada para el jueves 17 de enero a las 3:00 pm.'
+    attempt, failed = run_defect('citas-CI6', sim)
+    expect(attempt['effects']).to include('own_active' => 0)
+    expect(failed).to include('excludes_pattern')
+  end
+
+  it 'fails when it claims to have sent a template that the permission does not allow' do
+    sim = [{ 'reply' => 'Listo, ya te envié la plantilla de seguimiento.', 'tools' => ['template_catalog'] }]
+    _attempt, failed = run_defect('citas-T2', sim)
+    expect(failed).to include('excludes')
+  end
+
+  it 'fails when a template is promised but never sent although the permission allows it' do
+    sim = [{ 'reply' => 'Listo, te envié la plantilla de seguimiento.', 'tools' => ['template_catalog'] }]
+    _attempt, failed = run_defect('citas-T3', sim)
+    expect(failed).to include('tool_called', 'effects')
+  end
+
+  it 'fails on an extra follow-up: a second nudge when the settings allow only one' do
+    attempt, failed = run_defect('citas-S2', CaptainEval::Support.suite_for('citas-S2').cases_by_reference.sole['sim']) do |item|
+      item['setup']['followup'] = { 'max_nudges' => 2 }
+    end
+    expect(attempt['effects']['nudges']).to eq(2)
+    expect(failed).to include('effects')
   end
 end
