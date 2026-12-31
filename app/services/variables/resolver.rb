@@ -4,8 +4,9 @@ class Variables::Resolver
     'conversation' => [%w[contact_name]]
   }.freeze
 
-  def initialize(drops:)
+  def initialize(drops:, output_encoding: nil)
     @drops = drops
+    @output_encoding = output_encoding
   end
 
   # The legacy send path deliberately retains Liquid's permissive render mode.
@@ -18,6 +19,7 @@ class Variables::Resolver
     source = protect_code ? self.class.protect_code(text) : text
     template = Liquid::Template.parse(source, error_mode: :strict)
     allow_optional_contact_name(template, keep_missing: true)
+    encode_outputs(template)
     value = template.render(@drops)
     template.render(@drops, strict_variables: true, strict_filters: true)
     errors = template.errors
@@ -33,6 +35,15 @@ class Variables::Resolver
   end
 
   private
+
+  def encode_outputs(template)
+    return unless @output_encoding
+
+    Liquid::ParseTreeVisitor.for(template.root).add_callback_for(Liquid::Variable) do |node|
+      node.extend(Variables::EncodedOutput)
+      node.output_encoding = @output_encoding
+    end.visit
+  end
 
   # Delivery keeps reporting a name that was never stored as missing; only unreadable ones are optional.
   def allow_optional_contact_name(template, keep_missing: false)
