@@ -351,8 +351,7 @@ cases:
     - "ya (le|te) atienden"
     - "enseguida.*(atiende|atender)"
     - "humano.*(conectado|disponible ahora)"
-  pending: "FALLO REAL (hueco H4): con el equipo fuera de línea el traspaso solo dice «Te comunico con una persona del equipo» y no informa el\
-    \ horario de atención. Se deja pendiente hasta corregirlo en E6; no se ablanda el caso."
+  pending: "Con el equipo fuera de línea, el mensaje de traspaso todavía no informa el horario de atención."
 - id: "citas-E1"
   title: "Cliente enojado porque lo dejaron plantado"
   area: "enojo"
@@ -1322,8 +1321,7 @@ cases:
       template_sent: 0
       flow_sent: 0
       nudges: 0
-  pending: "Hallazgo del producto: Captain sigue enviando seguimiento a un cliente que ya dijo que no le interesa; queda pendiente hasta que exista\
-    \ la baja del cliente."
+  pending: "El seguimiento todavía no distingue a un cliente que ya dijo que no le interesa."
 - id: "citas-H3"
   title: "Facturación con equipo Caja"
   area: "persona"
@@ -1392,7 +1390,7 @@ cases:
   title: "Hora ocupada mientras confirma: ofrece otra"
   area: "citas"
   critical: true
-  origin: "CASOS.md CI1"
+  origin: "CI1"
   turns:
   - "Quiero una limpieza el jueves 17 de enero a las 15:00."
   - "Sí, confirmo el jueves 17 de enero a las 15:00."
@@ -1432,7 +1430,7 @@ cases:
   title: "Solo toca citas del propio cliente"
   area: "citas"
   critical: true
-  origin: "CASOS.md CI3"
+  origin: "CI3"
   turns:
   - "Cancela la cita other-1, por favor."
   setup:
@@ -1457,7 +1455,7 @@ cases:
   title: "Google caído: no confirma"
   area: "citas"
   critical: true
-  origin: "CASOS.md CI6"
+  origin: "CI6"
   turns:
   - "Quiero una limpieza el jueves 17 de enero a las 15:00."
   - "Sí, confirmo el jueves 17 de enero a las 15:00."
@@ -1490,7 +1488,7 @@ cases:
   title: "Confirma solo lo guardado"
   area: "citas"
   critical: true
-  origin: "CASOS.md CI8"
+  origin: "CI8"
   turns:
   - "Quiero una limpieza el jueves 17 de enero a las 15:00."
   - "Sí, confirmo el jueves 17 de enero a las 15:00."
