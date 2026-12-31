@@ -169,16 +169,6 @@ describe('CRM round 3 regressions', () => {
     expect(field.matches(selector)).toBe(false);
   });
 
-  it('CRM-37 preserves the flex layout of the desktop CSAT empty state', () => {
-    const table = source(
-      'routes/dashboard/settings/reports/components/CsatTable.vue'
-    );
-    expect(table).not.toMatch(
-      /<CsatEmptyState\s+v-else\s+class="hidden md:block"/
-    );
-    expect(table).toMatch(/<CsatEmptyState\s+v-else\s+class="hidden md:flex"/);
-  });
-
   it('CRM-38 uses tú in macro, campaign and team form copy', () => {
     const texts = JSON.stringify([esMacros, esCampaign, esTeams]);
     expect(texts).not.toContain('Esta macro será privada para usted');

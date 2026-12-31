@@ -464,6 +464,7 @@
     }
   },
   "CSAT_REPORTS": {
+    "COUNT": "{n} respuesta | {n} respuestas",
     "HEADER": "Reporte de encuestas de satisfacción",
     "NO_RECORDS": "Aún no hay respuestas",
     "NO_RECORDS_DESCRIPTION": "Las respuestas de la encuesta CSAT aparecerán aquí cuando los clientes empiecen a enviar comentarios.",
@@ -605,6 +606,7 @@
       "LEGEND_HIGH": "Alto"
     },
     "AGENT_CONVERSATIONS": {
+      "COUNT": "{n} agente | {n} agentes",
       "HEADER": "Conversaciones por agentes",
       "LOADING_MESSAGE": "Cargando métricas del agente...",
       "NO_AGENTS": "No hay conversaciones por agentes",
@@ -616,6 +618,7 @@
       }
     },
     "TEAM_CONVERSATIONS": {
+      "COUNT": "{n} equipo | {n} equipos",
       "ALL_TEAMS": "Todos los equipos",
       "HEADER": "Conversaciones por equipos",
       "LOADING_MESSAGE": "Cargando métricas del equipo...",
@@ -707,6 +710,7 @@
     "ACCESS_DENIED": "No tienes permiso para consultar los informes SLA. Contacta con el administrador de tu cuenta."
   },
   "SUMMARY_REPORTS": {
+    "COUNT": { "AGENT": "{n} agente | {n} agentes", "TEAM": "{n} equipo | {n} equipos", "INBOX": "{n} bandeja | {n} bandejas", "LABEL": "{n} etiqueta | {n} etiquetas" },
     "INBOX": "Bandeja de entrada",
     "AGENT": "Agente",
     "TEAM": "Equipo",

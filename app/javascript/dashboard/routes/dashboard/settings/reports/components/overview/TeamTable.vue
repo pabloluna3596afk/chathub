@@ -1,22 +1,9 @@
 <script setup>
-import { computed, h } from 'vue';
-import {
-  useVueTable,
-  createColumnHelper,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-} from '@tanstack/vue-table';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useReportSorting } from 'dashboard/components-next/compact-table/useReportSorting';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-
-import Spinner from 'shared/components/Spinner.vue';
-import EmptyState from 'dashboard/components/widgets/EmptyState.vue';
-import Table from 'dashboard/components/table/Table.vue';
-import Pagination from 'dashboard/components/table/Pagination.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import { initialTableState } from 'dashboard/components-next/compact-table/useListTable';
 import TeamIcon from 'next/TeamIcon.vue';
 
 const { teams, teamMetrics } = defineProps({
@@ -37,17 +24,8 @@ const { teams, teamMetrics } = defineProps({
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
 
-// UI Settings key for team table page size
+// UI Settings key for the page size of this table
 const TEAM_TABLE_PAGE_SIZE_KEY = 'report_overview_team_table_page_size';
-
-// Get the saved page size from UI settings or default to 10
-const getPageSize = () => {
-  return uiSettings.value[TEAM_TABLE_PAGE_SIZE_KEY] || 10;
-};
-
-const handlePageSizeChange = pageSize => {
-  updateUISettings({ [TEAM_TABLE_PAGE_SIZE_KEY]: pageSize });
-};
 
 const getTeamMetrics = id =>
   teamMetrics.find(metrics => metrics.team_id === Number(id)) || {};
@@ -57,6 +35,7 @@ const tableData = computed(() =>
     .map(team => {
       const metric = getTeamMetrics(team.id);
       return {
+        id: team.id,
         agent: team.name,
         team,
         open: metric.open || 0,
@@ -74,109 +53,72 @@ const tableData = computed(() =>
     })
 );
 
-const defaulSpanRender = cellProps =>
-  h(
-    'span',
-    {
-      class: cellProps.getValue() ? 'text-n-slate-12' : 'text-n-slate-11',
-    },
-    cellProps.getValue() ? cellProps.getValue() : '---'
-  );
+// A small live panel: no search, the same order, and the saved page size.
+const state = ref({
+  ...initialTableState(),
+  sort: 'open',
+  order: '-',
+  perPage: uiSettings.value[TEAM_TABLE_PAGE_SIZE_KEY] || 10,
+});
+watch(
+  () => state.value.perPage,
+  pageSize => updateUISettings({ [TEAM_TABLE_PAGE_SIZE_KEY]: pageSize })
+);
 
-const columnHelper = createColumnHelper();
 // The account language can arrive after this table is mounted.
 const columns = computed(() => [
-  columnHelper.accessor('agent', {
-    header: t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.TEAM'),
-    cell: cell =>
-      h('span', { class: 'flex items-center gap-2' }, [
-        h(TeamIcon, { team: cell.row.original.team }),
-        cell.getValue(),
-      ]),
-    size: 250,
-  }),
-  columnHelper.accessor('open', {
-    header: t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.OPEN'),
-    cell: defaulSpanRender,
-    size: 100,
-  }),
-  columnHelper.accessor('unattended', {
-    header: t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.UNATTENDED'),
-    cell: defaulSpanRender,
-    size: 100,
-  }),
+  {
+    key: 'agent',
+    label: t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.TEAM'),
+    sortKey: 'agent',
+    priority: 'essential',
+    minWidth: 12,
+    name: true,
+    value: row => row.agent,
+  },
+  {
+    key: 'open',
+    label: t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.OPEN'),
+    sortKey: 'open',
+    priority: 'essential',
+    numeric: true,
+    minWidth: 8,
+    maxWidth: 12,
+    value: row => row.open,
+    sortValue: row => row.open,
+  },
+  {
+    key: 'unattended',
+    label: t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.UNATTENDED'),
+    sortKey: 'unattended',
+    priority: 'essential',
+    numeric: true,
+    minWidth: 8,
+    maxWidth: 12,
+    value: row => row.unattended,
+    sortValue: row => row.unattended,
+  },
 ]);
-
-const table = useVueTable({
-  defaultColumn: {
-    sortingFn: useReportSorting(() => table.getState().sorting),
-    sortUndefined: false,
-    sortDescFirst: false,
-  },
-  get data() {
-    return tableData.value;
-  },
-  get columns() {
-    return columns.value;
-  },
-  enableSorting: true,
-  getSortedRowModel: getSortedRowModel(),
-  getCoreRowModel: getCoreRowModel(),
-  getPaginationRowModel: getPaginationRowModel(),
-  initialState: {
-    pagination: {
-      pageSize: getPageSize(),
-    },
-  },
-});
 </script>
 
 <template>
-  <div class="flex flex-col flex-1">
-    <Table
-      :table="table"
-      class="hidden md:table max-h-[calc(100vh-21.875rem)]"
-    />
-    <div class="flex flex-col gap-3 md:hidden">
-      <ListCard
-        v-for="row in table.getRowModel().rows"
-        :key="row.id"
-        :title="row.original.agent"
-      >
-        <template #avatar><TeamIcon :team="row.original.team" /></template>
-        <template #chips>
-          <InfoChip>
-            {{ t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.OPEN') }}
-            {{ row.original.open }}
-          </InfoChip>
-          <InfoChip>
-            {{
-              t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.UNATTENDED')
-            }}
-            {{ row.original.unattended }}
-          </InfoChip>
-        </template>
-      </ListCard>
-    </div>
-    <Pagination
-      class="mt-2"
-      :table="table"
-      show-page-size-selector
-      :default-page-size="getPageSize()"
-      @page-size-change="handlePageSizeChange"
-    />
-    <div
-      v-if="isLoading"
-      class="items-center flex text-base justify-center p-8"
-    >
-      <Spinner />
-      <span>
-        {{ $t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.LOADING_MESSAGE') }}
-      </span>
-    </div>
-    <EmptyState
-      v-else-if="!isLoading && !teams.length"
-      :title="$t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.NO_TEAMS')"
-    />
-  </div>
+  <ListTable
+    v-model:state="state"
+    compact
+    :searchable="false"
+    :per-page-options="[10, 20, 50, 100]"
+    :count-label="
+      count =>
+        t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.COUNT', count, { n: count })
+    "
+    :label="t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.HEADER')"
+    :columns="columns"
+    :rows="tableData"
+    :is-loading="isLoading"
+    :empty-message="t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.NO_TEAMS')"
+  >
+    <template #leading="{ row }">
+      <TeamIcon :team="row.team" />
+    </template>
+  </ListTable>
 </template>

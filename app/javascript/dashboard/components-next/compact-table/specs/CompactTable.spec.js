@@ -241,6 +241,55 @@ describe('CompactTable', () => {
     wrapper.unmount();
   });
 
+  it('opens a space of its own under a row from a real button', async () => {
+    const wrapper = mountTable(
+      { expandable: true, expandedIds: [2], expandLabel: 'Notes' },
+      {
+        expanded: ({ row }) =>
+          h('p', { 'data-extra': row.id }, `Extra ${row.name}`),
+      }
+    );
+    const buttons = wrapper.findAll('tbody button[aria-expanded]');
+    expect(buttons.map(button => button.attributes('aria-expanded'))).toEqual([
+      'false',
+      'true',
+    ]);
+    expect(buttons[0].attributes('aria-label')).toBe('Notes');
+    expect(wrapper.findAll('[data-extra]')).toHaveLength(1);
+    expect(wrapper.get('[data-extra]').text()).toBe('Extra Luis');
+    // One cell under every column, plus the one for the button.
+    expect(wrapper.get('[data-extra]').element.closest('td').colSpan).toBe(4);
+    await buttons[0].trigger('click');
+    expect(wrapper.emitted('toggleExpand')[0][0]).toMatchObject({ id: 1 });
+    expect(wrapper.emitted('rowClick')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('also opens an expandable row from the row, but not from its links', async () => {
+    const wrapper = mountTable(
+      { expandable: true, expandLabel: 'Notes' },
+      {
+        'cell-email': ({ row }) =>
+          h('a', { href: '#', class: 'link' }, row.name),
+      }
+    );
+    await wrapper.findAll('tbody tr')[0].trigger('click');
+    expect(wrapper.emitted('toggleExpand')).toHaveLength(1);
+    await wrapper.get('tbody a.link').trigger('click');
+    expect(wrapper.emitted('toggleExpand')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('explains a column from its header with the table tooltip', () => {
+    const wrapper = mountTable({
+      columns: [{ ...columns[0], help: 'The name' }, columns[1], columns[2]],
+    });
+    expect(wrapper.get('thead [data-tip]').attributes('data-tip')).toBe(
+      'The name'
+    );
+    wrapper.unmount();
+  });
+
   it('opens a row once from the row or from its keyboard button', async () => {
     const wrapper = mountTable({ clickable: true });
     await wrapper.findAll('tbody td')[1].trigger('click');

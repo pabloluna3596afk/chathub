@@ -155,8 +155,6 @@ const stubs = {
   },
   ReportHeader: true,
   Button: true,
-  CsatTableLoader: true,
-  CsatContactCell: true,
   CsatExpandedRow: true,
   CsatEmptyState: true,
   ShowMore: { props: ['text'], template: '<span>{{ text }}</span>' },
@@ -192,22 +190,35 @@ describe('report table mobile cards preserve the rendered metrics', () => {
     vi.clearAllMocks();
   });
 
-  it('renders agent and team rows with their same count values and keeps desktop tables', () => {
-    const agents = mountReport(AgentTable, {
-      agents: [{ id: 1, name: 'Ana García', email: 'ana@example.com' }],
-      agentMetrics: [{ assignee_id: 1, open: 12, unattended: 3 }],
+  it('gives the live agent and team panels the shared table with the same counts', () => {
+    const agents = mountReport(
+      AgentTable,
+      {
+        agents: [{ id: 1, name: 'Ana García', email: 'ana@example.com' }],
+        agentMetrics: [{ assignee_id: 1, open: 12, unattended: 3 }],
+      },
+      { ListTable: true }
+    );
+    expect(agents.getComponent(ListTable).props('rows')[0]).toMatchObject({
+      agent: 'Ana García',
+      email: 'ana@example.com',
+      open: 12,
+      unattended: 3,
     });
-    expect(agents.find('.report-card').text()).toContain('12');
-    expect(agents.find('.report-card').text()).toContain('3');
-    expect(agents.find('[class~="md:table"]').exists()).toBe(true);
 
-    const teams = mountReport(TeamTable, {
-      teams: [{ id: 2, name: 'Soporte' }],
-      teamMetrics: [{ team_id: 2, open: 8, unattended: 2 }],
+    const teams = mountReport(
+      TeamTable,
+      {
+        teams: [{ id: 2, name: 'Soporte' }],
+        teamMetrics: [{ team_id: 2, open: 8, unattended: 2 }],
+      },
+      { ListTable: true }
+    );
+    expect(teams.getComponent(ListTable).props('rows')[0]).toMatchObject({
+      agent: 'Soporte',
+      open: 8,
+      unattended: 2,
     });
-    expect(teams.find('.report-card').text()).toContain('8');
-    expect(teams.find('.report-card').text()).toContain('2');
-    expect(teams.find('[class~="md:table"]').exists()).toBe(true);
   });
 
   it('renders all summary metrics in their existing formatted units and keeps the report link', async () => {
@@ -233,38 +244,52 @@ describe('report table mobile cards preserve the rendered metrics', () => {
         resolvedConversationsCount: 2,
       },
     ];
-    const wrapper = mountReport(SummaryReports, {
-      type: 'inbox',
-      getterKey: 'rows',
-      summaryKey: 'metrics',
-      actionKey: 'fetchSummary',
-      fetchItemsKey: 'fetchRows',
+    const wrapper = mountReport(
+      SummaryReports,
+      {
+        type: 'inbox',
+        getterKey: 'rows',
+        summaryKey: 'metrics',
+        actionKey: 'fetchSummary',
+        fetchItemsKey: 'fetchRows',
+      },
+      { ListTable: true }
+    );
+    await flushPromises();
+    const table = wrapper.findComponent(ListTable);
+    const [first, second] = table.props('rows');
+    expect(first).toMatchObject({
+      name: 'Zulu',
+      conversationsCountDisplay: '12',
+      resolutionsCountDisplay: '5',
+      avgFirstResponseTimeDisplay: '1 Min',
+      avgResolutionTimeDisplay: '2 Min',
+      avgReplyTimeDisplay: '30 Sec',
+      rank: 1,
     });
-    await flushPromises();
-    const card = wrapper.find('.report-card');
-    expect(card.text()).toContain('Zulu');
-    expect(card.text()).toContain('12');
-    expect(card.text()).toContain('5');
-    expect(card.text()).toContain('1 Min');
-    expect(card.text()).toContain('2 Min');
-    expect(card.text()).toContain('30 Sec');
-    const cards = wrapper.findAll('.report-card');
-    expect(cards.map(item => item.text()).join(' ')).toMatch(/Zulu.*Alpha/);
-    expect(wrapper.find('select').exists()).toBe(false);
-    const sortPicker = wrapper.findComponent(ComboBoxStub);
-    expect(sortPicker.props('options')).toHaveLength(8);
-    expect(sortPicker.props('ariaLabel')).toBe('Sort by');
-    sortPicker.vm.$emit('update:modelValue', 'name');
-    await flushPromises();
-    expect(
-      wrapper
-        .findAll('.report-card')
-        .map(item => item.text())
-        .join(' ')
-    ).toMatch(/Alpha.*Zulu/);
+    expect(second).toMatchObject({ name: 'Alpha', rank: 2 });
+    // Same default order as before: most conversations first.
+    expect(table.props('state')).toMatchObject({
+      sort: 'conversationsCount',
+      order: '-',
+    });
+    const columns = table.props('columns');
+    expect(columns.map(column => column.key)).toEqual([
+      'name',
+      'rank',
+      'conversationsCount',
+      'sharePercent',
+      'avgFirstResponseTime',
+      'avgResolutionTime',
+      'avgReplyTime',
+      'resolutionsCount',
+    ]);
+    expect(columns.every(column => column.sortKey)).toBe(true);
+    expect(columns.slice(1).every(column => column.help)).toBe(true);
+    expect(columns[2].sortValue(first)).toBe(12);
   });
 
-  it('renders CSAT contact, rating, feedback, agent, and preserves expansion affordance', () => {
+  it('gives the CSAT list the shared table with the server count and rows', () => {
     reportState.csatResponses = [
       {
         id: 7,
@@ -276,12 +301,18 @@ describe('report table mobile cards preserve the rendered metrics', () => {
         created_at: Math.floor(Date.now() / 1000),
       },
     ];
-    const wrapper = mountReport(CsatTable);
-    const card = wrapper.find('.report-card');
-    expect(card.text()).toContain('Luis');
-    expect(card.text()).toContain('Muy bien');
-    expect(card.text()).toContain('Ana');
-    expect(wrapper.find('[class~="md:block"]').exists()).toBe(true);
+    const wrapper = mountReport(CsatTable, {}, { ListTable: true });
+    const table = wrapper.getComponent(ListTable);
+    expect(table.props('serverSide')).toBe(true);
+    expect(table.props('total')).toBe(1);
+    expect(table.props('rows')[0]).toMatchObject({
+      contact: { name: 'Luis' },
+      feedbackText: 'Muy bien',
+      conversationId: 22,
+    });
+    expect(table.props('rows')[0].assignedAgent.name).toBe('Ana');
+    // Notes are only offered where the feature or the paywall applies.
+    expect(table.attributes('expandable')).toBe('false');
   });
 
   it('gives the SLA list the shared table with the server count and page', async () => {

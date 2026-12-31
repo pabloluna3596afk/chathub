@@ -21,8 +21,10 @@ import { useTableTooltip } from './useTableTooltip';
  * Columns may declare priority (essential/useful/extra), minWidth in rem, and
  * subtitle for identifying data to keep below the name when hidden. The first
  * one is the name of the row: it stays in place when scrolling sideways and opens it.
+ * `grow` makes a column take the leftover width instead of the name column;
  * `numeric` aligns to the end; `tabular` only gives every digit the same width.
  * `srOnlyLabel` hides the header text visually (keeps it for screen readers).
+ * `help` adds an explanation to the header, shown in the table's own tooltip.
  */
 const props = defineProps({
   columns: { type: Array, required: true },
@@ -47,6 +49,11 @@ const props = defineProps({
   activeOrdering: { type: String, default: '' },
   rowActions: { type: Function, default: null },
   rowActionsMenu: { type: Boolean, default: false },
+  // A row can open a space of its own below (slot `expanded`); the parent keeps
+  // which rows are open and toggles them on `toggleExpand`.
+  expandable: { type: Boolean, default: false },
+  expandedIds: { type: Array, default: () => [] },
+  expandLabel: { type: String, default: '' },
   isLoading: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
   animateRows: { type: Boolean, default: true },
@@ -63,6 +70,7 @@ const emit = defineEmits([
   'sortVisibilityChange',
   'layoutChange',
   'hiddenSortChange',
+  'toggleExpand',
   'action',
 ]);
 
@@ -170,7 +178,9 @@ const layout = computed(() => {
     return { columns: props.columns, cards: mobileViewport.value };
   const actionSpace = contentSized.value ? actionCount.value * 2 + 1 : 5;
   const controls =
-    (props.selectable ? 2.5 : 0) + (props.rowActions ? actionSpace : 0);
+    (props.selectable ? 2.5 : 0) +
+    (props.expandable ? 3 : 0) +
+    (props.rowActions ? actionSpace : 0);
   const fits = columns =>
     (controls + columns.reduce((sum, column) => sum + column.minWidth, 0)) *
       rem.value <=
@@ -208,11 +218,15 @@ const MIN_WIDTH = {
   10: 'min-w-40',
   12: 'min-w-48',
   14: 'min-w-56',
+  20: 'min-w-80',
 };
-const columnClass = (column, primaryColumn = false) =>
-  contentSized.value
-    ? [MIN_WIDTH[column.minWidth], primaryColumn ? 'w-full max-w-0' : 'w-px']
-    : column.class;
+// A column may take the leftover width (`grow`) instead of the name column.
+const growing = computed(() => visibleColumns.value.some(c => c.grow));
+const columnClass = (column, primaryColumn = false) => {
+  if (!contentSized.value) return column.class;
+  const absorbs = growing.value ? column.grow : primaryColumn;
+  return [MIN_WIDTH[column.minWidth], absorbs ? 'w-full max-w-0' : 'w-px'];
+};
 watch(
   () =>
     (!isMobile.value || !props.mobileCards) &&
@@ -633,6 +647,7 @@ const rowBackground = row =>
                 !index && !selectable && 'rounded-ss-lg',
                 index === visibleColumns.length - 1 &&
                   !rowActions &&
+                  !expandable &&
                   'rounded-se-lg',
               ]"
             >
@@ -646,9 +661,17 @@ const rowBackground = row =>
                 ]"
                 @click="sortBy(column)"
               >
-                <span :class="responsive ? 'whitespace-nowrap' : 'truncate'">{{
-                  column.label
-                }}</span>
+                <span
+                  :class="[
+                    responsive ? 'whitespace-nowrap' : 'truncate',
+                    column.help
+                      ? 'border-0 border-b border-dotted border-n-slate-8'
+                      : '',
+                  ]"
+                  :data-tip="column.help || undefined"
+                >
+                  {{ column.label }}
+                </span>
                 <span
                   aria-hidden="true"
                   class="size-3 shrink-0"
@@ -666,16 +689,30 @@ const rowBackground = row =>
               </button>
               <div
                 v-else
-                :class="
+                :class="[
                   column.srOnlyLabel
                     ? 'sr-only'
                     : responsive
                       ? 'whitespace-nowrap'
-                      : 'truncate'
-                "
+                      : 'truncate',
+                  column.help
+                    ? 'border-0 border-b border-dotted border-n-slate-8'
+                    : '',
+                ]"
+                :data-tip="column.help || undefined"
               >
                 {{ column.label }}
               </div>
+            </div>
+          </th>
+          <th
+            v-if="expandable"
+            scope="col"
+            class="z-[2] w-10 min-w-10 max-w-10"
+            :class="[HEAD_CELL, headCover]"
+          >
+            <div :class="[HEAD_FILL, !rowActions && 'rounded-se-lg']">
+              <span class="sr-only">{{ expandLabel }}</span>
             </div>
           </th>
           <th
@@ -720,6 +757,7 @@ const rowBackground = row =>
               />
             </span>
           </td>
+          <td v-if="expandable" :class="BODY_CELL" />
           <td v-if="rowActions" :class="BODY_CELL" />
         </tr>
       </tbody>
@@ -754,6 +792,9 @@ const rowBackground = row =>
           :name-offset="nameOffset"
           :name-shadow="nameShadow"
           :actions-shadow="actionsShadow"
+          :expandable="expandable"
+          :expanded="row ? expandedIds.includes(row[rowKey]) : false"
+          :expand-label="expandLabel"
           :has-actions="Boolean(rowActions)"
           :force-actions-menu="rowActionsMenu"
           :actions="row ? actionsByRow.get(row[rowKey]) : undefined"
@@ -761,6 +802,7 @@ const rowBackground = row =>
           :cell-value="cellValue"
           @row-click="openRow"
           @toggle-row="emit('toggleRow', $event)"
+          @toggle-expand="emit('toggleExpand', $event)"
           @action="emit('action', $event)"
         />
       </tbody>

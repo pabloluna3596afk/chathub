@@ -26,11 +26,13 @@ onMounted(() => {
 <template>
   <div class="flex flex-row flex-wrap max-w-full">
     <MetricCard :header="$t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.HEADER')">
-      <TeamTable
-        :teams="teams"
-        :team-metrics="teamConversationMetric"
-        :is-loading="uiFlags.isFetchingTeamConversationMetric"
-      />
+      <div class="col-span-2 w-full min-w-0">
+        <TeamTable
+          :teams="teams"
+          :team-metrics="teamConversationMetric"
+          :is-loading="uiFlags.isFetchingTeamConversationMetric"
+        />
+      </div>
     </MetricCard>
   </div>
 </template>

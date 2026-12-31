@@ -968,6 +968,7 @@
   },
   "PAYPHONE": {
     "HISTORY_TABLE": {
+      "COUNT": "{n} pago | {n} pagos",
       "DATE": "Fecha",
       "PLAN": "Plan",
       "STATUS": "Estado",
