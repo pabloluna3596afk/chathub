@@ -13,6 +13,8 @@ import TeamIcon from 'next/TeamIcon.vue';
 
 const props = defineProps({
   compact: { type: Boolean, default: false },
+  /** Plain row: label on the start side, value and chevron on the end side. */
+  row: { type: Boolean, default: false },
   label: { type: String, required: true },
   options: { type: Array, default: () => [] },
   selectedItem: { type: Object, default: null },
@@ -93,10 +95,18 @@ const onAction = item => {
 
 <template>
   <component
-    :is="compact ? 'div' : OutlinedAttributeField"
-    v-bind="compact ? {} : { label, filled: true, focused: showMenu, disabled }"
-    :class="compact ? 'flex min-w-0 flex-col gap-1.5' : ''"
+    :is="compact || row ? 'div' : OutlinedAttributeField"
+    v-bind="
+      compact || row ? {} : { label, filled: true, focused: showMenu, disabled }
+    "
+    :class="[
+      compact ? 'flex min-w-0 flex-col gap-1.5' : '',
+      row
+        ? 'grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-center gap-2'
+        : '',
+    ]"
   >
+    <span v-if="row" class="text-xs text-n-slate-10">{{ label }}</span>
     <label
       v-if="compact"
       :for="fieldId"
@@ -129,6 +139,9 @@ const onAction = item => {
                   CRM_RAISED_SURFACE,
                   'h-8 rounded-ctl px-3 text-ctl outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand',
                 ]
+              : '',
+            row
+              ? 'min-h-5 rounded-md !px-0 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand'
               : '',
             { 'cursor-pointer': !disabled, 'z-50': showMenu },
           ]"

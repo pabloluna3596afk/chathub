@@ -6,7 +6,7 @@ class InternalTasks::Query
   }.freeze
 
   def initialize(scope:, params:, user:, timezone: 'UTC')
-    @scope = scope
+    @scope = params[:contact_id].present? ? scope.joins(:conversation).where(conversations: { contact_id: params[:contact_id] }) : scope
     @params = params
     @user = user
     @timezone = timezone

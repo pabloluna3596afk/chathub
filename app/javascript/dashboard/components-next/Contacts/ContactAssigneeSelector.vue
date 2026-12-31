@@ -21,6 +21,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  row: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['update']);
@@ -141,29 +145,43 @@ const handleSelfUnassign = () => {
   <!-- Admin: outlined select (DropdownMenu) -->
   <OutlinedSelectField
     v-if="contactOwnerEnabled && isAdmin"
-    :label="t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.LABEL')"
+    :label="
+      row
+        ? t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.ROW_LABEL')
+        : t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.LABEL')
+    "
     :options="agentsList"
     :selected-item="selectedAgent"
     :placeholder="t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.NONE')"
     :disabled="disabled || isUpdating"
     has-thumbnail
+    :row="row"
     :class="{
       // No animate-pulse: opacity animation traps the dropdown stacking
       // context and makes the menu look transparent over sidebar content.
-      'ring-2 ring-n-brand/70 rounded-lg': isUnassigned,
+      'ring-2 ring-n-brand/70 rounded-lg': isUnassigned && !row,
     }"
     @select="handleSelect"
   />
 
   <!-- Agent: self-assign / view -->
-  <OutlinedAttributeField
+  <component
+    :is="row ? 'div' : OutlinedAttributeField"
     v-else-if="contactOwnerEnabled"
-    :label="t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.LABEL')"
-    filled
-    :class="{
-      'ring-2 ring-n-brand/70 rounded-lg': isUnassigned,
-    }"
+    v-bind="
+      row
+        ? {}
+        : { label: t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.LABEL'), filled: true }
+    "
+    :class="
+      row
+        ? 'grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-center gap-2'
+        : { 'ring-2 ring-n-brand/70 rounded-lg': isUnassigned }
+    "
   >
+    <span v-if="row" class="text-xs text-n-slate-10">
+      {{ t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.ROW_LABEL') }}
+    </span>
     <NextButton
       v-if="isUnassigned"
       class="w-full !h-8 !outline-none !shadow-none !bg-transparent"
@@ -211,7 +229,7 @@ const handleSelfUnassign = () => {
         }}
       </span>
     </div>
-  </OutlinedAttributeField>
+  </component>
   <Dialog
     v-if="contactOwnerEnabled"
     ref="removeDialog"

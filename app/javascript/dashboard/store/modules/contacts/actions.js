@@ -133,19 +133,25 @@ export const actions = {
     contactShowSeq += 1;
     const token = contactShowSeq;
     contactShowTokens[id] = token;
-    commit(types.SET_CONTACT_UI_FLAG, { isFetchingItem: true });
+    commit(types.SET_CONTACT_UI_FLAG, {
+      isFetchingItem: true,
+      hasFetchItemError: false,
+    });
     try {
       const response = await ContactAPI.show(id);
       if (!isLatestContactShow(id, token)) return;
 
       commit(types.SET_CONTACT_ITEM, response.data.payload);
-      commit(types.SET_CONTACT_UI_FLAG, {
-        isFetchingItem: false,
-      });
-    } catch (error) {
-      if (isLatestContactShow(id, token)) {
+      if (token === contactShowSeq) {
         commit(types.SET_CONTACT_UI_FLAG, {
           isFetchingItem: false,
+        });
+      }
+    } catch (error) {
+      if (isLatestContactShow(id, token) && token === contactShowSeq) {
+        commit(types.SET_CONTACT_UI_FLAG, {
+          isFetchingItem: false,
+          hasFetchItemError: true,
         });
       }
     }

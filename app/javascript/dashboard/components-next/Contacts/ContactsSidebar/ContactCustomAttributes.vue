@@ -1,8 +1,17 @@
 <script setup>
+import Button from 'dashboard/components-next/button/Button.vue';
+import LoadErrorNotice from 'next/LoadErrorNotice.vue';
+import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import {
+  ROLES,
+  CONVERSATION_PERMISSIONS,
+} from 'dashboard/constants/permissions';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { groupAttributesByCategory } from 'dashboard/helper/attributeCategoryGroups';
 
@@ -10,6 +19,8 @@ import ContactCustomAttributeItem from 'dashboard/components-next/Contacts/Conta
 import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
+  appointmentEvents: { type: Array, default: null },
+  compact: { type: Boolean, default: false },
   selectedContact: {
     type: Object,
     default: null,
@@ -17,16 +28,64 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const store = useStore();
+const attributeFlags = useMapGetter('attributes/getUIFlags');
 
 const { uiSettings, isContactSidebarItemOpen, toggleSidebarUIState } =
   useUISettings();
 
-const searchQuery = ref('');
-
 const contactAttributes = useMapGetter('attributes/getContactAttributes') || [];
 
+const searchQuery = ref('');
+const showUnused = ref(false);
+const { isFeatureFlagEnabled, checkPermissions } = usePolicy();
+const appointmentKeys = [
+  'ultima_cita',
+  'proxima_cita',
+  'proxima_cita_titulo',
+  'total_citas',
+  'estado_proxima_cita',
+  'citas_canceladas',
+];
+const isCalendarAttribute = attribute =>
+  attribute.managedBy === 'calendar' ||
+  appointmentKeys.includes(attribute.attributeKey);
+const upcomingEvent = computed(
+  () =>
+    props.appointmentEvents
+      ?.filter(
+        event =>
+          !event.deleted &&
+          event.appointment_status !== 'cancelled' &&
+          new Date(event.start).getTime() > Date.now()
+      )
+      .sort((a, b) => new Date(a.start) - new Date(b.start) || a.id - b.id)[0]
+);
+const eventAttributeValues = computed(() => {
+  const event = upcomingEvent.value;
+  if (!event || !Object.hasOwn(event, 'read_only')) return {};
+  return {
+    proxima_cita_titulo: event.summary,
+    estado_proxima_cita: event.appointment_status,
+  };
+});
+const eventContentKeys = ['proxima_cita_titulo', 'estado_proxima_cita'];
+const visibleAttributes = computed(() =>
+  contactAttributes.value.filter(
+    attribute =>
+      !isCalendarAttribute(attribute) ||
+      (isFeatureFlagEnabled(FEATURE_FLAGS.CALENDAR) &&
+        checkPermissions([...ROLES, ...CONVERSATION_PERMISSIONS]) &&
+        (!props.compact ||
+          !eventContentKeys.includes(attribute.attributeKey) ||
+          Object.hasOwn(eventAttributeValues.value, attribute.attributeKey)))
+  )
+);
+const hasValue = (key, custom) =>
+  custom[key] !== null && custom[key] !== undefined && custom[key] !== '';
+
 const hasContactAttributes = computed(
-  () => contactAttributes.value?.length > 0
+  () => visibleAttributes.value?.length > 0
 );
 
 const processContactAttributes = (
@@ -45,7 +104,12 @@ const processContactAttributes = (
     if (meetsCondition) {
       result.push({
         ...attribute,
-        value: customAttributes[attributeKey] ?? '',
+        value:
+          props.compact &&
+          isCalendarAttribute(attribute) &&
+          eventContentKeys.includes(attributeKey)
+            ? eventAttributeValues.value[attributeKey]
+            : (customAttributes[attributeKey] ?? ''),
       });
     }
 
@@ -74,9 +138,9 @@ const sortByUISettings = attributes => {
 
 const usedAttributes = computed(() => {
   const attributes = processContactAttributes(
-    contactAttributes.value,
-    props.selectedContact?.customAttributes,
-    (key, custom) => key in custom
+    visibleAttributes.value,
+    props.selectedContact?.customAttributes || {},
+    (key, custom) => hasValue(key, custom)
   );
 
   return sortByUISettings(attributes);
@@ -84,9 +148,9 @@ const usedAttributes = computed(() => {
 
 const unusedAttributes = computed(() => {
   const attributes = processContactAttributes(
-    contactAttributes.value,
-    props.selectedContact?.customAttributes,
-    (key, custom) => !(key in custom)
+    visibleAttributes.value,
+    props.selectedContact?.customAttributes || {},
+    (key, custom) => !hasValue(key, custom)
   );
 
   return sortByUISettings(attributes);
@@ -130,7 +194,20 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
 </script>
 
 <template>
-  <div v-if="hasContactAttributes" class="flex flex-col gap-6 px-6">
+  <LoadErrorNotice
+    v-if="attributeFlags.hasFetchError"
+    :title="t('CONTACTS_LAYOUT.DETAILS.LOAD_ERROR')"
+    compact
+    @retry="store.dispatch('attributes/get')"
+  />
+  <div v-else-if="attributeFlags.isFetching" class="flex justify-center p-4">
+    <Spinner />
+  </div>
+  <div
+    v-else-if="hasContactAttributes"
+    class="flex min-w-0 flex-col gap-3"
+    :class="{ 'px-6': !compact }"
+  >
     <div v-if="!hasNoUsedAttributes" class="flex flex-col gap-2">
       <template v-if="showUsedCategoryFolders">
         <div
@@ -165,6 +242,7 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
               :key="attribute.id"
               is-editing-view
               :attribute="attribute"
+              :compact="compact"
             />
           </div>
         </div>
@@ -175,19 +253,23 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
           :key="attribute.id"
           is-editing-view
           :attribute="attribute"
+          :compact="compact"
         />
       </template>
     </div>
-    <div v-if="!hasNoUnusedAttributes" class="flex items-center gap-3">
-      <div class="flex-1 h-[1px] bg-n-slate-5" />
-      <span class="text-sm font-medium text-n-slate-10">{{
-        t('CONTACTS_LAYOUT.SIDEBAR.ATTRIBUTES.UNUSED_ATTRIBUTES', {
+    <Button
+      v-if="!hasNoUnusedAttributes"
+      intent="link"
+      size="sm"
+      :label="
+        t('CONTACTS_LAYOUT.DETAILS.SHOW_EMPTY_ATTRIBUTES', {
           count: unusedAttributesCount,
         })
-      }}</span>
-      <div class="flex-1 h-[1px] bg-n-slate-5" />
-    </div>
-    <div class="flex flex-col gap-3">
+      "
+      :aria-expanded="showUnused || !compact"
+      @click="showUnused = !showUnused"
+    />
+    <div v-if="showUnused || !compact" class="flex flex-col gap-3">
       <SearchInput
         v-if="!hasNoUnusedAttributes"
         v-model="searchQuery"
@@ -220,6 +302,7 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
             v-for="attribute in group.attributes"
             :key="attribute.id"
             :attribute="attribute"
+            :compact="compact"
           />
         </div>
       </div>

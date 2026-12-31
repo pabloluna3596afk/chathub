@@ -39,7 +39,7 @@ module InternalTaskParameters
       value = params[key]
       value.blank? || (value.is_a?(String) && (value.split(',') - allowed).empty?)
     end
-    valid = [valid, params[:page].blank? || params[:page].to_s.match?(/\A[1-9]\d*\z/), valid_sort?, valid_team_filter?].all?
+    valid = [valid, params[:page].blank? || params[:page].to_s.match?(/\A[1-9]\d*\z/), valid_sort?, valid_identity_filters?].all?
     raise CustomExceptions::InternalTask.new(reason: :invalid_request) unless valid
   end
 
@@ -49,9 +49,11 @@ module InternalTaskParameters
     end
   end
 
-  def valid_team_filter?
-    value = params[:team_id]
-    value.nil? || (value.is_a?(String) && value.match?(/\A[1-9]\d*(?:,[1-9]\d*)*\z/))
+  def valid_identity_filters?
+    { team_id: /\A[1-9]\d*(?:,[1-9]\d*)*\z/, contact_id: /\A[1-9]\d*\z/ }.all? do |key, pattern|
+      value = params[key]
+      value.nil? || (value.is_a?(String) && value.match?(pattern))
+    end
   end
 
   def validate_bulk

@@ -234,3 +234,37 @@ describe('ConversationOpportunityPanel', () => {
     ).toHaveLength(2);
   });
 });
+
+it('loads the sale after a slow catalog even if the conversation arrives first', async () => {
+  let finishCatalog;
+  SalesPipelineAPI.get.mockImplementationOnce(
+    () =>
+      new Promise(resolve => {
+        finishCatalog = resolve;
+      })
+  );
+  OpportunitiesAPI.getByContact.mockResolvedValue({
+    data: { payload: [], meta: { count: 0 } },
+  });
+  const { wrapper } = render({ activated: false, pipelineLoaded: false });
+  await wrapper.setProps({ contactView: true, contactId: 32 });
+  const loading = wrapper.vm.load(true);
+  await flushPromises();
+  await wrapper.setProps({ conversationDisplayId: 99 });
+  finishCatalog({
+    data: {
+      activated: true,
+      stages: [],
+      lost_reasons: [],
+      settings: { reentry_days: 7 },
+    },
+  });
+  await loading;
+  await flushPromises();
+  expect(OpportunitiesAPI.getByContact).toHaveBeenCalledWith(
+    32,
+    { status: 'open' },
+    expect.any(Object)
+  );
+  wrapper.unmount();
+});

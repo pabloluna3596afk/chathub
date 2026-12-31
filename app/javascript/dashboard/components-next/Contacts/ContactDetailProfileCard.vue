@@ -1,14 +1,12 @@
 <script setup>
-import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
-import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
+import { getContactNameDecoration } from 'shared/helpers/contactName';
 
+import { useContactName } from 'dashboard/composables/useContactName';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import ContactLabels from 'dashboard/components-next/Contacts/ContactLabels/ContactLabels.vue';
-import ContactAssigneeSelector from 'dashboard/components-next/Contacts/ContactAssigneeSelector.vue';
-import ContactConversationMetrics from 'dashboard/components-next/Contacts/ContactConversationMetrics.vue';
 
 const props = defineProps({
   selectedContact: {
@@ -17,22 +15,18 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['update', 'upload', 'deleteAvatar']);
-
-const { contactOwnerEnabled } = useContactOwner();
+const emit = defineEmits(['upload', 'deleteAvatar']);
 
 const { t, locale } = useI18n();
+const { contactDisplayName } = useContactName();
+const nameDecoration = computed(() =>
+  getContactNameDecoration(props.selectedContact.name)
+);
 
 const avatarUrl = ref('');
 
 const avatarSrc = computed(() => {
   return avatarUrl.value || props.selectedContact?.thumbnail || '';
-});
-
-const createdAt = computed(() => {
-  return props.selectedContact?.createdAt
-    ? dynamicTime(props.selectedContact.createdAt, locale.value)
-    : '';
 });
 
 const lastActivityAt = computed(() => {
@@ -53,63 +47,45 @@ const handleAvatarDelete = () => {
 </script>
 
 <template>
-  <div
-    class="w-full rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 p-4"
-  >
-    <div
-      class="grid grid-cols-1 gap-4 min-w-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"
-    >
-      <div class="flex flex-col gap-3 min-w-0 sm:flex-row sm:items-start">
-        <Avatar
-          :src="avatarSrc"
-          rounded-full
-          :name="selectedContact.name || ''"
-          :size="56"
-          allow-upload
-          hide-offline-status
-          class="flex-shrink-0"
-          @upload="handleAvatarUpload"
-          @delete="handleAvatarDelete"
-        />
-
-        <div class="flex flex-col gap-3 min-w-0 flex-1">
-          <div class="flex flex-col gap-1.5 min-w-0">
-            <div
-              class="flex flex-col gap-2 min-w-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-            >
-              <h3 class="text-lg font-medium text-n-slate-12 truncate">
-                <ContactName :contact="selectedContact" />
-              </h3>
-              <ContactConversationMetrics
-                :selected-contact="selectedContact"
-                compact
-                class="shrink-0"
-              />
-            </div>
-            <p class="text-xs text-n-slate-10">
-              {{ t('CONTACTS_LAYOUT.DETAILS.CREATED_AT', { date: createdAt }) }}
-              <span class="mx-1" aria-hidden="true">{{
-                t('CONTACTS_LAYOUT.DETAILS.DATE_SEPARATOR')
-              }}</span>
-              {{
-                t('CONTACTS_LAYOUT.DETAILS.LAST_ACTIVITY', {
-                  date: lastActivityAt,
-                })
-              }}
-            </p>
-          </div>
-
-          <ContactLabels :contact-id="selectedContact?.id" />
-        </div>
+  <div class="flex min-w-0 flex-col gap-3">
+    <div class="flex min-w-0 items-start gap-3">
+      <Avatar
+        :src="avatarSrc"
+        rounded-full
+        :name="selectedContact.name || ''"
+        :size="56"
+        allow-upload
+        hide-offline-status
+        class="shrink-0"
+        @upload="handleAvatarUpload"
+        @delete="handleAvatarDelete"
+      />
+      <div class="min-w-0 flex-1">
+        <h3
+          class="break-words text-lg font-medium text-n-slate-12 [overflow-wrap:anywhere]"
+          :title="selectedContact.name"
+        >
+          <bdi dir="auto">{{ contactDisplayName(selectedContact) }}</bdi>
+          <span
+            v-if="nameDecoration"
+            class="ms-1 text-xs font-normal text-n-slate-11"
+          >
+            {{ t('CONTACTS_LAYOUT.DETAILS.DATE_SEPARATOR') }}
+            {{ nameDecoration }}
+          </span>
+        </h3>
+        <p v-if="lastActivityAt" class="mt-1 text-xs text-n-slate-11">
+          {{
+            t('CONTACTS_LAYOUT.DETAILS.LAST_ACTIVITY', { date: lastActivityAt })
+          }}
+        </p>
       </div>
-
-      <div class="flex flex-col gap-2 min-w-0 sm:items-end sm:min-w-[12rem]">
-        <ContactAssigneeSelector
-          v-if="contactOwnerEnabled"
-          :contact="selectedContact"
-          @update="emit('update', $event)"
-        />
-      </div>
+    </div>
+    <div class="min-w-0">
+      <p class="mb-1 text-xs text-n-slate-11">
+        {{ t('CONTACTS_LAYOUT.DETAILS.CONTACT_LABELS') }}
+      </p>
+      <ContactLabels :contact-id="selectedContact.id" />
     </div>
   </div>
 </template>

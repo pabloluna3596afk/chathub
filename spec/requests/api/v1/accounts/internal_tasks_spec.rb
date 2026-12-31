@@ -18,6 +18,50 @@ RSpec.describe 'Internal task assignments', type: :request do
     create(:inbox_member, inbox: conversation.inbox, user: agent)
   end
 
+  describe 'GET /internal_tasks?contact_id' do
+    it 'filters exactly across conversations and returns the server total' do
+      task
+      second = create(:conversation, account: account, contact: conversation.contact)
+      second.internal_tasks.create!(title: 'Second chat', created_by: administrator)
+      unrelated = create(:conversation, account: account)
+      unrelated.internal_tasks.create!(title: 'Unrelated', created_by: administrator)
+
+      get "/api/v1/accounts/#{account.id}/internal_tasks", params: { contact_id: conversation.contact_id.to_s, page: '1' },
+                                                           headers: administrator.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['X-Total-Count']).to eq(2)
+      expect(response.parsed_body.pluck('title')).to contain_exactly('Call the customer', 'Second chat')
+    end
+
+    it 'excludes a matching task when its conversation is inaccessible' do
+      task
+      second = create(:conversation, account: account, contact: conversation.contact)
+      second.internal_tasks.create!(title: 'Inaccessible', created_by: administrator)
+
+      get "/api/v1/accounts/#{account.id}/internal_tasks", params: { contact_id: conversation.contact_id.to_s, page: '1' },
+                                                           headers: agent.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.pluck('id')).to eq([task.id])
+    end
+
+    it 'rejects a contact from another account' do
+      external = create(:contact, account: other_account)
+      get "/api/v1/accounts/#{account.id}/internal_tasks", params: { contact_id: external.id.to_s },
+                                                           headers: administrator.create_new_auth_token
+      expect(response).to have_http_status(:not_found)
+    end
+
+    ['0', '-1', '1,2', 'name', '', ['1']].each do |value|
+      it "rejects a malformed contact filter #{value.inspect}" do
+        get "/api/v1/accounts/#{account.id}/internal_tasks", params: { contact_id: value },
+                                                             headers: administrator.create_new_auth_token
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+    end
+  end
+
   describe 'POST /internal_tasks' do
     it 'rejects an assignee from another account without creating a task' do
       headers = administrator.create_new_auth_token

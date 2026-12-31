@@ -174,6 +174,7 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
   def query_params
     attributes = params.permit(:status, :priority, :team_id, :assigned_to, :unclaimed, :overdue, :q, :sort, :order).to_h
     attributes[:conversation_id] = conversation_id_filter if params[:conversation_id].present?
+    attributes[:contact_id] = visible_contacts.find(params[:contact_id]).id if params[:contact_id].present?
     attributes.with_indifferent_access
   end
 
