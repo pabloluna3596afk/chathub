@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Captain::SilenceWatchdogJob, :captain_llm_key do
-  let(:account) { create(:account) }
+  let(:account) { create(:account).tap { |record| record.enable_features!(:captain_integration) } }
   let(:inbox) { create(:inbox, account: account) }
   let(:assistant) { create(:captain_assistant, account: account) }
   let!(:connection) { create(:captain_inbox, inbox: inbox, captain_assistant: assistant) }
