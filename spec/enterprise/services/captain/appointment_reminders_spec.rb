@@ -36,6 +36,7 @@ RSpec.describe Captain::AppointmentReminders do
 
   before do
     connection.connection_calendars.create!(account: account, external_id: 'cal-1', summary: 'Main', is_enabled: true)
+    account.enable_features!(:captain_integration)
     create(:captain_inbox, captain_assistant: assistant, inbox: inbox)
     client = instance_double(Integrations::GoogleCalendar::Client)
     allow(Integrations::GoogleCalendar::Client).to receive(:new).and_return(client)
