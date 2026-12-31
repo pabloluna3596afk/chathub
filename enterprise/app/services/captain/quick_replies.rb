@@ -16,6 +16,8 @@ class Captain::QuickReplies
   CHOICES_TTL = 24.hours.to_i
   MAX_ITEMS = 10
   MAX_VALUE_LENGTH = 256
+  # What a value stands for when two different choices gave the same text: it is not guessed, so it resolves to nothing.
+  AMBIGUOUS = { 'ambiguous' => true }.freeze
   INTERACTIVE_CHANNELS = %w[Channel::WebWidget Channel::Telegram Channel::FacebookPage Channel::Line].freeze
 
   class << self
@@ -53,17 +55,36 @@ class Captain::QuickReplies
     def choice(conversation, value)
       return if value.blank?
 
-      choices(conversation)[value.to_s.strip]
+      found = choices(conversation)[value.to_s.strip]
+      return if found.nil? || found == AMBIGUOUS
+      # A confirmation button is the yes of one customer: it stops counting when the conversation changes customer.
+      return if found.key?('contact_id') && found['contact_id'] != conversation.contact_id
+
+      found
     end
 
     # Adds what button values stand for, without stashing buttons (used by messages that are posted directly,
     # such as the appointment reminders). Keeps earlier choices and renews the 24 h.
     def remember(conversation, new_choices)
-      merged = choices(conversation).merge(new_choices.transform_keys(&:to_s))
+      incoming = JSON.parse(new_choices.transform_keys(&:to_s).to_json)
+      merged = choices(conversation).merge(incoming) { |_value, old, new| same_choice?(old, new) ? new : AMBIGUOUS }
       Redis::Alfred.setex(choices_key(conversation), merged.to_json, CHOICES_TTL)
     end
 
+    # After a booking, a change or a cancellation, the old confirmation buttons (the ones that carry the customer) stop counting.
+    def forget_confirmations(conversation)
+      kept = choices(conversation).reject { |_value, found| found.key?('contact_id') }
+      Redis::Alfred.setex(choices_key(conversation), kept.to_json, CHOICES_TTL)
+    end
+
     private
+
+    # What decides the outcome of a reply: the time and the service, person and place. The appointment a button acts on
+    # is not part of it (the newest one wins, as before).
+    def same_choice?(old, new)
+      keys = %w[start calendar_service_id calendar_resource_id calendar_place_id]
+      old.slice(*keys) == new.slice(*keys)
+    end
 
     def choices(conversation)
       raw = Redis::Alfred.get(choices_key(conversation))

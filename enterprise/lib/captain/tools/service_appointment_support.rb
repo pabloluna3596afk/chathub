@@ -69,9 +69,12 @@ module Captain::Tools::ServiceAppointmentSupport
   end
 
   def offer_selection_buttons(conversation, tool_context, options)
-    values = options.to_h { |item| ["#{item[:name].truncate(200)} · #{item[:id]}", item[:id]] }
-    choices = values.transform_values { |id| @booking_selection.attributes.stringify_keys.merge(selection_parameter => id) }
-    items = values.keys.map { |value| Captain::QuickReplies.item(value.split(' · ').first.truncate(20), value) }
+    by_name = options.group_by { |item| item[:name].to_s.squish.truncate(200) }
+    choices = by_name.transform_values do |items|
+      # Two options with the same name cannot be told apart from the reply text: not guessed.
+      items.one? ? @booking_selection.attributes.stringify_keys.merge(selection_parameter => items.first[:id]) : Captain::QuickReplies::AMBIGUOUS
+    end
+    items = by_name.keys.map { |name| Captain::QuickReplies.item(name.truncate(20), name) }
     offer_buttons(conversation, tool_context, items, choices)
   end
 

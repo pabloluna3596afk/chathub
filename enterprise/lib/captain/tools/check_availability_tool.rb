@@ -115,22 +115,13 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
   def slots_message(conversation, tool_context, options)
     rows = options.map do |slot|
       label = slot_label(Time.iso8601(slot[:start]))
-      [label, "#{label}#{slot_value_suffix}", slot_choice(slot)]
+      [label, readable_value(label), slot_choice(slot)]
     end
     items = rows.map { |title, value, _choice| Captain::QuickReplies.item(title, value) }
     buttons = offer_buttons(conversation, tool_context, items, rows.to_h { |_title, value, choice| [value, choice] })
     lines = options.each_with_index.map { |slot, index| option_line(slot, buttons ? nil : index + 1) }
     [moving_line, translate('slots_header', timezone: zone.tzinfo.name), *lines,
      translate(buttons ? 'slots_buttons_hint' : 'slots_numbered_hint')].compact.join("\n")
-  end
-
-  # What the customer sees on the button is only the time. Its value (the reply the team reads) ends with the service and
-  # person, so the same time offered for two services never resolves to the wrong one. Short on purpose: a value is at
-  # most 200 characters on a WhatsApp list.
-  def slot_value_suffix
-    return '' unless @booking_selection&.service
-
-    " · S#{@booking_selection.service.id}#{"P#{@booking_selection.person.id}" if @booking_selection.person}"
   end
 
   # The button of a time carries the appointment being moved, so choosing it leads to "move it to ...".

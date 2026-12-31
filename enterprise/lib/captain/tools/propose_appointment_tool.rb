@@ -66,9 +66,9 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
 
   def proposal(conversation, tool_context, start_at, event)
     yes_button = event ? 'yes_reschedule' : 'yes_book'
-    yes_value = "#{labelled_with_time(yes_button, start_at)} · #{SecureRandom.hex(6)}"
+    yes_value = readable_value(labelled_with_time(yes_button, start_at))
     items = [button_item(yes_button, yes_value), button_item('other_time', translate('buttons.other_time'))]
-    choice = { 'start' => start_at.iso8601 }.merge(event ? { 'event_id' => event[:id] } : {})
+    choice = { 'start' => start_at.iso8601, 'contact_id' => conversation.contact_id }.merge(event ? { 'event_id' => event[:id] } : {})
     choice.merge!(@booking_selection.attributes.stringify_keys) if @booking_selection
     buttons = offer_buttons(conversation, tool_context, items, { yes_value => choice })
     log_tool_usage('propose_appointment', conversation_id: conversation.id, start: start_at.iso8601)

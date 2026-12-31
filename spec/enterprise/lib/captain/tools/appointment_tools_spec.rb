@@ -941,16 +941,16 @@ RSpec.describe Captain::Tools::ProposeAppointmentTool do
 
     expect(result).to include('¿Te reservo martes 15 de enero, 10:00?', '"Sí, reservar ·', 'book_appointment')
     expect(Captain::QuickReplies.take(conversation)).to match(
-      [{ 'title' => 'Sí, reservar', 'value' => a_string_starting_with('Sí, reservar · mar 15 ene · 10:00 · ') },
+      [{ 'title' => 'Sí, reservar', 'value' => 'Sí, reservar · mar 15 ene · 10:00' },
        { 'title' => 'Otra hora', 'value' => 'Otra hora' }]
     )
   end
 
-  it 'remembers which start the readable yes stands for, with an id up to 256 characters' do
+  it 'remembers which start the readable yes stands for, with no code in its text' do
     call
 
     value = Captain::QuickReplies.take(conversation).first.fetch('value')
-    expect(Captain::QuickReplies.choice(conversation, value)).to eq('start' => '2030-01-15T10:00:00-05:00')
+    expect(Captain::QuickReplies.choice(conversation, value)).to include('start' => '2030-01-15T10:00:00-05:00')
     expect(value.length).to be <= 256
   end
 
@@ -961,7 +961,7 @@ RSpec.describe Captain::Tools::ProposeAppointmentTool do
 
     expect(result).to include('¿Te reservo martes 15 de enero, 14:00?')
     value = Captain::QuickReplies.take(conversation).first.fetch('value')
-    expect(Captain::QuickReplies.choice(conversation, value)).to eq('start' => '2030-01-15T14:00:00-05:00')
+    expect(Captain::QuickReplies.choice(conversation, value)).to include('start' => '2030-01-15T14:00:00-05:00')
   end
 
   it 'asks to choose again when the tapped option is unknown or expired' do
@@ -984,10 +984,10 @@ RSpec.describe Captain::Tools::ProposeAppointmentTool do
     expect(result).to include('¿Muevo tu cita a miércoles 16 de enero, 15:00?', '"Sí, cambiarla ·', 'reschedule_appointment')
     items = Captain::QuickReplies.take(conversation)
     expect(items).to match(
-      [{ 'title' => 'Sí, cambiarla', 'value' => a_string_starting_with('Sí, cambiarla · mié 16 ene · 15:00 · ') },
+      [{ 'title' => 'Sí, cambiarla', 'value' => 'Sí, cambiarla · mié 16 ene · 15:00' },
        { 'title' => 'Otra hora', 'value' => 'Otra hora' }]
     )
-    expect(Captain::QuickReplies.choice(conversation, items.first.fetch('value'))).to eq(
+    expect(Captain::QuickReplies.choice(conversation, items.first.fetch('value'))).to include(
       'start' => '2030-01-16T15:00:00-05:00', 'event_id' => 'own-1'
     )
   end

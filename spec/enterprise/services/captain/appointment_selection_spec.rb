@@ -55,21 +55,98 @@ RSpec.describe Captain::AppointmentSelection do
     expect(client).not_to have_received(:free_busy)
   end
 
-  it 'keeps the time buttons of two services apart and names the service and person in the proposal' do
-    other_service = account.calendar_services.create!(name: 'Otra', duration_minutes: 30)
-    other_service.calendar_service_resources.create!(account: account, calendar_resource: person)
-    values = [service, other_service].map do |item|
-      Captain::Tools::CheckAvailabilityTool.new(assistant).perform(context, calendar_service_id: item.id, from_date: '2030-01-15',
-                                                                            to_date: '2030-01-15')
+  describe 'readable button values' do
+    let!(:other_service) do
+      account.calendar_services.create!(name: 'Otra', duration_minutes: 30).tap do |item|
+        item.calendar_service_resources.create!(account: account, calendar_resource: person)
+      end
+    end
+    let(:check) { Captain::Tools::CheckAvailabilityTool }
+
+    def offered(item)
+      check.new(assistant).perform(context, calendar_service_id: item.id, from_date: '2030-01-15', to_date: '2030-01-15')
       Captain::QuickReplies.take(conversation)
     end
-    expect(values.map { |items| items.pluck('value') }.reduce(:&)).to be_empty
-    expect(values.flatten.pluck('title').map(&:length).max).to be <= 20
-    expect(values.flatten.pluck('value').map(&:length).max).to be <= 200
-    first = values.first.first
-    expect(Captain::QuickReplies.choice(conversation, first['value'])).to include('calendar_service_id' => service.id)
-    proposed = Captain::Tools::ProposeAppointmentTool.new(assistant).perform(context, start: first['value'])
-    expect(proposed).to include('Consulta', 'Ana')
+
+    it 'shows time, service and person with no code and keeps two services apart' do
+      first, second = [service, other_service].map { |item| offered(item) }
+      expect(first.first['value']).to eq('mar 15 ene · 08:00 · Consulta · Ana')
+      expect(second.first['value']).to eq('mar 15 ene · 08:00 · Otra · Ana')
+      expect(first.first['title']).to eq('mar 15 ene · 08:00')
+      expect((first + second).pluck('value').join).not_to match(/\bS\d+P\d+\b|[0-9a-f]{12}/)
+      expect(Captain::QuickReplies.choice(conversation, first.first['value'])).to include('calendar_service_id' => service.id)
+      expect(Captain::QuickReplies.choice(conversation, second.first['value'])).to include('calendar_service_id' => other_service.id)
+      proposed = Captain::Tools::ProposeAppointmentTool.new(assistant).perform(context, start: first.first['value'])
+      expect(proposed).to include('Consulta', 'Ana')
+    end
+
+    it 'does not guess when two services share the same name and time' do
+      other_service.update!(name: 'Consulta')
+      offered(service)
+      offered(other_service)
+      value = 'mar 15 ene · 08:00 · Consulta · Ana'
+      expect(Captain::QuickReplies.choice(conversation, value)).to be_nil
+      booked = Captain::Tools::BookAppointmentTool.new(assistant).perform(context, start: value, customer_confirmed: true)
+      expect(booked).to eq(I18n.t('captain.appointments.choice_expired', locale: 'es'))
+      expect(account.calendar_events).to be_empty
+    end
+
+    it 'shortens very long names but never the time and stays under 200 characters' do
+      service.update!(name: 'S' * 100)
+      person.update!(name: 'P' * 100)
+      item = offered(service).first
+      expect(item['value'].length).to be <= 200
+      expect(item['value']).to start_with('mar 15 ene · 08:00 · S')
+      expect(item['title'].length).to be <= 20
+      expect(Captain::QuickReplies.choice(conversation, item['value'])).to include('calendar_service_id' => service.id)
+    end
+
+    it 'offers services by name only and does not guess between equal names' do
+      other_service.update!(name: 'Consulta')
+      result = check.new(assistant).perform(context)
+      items = Captain::QuickReplies.take(conversation)
+      expect(items.pluck('value')).to eq(['Consulta'])
+      expect(result).to include('¿Qué servicio necesitas?')
+      expect(Captain::QuickReplies.choice(conversation, 'Consulta')).to be_nil
+    end
+
+    def proposed_yes
+      first = offered(service).first['value']
+      Captain::Tools::ProposeAppointmentTool.new(assistant).perform(context, start: first)
+      Captain::QuickReplies.take(conversation).first['value']
+    end
+
+    it 'keeps the confirmation readable and valid while the proposal stands' do
+      yes = proposed_yes
+      expect(yes).to eq('Sí, reservar · mar 15 ene · 08:00 · Consulta · Ana')
+      expect(Captain::QuickReplies.choice(conversation, yes)).to include('start' => '2030-01-15T08:00:00-05:00',
+                                                                         'calendar_service_id' => service.id)
+    end
+
+    it 'voids the confirmation for another conversation or customer' do
+      yes = proposed_yes
+      expect(Captain::QuickReplies.choice(create(:conversation, account: account, inbox: inbox), yes)).to be_nil
+      conversation.update!(contact: create(:contact, account: account, name: 'Otra', email: 'otra@example.com'))
+      expect(Captain::QuickReplies.choice(conversation, yes)).to be_nil
+      conversation.update!(contact: contact)
+      expect(Captain::QuickReplies.choice(conversation, yes)).to be_present
+    end
+
+    it 'voids the confirmation once the appointment is booked' do
+      yes = proposed_yes
+      tool = Captain::Tools::BookAppointmentTool.new(assistant)
+      tool.perform(context, start: yes, customer_confirmed: true)
+      expect(account.calendar_events.count).to eq(1)
+      expect(tool.perform(context, start: yes, customer_confirmed: true)).to eq(I18n.t('captain.appointments.choice_expired', locale: 'es'))
+      expect(account.calendar_events.count).to eq(1)
+    end
+
+    it 'offers no buttons and no codes on a channel without buttons' do
+      allow(Captain::QuickReplies).to receive(:supported?).and_return(false)
+      result = check.new(assistant).perform(context, calendar_service_id: service.id, from_date: '2030-01-15', to_date: '2030-01-15')
+      expect(result).not_to match(/\bS\d+P\d+\b/)
+      expect(Captain::QuickReplies.take(conversation)).to be_nil
+    end
   end
 
   it 'retries the same booking without another Google write' do
