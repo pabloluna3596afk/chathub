@@ -20,6 +20,7 @@ import { useI18n } from 'vue-i18n';
 import PayphonePaymentsAPI from 'dashboard/api/payphonePayments';
 import { shouldShowPayphoneRenewalDate } from './payphoneBilling';
 import BillingTabs from './components/BillingTabs.vue';
+import PayphoneHistoryTable from './components/PayphoneHistoryTable.vue';
 import UsageDashboard from './UsageDashboard.vue';
 import ExtrasDashboard from './ExtrasDashboard.vue';
 import { formatBillingDate } from './billingDate';
@@ -776,47 +777,7 @@ onMounted(async () => {
         <p v-else-if="!payphoneHistory.length" class="m-0 text-sm text-n-slate-11">
           {{ t('PAYPHONE.HISTORY_EMPTY') }}
         </p>
-        <div v-else class="grid gap-3 md:hidden">
-          <article
-            v-for="payment in payphoneHistory"
-            :key="payment.id"
-            class="rounded-lg border border-n-weak p-3 text-sm"
-          >
-            <div class="flex justify-between gap-3">
-              <strong>{{ payment.plan }}</strong>
-              <span>{{ t(`PAYPHONE.STATES.${payment.status}`) }}</span>
-            </div>
-            <div class="mt-2 flex justify-between gap-3 text-n-slate-11">
-              <span>{{ formattedPayphoneDate(payment.created_at) }}</span>
-              <span>
-                {{ formatPayphoneAmount(payment.amount, payment.currency) }}
-              </span>
-            </div>
-            <p class="mb-0 mt-1 break-all text-xs text-n-slate-10">
-              {{ payment.client_transaction_id }}
-            </p>
-          </article>
-        </div>
-        <div v-if="payphoneHistory.length" class="hidden overflow-x-auto md:block">
-          <table class="w-full text-start text-sm">
-            <thead class="text-n-slate-11">
-              <tr>
-                <th class="p-3 text-start">{{ t('PAYPHONE.HISTORY_TABLE.DATE') }}</th>
-                <th class="p-3 text-start">{{ t('PAYPHONE.HISTORY_TABLE.PLAN') }}</th>
-                <th class="p-3 text-start">{{ t('PAYPHONE.HISTORY_TABLE.STATUS') }}</th>
-                <th class="p-3 text-end">{{ t('PAYPHONE.HISTORY_TABLE.AMOUNT') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="payment in payphoneHistory" :key="payment.id" class="border-t border-n-weak">
-                <td class="p-3">{{ formattedPayphoneDate(payment.created_at) }}</td>
-                <td class="p-3">{{ payment.plan }}</td>
-                <td class="p-3">{{ t(`PAYPHONE.STATES.${payment.status}`) }}</td>
-                <td class="p-3 text-end">{{ formatPayphoneAmount(payment.amount, payment.currency) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <PayphoneHistoryTable v-else :payments="payphoneHistory" />
       </section>
       <!-- Currency Selection Section (Cloud only) -->
       <section
