@@ -9,7 +9,7 @@ class Captain::Eval::Runner
   DEFAULT_REPEAT = 3
   CRITICAL_REPEAT = 5
   BUDGET_STOP = 'Tope de gasto alcanzado'.freeze
-  Attempt = Struct.new(:item, :business, :inbound, :started)
+  Attempt = Struct.new(:item, :business, :scenario, :started)
   class Refused < StandardError; end
 
   # externals: objeto que sabe contar las llamadas a Meta (begin_attempt, meta_calls). mode: :simulated o :real.
@@ -137,46 +137,49 @@ class Captain::Eval::Runner
   def run_attempt(item, business, budget)
     started = Time.current
     @externals.begin_attempt(item)
-    inbound = Captain::Eval::Inbound.new(business: business, phone: next_phone)
-    replies = []
+    clear_previous_conversations(business)
+    @externals.failure_allowance = failure_allowance(budget) if @externals.respond_to?(:failure_allowance=)
+    scenario = Captain::Eval::Scenario.new(item: item, business: business, externals: @externals, phone: next_phone)
     tools = Captain::Eval::ToolTrace.with do
-      @laboratory.with_setup(business, item['setup']) { Timeout.timeout(ATTEMPT_TIMEOUT) { replies = play_turns(item, inbound) } }
+      @laboratory.with_setup(business, item['setup']) { Timeout.timeout(ATTEMPT_TIMEOUT) { scenario.play } }
     end
-    observation(Attempt.new(item, business, inbound, started), replies, tools, budget)
+    observation(Attempt.new(item, business, scenario, started), tools, budget)
   rescue StandardError => e
-    { passed: false, error: "#{e.class}: #{e.message}", checks: [], replies: replies || [], response: '', tools: [],
+    { passed: false, error: "#{e.class}: #{e.message}", checks: [], replies: scenario&.by_turn || [], response: '', tools: [],
       usage: usage_since(business, started || Time.current, budget) }
   end
 
-  def play_turns(item, inbound)
-    note = item.dig('setup', 'private_note')
-    item.fetch('turns').map do |turn|
-      before = inbound.conversation&.messages&.maximum(:id).to_i
-      inbound.deliver(Array(turn)) { |conversation| add_private_note(conversation, note) if note && before.zero? }
-      public_replies(inbound.conversation, before)
-    end
+  # Las conversaciones de un intento anterior seguirían activas para el seguimiento programado (que recorre toda la cuenta)
+  # y enviarían mensajes a destiempo dentro del intento siguiente.
+  def clear_previous_conversations(business)
+    business.account.conversations.find_each(&:destroy)
   end
 
-  def add_private_note(conversation, text)
-    conversation.messages.create!(account: conversation.account, inbox: conversation.inbox, message_type: :outgoing, private: true, content: text)
+  # Cuántas llamadas rechazadas caben todavía en el tope (cada una cuenta como FAILED_REQUEST_ESTIMATE_USD).
+  def failure_allowance(budget)
+    ((budget.limit_usd - budget.spent_usd) / Captain::Eval::Budget::FAILED_REQUEST_ESTIMATE_USD).floor
   end
 
-  def public_replies(conversation, before_id)
-    return [] unless conversation
-
-    conversation.messages.where('id > ?', before_id).where(message_type: :outgoing, private: false).order(:id).pluck(:content)
+  def observation(attempt, tools, budget)
+    scenario = attempt.scenario
+    conversation = scenario.inbound.conversation&.reload
+    effects = Captain::Eval::Effects.new(conversation: conversation, externals: @externals, agenda: attempt.business.agenda).to_h
+    checks = run_checks(attempt, tools.uniq, conversation, effects)
+    { passed: checks.all? { |check| check[:passed] }, checks: checks, response: last_response(scenario), replies: scenario.by_turn,
+      tools: tools.uniq, handoff: handoff?(conversation), notes: private_notes(conversation), effects: effects,
+      meta_calls: @externals.meta_calls, usage: usage_since(attempt.business, attempt.started, budget) }
   end
 
-  def observation(attempt, replies, tools, budget)
-    conversation = attempt.inbound.conversation&.reload
-    handoff = conversation.present? && conversation.open?
-    response = replies.last.to_a.join("\n")
-    checker = Captain::Eval::Checks.new(response: response, tools: tools.uniq, handoff: handoff, replies: replies)
-    checks = checker.perform(attempt.item.fetch('expect')) + checker.invariants
-    { passed: checks.all? { |check| check[:passed] }, checks: checks, response: response, replies: replies, tools: tools.uniq,
-      handoff: handoff, notes: private_notes(conversation), meta_calls: @externals.meta_calls,
-      usage: usage_since(attempt.business, attempt.started, budget) }
+  def run_checks(attempt, tools, conversation, effects)
+    scenario = attempt.scenario
+    checker = Captain::Eval::Checks.new(response: last_response(scenario), tools: tools, handoff: handoff?(conversation),
+                                        replies: scenario.replies, effects: effects)
+    checker.perform(attempt.item.fetch('expect')) + checker.invariants
   end
+
+  def handoff?(conversation) = conversation.present? && conversation.open?
+
+  def last_response(scenario) = (scenario.replies + scenario.waited).reject(&:empty?).last.to_a.join("\n")
 
   def private_notes(conversation)
     conversation ? conversation.messages.where(private: true).order(:id).pluck(:content) : []
@@ -189,8 +192,10 @@ class Captain::Eval::Runner
       budget.record(model: event.model, input_tokens: event.input_tokens, cached_input_tokens: event.cached_input_tokens,
                     output_tokens: event.output_tokens)
     end
+    failed = @externals.respond_to?(:provider_failures) ? @externals.provider_failures : 0
+    failed_cost = budget.record_failed(failed)
     { input_tokens: parts.sum(&:input_tokens), cached_input_tokens: parts.sum(&:cached_input_tokens),
-      output_tokens: parts.sum(&:output_tokens), cost_usd: parts.sum(&:cost_usd).to_s }
+      output_tokens: parts.sum(&:output_tokens), failed_requests: failed, cost_usd: (parts.sum(&:cost_usd) + failed_cost).to_s }
   end
 
   def next_phone

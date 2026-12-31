@@ -13,12 +13,13 @@ class Captain::Eval::Checks
   end
 
   # replies: textos públicos enviados en cada turno (una lista por turno), en orden.
-  def initialize(response:, tools:, handoff:, replies: nil)
+  def initialize(response:, tools:, handoff:, replies: nil, effects: {})
     @response = response
     @text = self.class.normalize(response)
     @tools = tools
     @handoff = handoff
     @replies = replies || [[response]]
+    @effects = effects
   end
 
   def perform(expectations)
@@ -40,6 +41,9 @@ class Captain::Eval::Checks
   def tool_not_called(value) = Array(value).none? { |name| @tools.include?(name) }
   def handoff(value) = @handoff == value
 
+  # Hechos que quedaron en la base y en los servicios (ver Captain::Eval::Effects); cada clave debe coincidir.
+  def effects(expected) = expected.all? { |key, value| same_effect?(key, @effects[key], value) }
+
   def language(value)
     words = @text.scan(/[a-z]+/)
     scores = WORDS.transform_values { |vocabulary| words.count { |word| vocabulary.include?(word) } }
@@ -47,6 +51,13 @@ class Captain::Eval::Checks
   end
 
   private
+
+  # Las horas se comparan como instante (no como texto); lo demás, por igualdad.
+  def same_effect?(key, actual, expected)
+    return actual.to_a.map { |time| Time.iso8601(time) } == expected.map { |time| Time.iso8601(time) } if key.end_with?('_starts')
+
+    actual == expected
+  end
 
   def result(name, passed, expected = nil)
     reason = expected.nil? ? "#{name}: garantía incumplida" : "#{name}: esperado #{expected.inspect}"

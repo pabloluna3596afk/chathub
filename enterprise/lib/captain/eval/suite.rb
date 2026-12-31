@@ -113,7 +113,7 @@ class Captain::Eval::Suite
     steps = item['sim']
     validate!(steps.is_a?(Array) && steps.size == item['turns'].size, file, "#{item['id']}.sim (una entrada por turno)")
     steps.each do |step|
-      validate!(step.is_a?(Hash) && (step['reply'].nil? || step['reply'].is_a?(String)) && (step['tools'].nil? || strings?(step['tools'])),
+      validate!(step.is_a?(Hash) && (step['reply'].nil? || step['reply'].is_a?(String)) && (step['tools'].nil? || sim_tools?(step['tools'])),
                 file, "#{item['id']}.sim")
     end
   end
@@ -125,6 +125,7 @@ class Captain::Eval::Suite
             when 'max_chars' then value.is_a?(Integer) && value.positive?
             when 'tool_called', 'tool_not_called' then (value.is_a?(String) && value.present?) || (strings?(value) && value.present?)
             when 'handoff' then [true, false].include?(value)
+            when 'effects' then value.is_a?(Hash) && value.present?
             when 'language' then %w[es en].include?(value)
             else false
             end
@@ -138,10 +139,33 @@ class Captain::Eval::Suite
     false
   end
 
-  # Un turno es un texto o una ráfaga (lista de textos que llegan juntos).
-  def turns?(value)
-    value.is_a?(Array) && value.present? && value.all? { |turn| (turn.is_a?(String) && turn.present?) || strings?(turn) }
+  # Una herramienta del guion es su nombre o { nombre => parámetros }.
+  def sim_tools?(tools)
+    tools.is_a?(Array) && tools.all? { |tool| sim_tool?(tool) }
   end
+
+  def sim_tool?(tool)
+    return tool.present? if tool.is_a?(String)
+
+    tool.is_a?(Hash) && tool.size == 1 && tool.values.first.is_a?(Hash)
+  end
+
+  # Un turno es un texto, una ráfaga (textos y adjuntos que llegan juntos) o una espera { 'wait' => '2h' }.
+  def turns?(value)
+    value.is_a?(Array) && value.present? && value.all? { |turn| single_turn?(turn) || burst?(turn) }
+  end
+
+  def burst?(turn) = turn.is_a?(Array) && turn.present? && turn.all? { |part| single_turn?(part, wait: false) }
+
+  def single_turn?(turn, wait: true)
+    return turn.present? if turn.is_a?(String)
+    return false unless turn.is_a?(Hash)
+    return wait && wait_turn?(turn) if turn.key?('wait')
+
+    %w[image audio].include?(turn['media']) && [nil, String].any? { |type| type === turn['text'] } # rubocop:disable Style/CaseEquality
+  end
+
+  def wait_turn?(turn) = turn.keys == ['wait'] && turn['wait'].to_s.match?(/\A\d+[mhd]\z/)
 
   def strings?(value)
     value.is_a?(Array) && value.all? { |item| item.is_a?(String) && item.present? }

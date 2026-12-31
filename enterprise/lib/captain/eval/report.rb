@@ -54,7 +54,7 @@ class Captain::Eval::Report
   end
 
   def usage
-    { cost_usd: @budget.spent_usd.to_s, limit_usd: @budget.limit_usd.to_s, tokens: @budget.tokens,
+    { cost_usd: @budget.spent_usd.to_s, limit_usd: @budget.limit_usd.to_s, tokens: @budget.tokens, failed_requests: @budget.failed_requests,
       attempts: executed.sum { |item| item[:attempts].size }, stopped_by_budget: @results.any? { |item| item[:status] == 'not_run' } }
   end
 
@@ -106,11 +106,20 @@ class Captain::Eval::Report
     "#{lines.join("\n")}\n"
   end
 
+  def turn_text(turn)
+    parts = turn.is_a?(Array) ? turn : [turn]
+    parts.map do |part|
+      next part unless part.is_a?(Hash)
+
+      part['wait'] ? "(pasa #{part['wait']} sin que el cliente escriba)" : "[#{part['media']}] #{part['text']}".strip
+    end.join(' / ')
+  end
+
   def attempt_lines(item, attempt, number)
     tools = Array(attempt[:tools]).join(', ').presence || 'ninguna'
     lines = ["### Intento #{number} · #{attempt[:passed] ? 'PASA' : 'FALLA'} · herramientas: #{tools}"]
     item[:customer_turns].zip(Array(attempt[:replies])).each do |customer, replies|
-      lines << "**Cliente:** #{Array(customer).join(' / ')}"
+      lines << "**Cliente:** #{turn_text(customer)}"
       lines << "**Captain:** #{Array(replies).join(' // ').presence || '(sin respuesta)'}"
     end
     lines << "_Error: #{attempt[:error]}_" if attempt[:error]
