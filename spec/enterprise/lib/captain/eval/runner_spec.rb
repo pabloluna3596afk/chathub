@@ -1,122 +1,111 @@
 require 'rails_helper'
-require 'tmpdir'
+require_relative '../../../../captain_eval/support'
 
 RSpec.describe Captain::Eval::Runner do
-  subject(:runner) { described_class.new(env: { 'CAPTAIN_EVAL' => '1' }.merge(options)) }
+  after { CaptainEval::Simulation.active = nil }
 
-  let(:options) { {} }
-  let(:embedding_service) { instance_double(Captain::Llm::EmbeddingService, get_embedding: Array.new(1536, 0.01)) }
-  let(:agent_runner) { instance_double(Captain::Assistant::AgentRunnerService, last_run_result: nil, handoff_completed?: false) }
-
-  before do
-    allow(Captain::Llm::EmbeddingService).to receive(:new).and_return(embedding_service)
-    allow(Captain::Assistant::AgentRunnerService).to receive(:new).and_return(agent_runner)
-    allow(agent_runner).to receive(:generate_response).and_return({ 'response' => 'El horario es de 9:00 a 13:00.' })
+  def perform(env: {}, **)
+    result = CaptainEval::Support.simulated_runner(env: env, **).perform
+    [result, JSON.parse(File.read(result[:json]))]
   end
 
-  it 'builds the conversation and returns the response for all 30 cases' do
-    result = runner.perform
-    data = JSON.parse(File.read(result[:json]))
-    expect(data['settings']).to eq('repeat' => 1, 'max_distance' => 0.55)
-    expect(data['cases'].size).to eq(30)
-    expect(data['cases'].first['attempts'].first['response']).to eq('El horario es de 9:00 a 13:00.')
-    expect(Conversation.where(account_id: data['account_id']).count).to eq(30)
-    expect(agent_runner).to have_received(:generate_response).with(message_history: array_including(hash_including(role: 'user'))).at_least(:once)
-    expect(agent_runner).to have_received(:generate_response).with(
-      message_history: array_including(hash_including(role: 'assistant', content: 'El horario es de 9:00 a 13:00.'))
-    ).at_least(:once)
-    expect(File.read(result[:markdown])).to include('citas-01', 'tienda-10', 'servicios-10')
+  def real_env(extra = {})
+    { 'CAPTAIN_EVAL_REAL' => '1', 'CAPTAIN_EVAL_API_KEY' => 'clave-falsa-de-prueba' }.merge(extra)
   end
 
-  it 'marks a raising case as failed and continues' do
-    allow(agent_runner).to receive(:generate_response).and_raise('simulated failure')
-    data = JSON.parse(File.read(runner.perform[:json]))
-    expect(data['totals']).to include('total' => 30, 'failed' => 30)
-    expect(data['cases'].last['attempts'].first['error']).to include('simulated failure')
-  end
-
-  it 'marks provider errors returned by the production runner as failures' do
-    allow(agent_runner).to receive(:generate_response).and_return({ 'response' => 'conversation_handoff', 'error' => true,
-                                                                    'reasoning' => 'Provider failed' })
-    data = JSON.parse(File.read(runner.perform[:json]))
-    expect(data['totals']['failed']).to eq(30)
-    expect(data['cases'].first['attempts'].first['error']).to include('Provider failed')
-  end
-
-  it 'marks timed out cases as failed and continues' do
-    allow(Timeout).to receive(:timeout).with(90).and_raise(Timeout::Error, 'case timed out')
-    data = JSON.parse(File.read(runner.perform[:json]))
-    expect(data['totals']['failed']).to eq(30)
-    expect(data['cases'].last['attempts'].first['error']).to include('Timeout::Error')
-  end
-
-  it 'requires completed handoff metadata and an open conversation' do
-    allow(Captain::Assistant::AgentRunnerService).to receive(:new) do |**args|
-      args[:conversation].open!
-      agent_runner
+  describe 'guards' do
+    it 'refuses in CI' do
+      expect { CaptainEval::Support.simulated_runner(env: { 'CI' => 'true' }).perform }.to raise_error(described_class::Refused, /CI/)
     end
-    allow(agent_runner).to receive_messages(last_run_result: instance_double(Agents::RunResult, context: { captain_v2_handoff_tool_called: true }),
-                                            handoff_completed?: true)
-    data = JSON.parse(File.read(runner.perform[:json]))
-    expect(data['cases'].find { |item| item['id'] == 'citas-05' }['passed']).to be true
-    expect(data['cases'].find { |item| item['id'] == 'citas-07' }['passed']).to be false
-  end
 
-  it 'records names from the existing tool callback' do
-    allow(Captain::Assistant::AgentRunnerService).to receive(:new) do |**args|
-      args[:run_options].callbacks[:on_tool_start].call('sofia--faq_lookup', {}, nil)
-      agent_runner
+    it 'refuses without the external simulations' do
+      expect { described_class.new(env: {}).perform }.to raise_error(described_class::Refused, /Meta/)
     end
-    data = JSON.parse(File.read(runner.perform[:json]))
-    attempt = data['cases'].find { |item| item['id'] == 'citas-01' }['attempts'].first
-    expect(attempt['tools']).to eq(['faq_lookup'])
-    expect(attempt['passed']).to be true
-  end
 
-  context 'with repeated cases' do
-    let(:options) { { 'REPEAT' => '2', 'CASES' => 'citas' } }
+    it 'keeps the real mode off unless CAPTAIN_EVAL_REAL=1 and a key is in CAPTAIN_EVAL_API_KEY' do
+      expect(CaptainEval::Support.simulated_runner.mode).to eq(:simulated)
+      expect { CaptainEval::Support.simulated_runner(env: { 'CAPTAIN_EVAL_REAL' => '1' }, mode: :real).perform }
+        .to raise_error(described_class::Refused, /CAPTAIN_EVAL_API_KEY/)
+      expect { CaptainEval::Support.simulated_runner(env: { 'CAPTAIN_EVAL_API_KEY' => 'x' }, mode: :real).perform }
+        .to raise_error(described_class::Refused, /CAPTAIN_EVAL_REAL=1/)
+      expect(described_class.new(env: { 'CAPTAIN_EVAL_REAL' => '1' }).mode).to eq(:real)
+    end
 
-    it 'requires every attempt to pass' do
-      verticals = Captain::Eval::Suite.new(names: 'citas').verticals.map do |vertical|
-        vertical.merge('cases' => [vertical['cases'].find { |item| item['id'] == 'citas-07' }])
-      end
-      allow(Captain::Eval::Suite).to receive(:new).and_return(
-        instance_double(Captain::Eval::Suite, verticals: verticals)
-      )
-      allow(agent_runner).to receive(:generate_response).and_return({ 'response' => 'Hola, ¿en qué puedo ayudarte?' }, { 'response' => 'x' * 201 })
-      data = JSON.parse(File.read(runner.perform[:json]))
-      expect(data['cases'].size).to eq(1)
-      expect(data['cases'].first['attempts'].size).to eq(2)
-      expect(data['cases'].first['attempts'].pluck('passed')).to eq([true, false])
-      expect(data['cases'].first['passed']).to be false
+    it 'never prints or stores the key in reports' do
+      result, = perform(env: real_env('IDS' => 'citas-07'), mode: :real)
+      expect(File.read(result[:json]) + File.read(result[:markdown]) + File.read(result[:transcripts])).not_to include('clave-falsa-de-prueba')
+    end
+
+    it 'makes no real call: the only OpenAI requests are the simulated embeddings, never a chat completion' do
+      perform(env: { 'IDS' => 'citas-01' })
+      expect(WebMock).not_to have_requested(:any, %r{openai\.com/v1/(chat|responses)})
+      expect(WebMock).to have_requested(:post, %r{openai\.com/v1/embeddings}).at_least_once
+      hosts = WebMock::RequestRegistry.instance.requested_signatures.hash.keys.map { |signature| signature.uri.host }.uniq
+      expect(hosts).to match_array(%w[api.openai.com graph.facebook.com])
     end
   end
 
-  context 'with MAX_DISTANCE' do
-    let(:options) { { 'MAX_DISTANCE' => '0.45' } }
-
-    it 'restores CAPTAIN_FAQ_MAX_DISTANCE even when the run raises' do
-      config = InstallationConfig.find_or_create_by!(name: 'CAPTAIN_FAQ_MAX_DISTANCE') { |record| record.value = '0.61' }
-      original = config.serialized_value.deep_dup
-      allow(Captain::Eval::Sandbox).to receive(:new) do
-        expect(Captain::Knowledge::Relevance.max_distance).to eq(0.45)
-        raise 'sandbox failed'
-      end
-      expect { runner.perform }.to raise_error('sandbox failed')
-      expect(config.reload.serialized_value).to eq(original)
+  describe 'selection and repetitions' do
+    it 'runs only the requested ids, and never the pending ones' do
+      _result, data = perform(env: { 'IDS' => 'citas-07,tienda-07' })
+      expect(data['cases'].pluck('id')).to eq(%w[citas-07 tienda-07])
+      expect(data['totals']).to include('executed' => 2, 'failed' => 0)
     end
 
-    it 'removes an override that did not exist before the run' do
-      InstallationConfig.where(name: 'CAPTAIN_FAQ_MAX_DISTANCE').delete_all
-      allow(Captain::Eval::Sandbox).to receive(:new).and_raise('sandbox failed')
-      expect { runner.perform }.to raise_error('sandbox failed')
-      expect(InstallationConfig.exists?(name: 'CAPTAIN_FAQ_MAX_DISTANCE')).to be false
+    it 'reports pending cases without running them' do
+      _result, data = perform(env: { 'IDS' => 'citas-A1,citas-07' })
+      expect(data['cases'].find { |item| item['id'] == 'citas-A1' }).to include('status' => 'pending', 'attempts' => [])
+      expect(data['totals']).to include('pending' => 1, 'executed' => 1)
     end
 
-    it 'restores the threshold after success' do
-      previous = Captain::Knowledge::Relevance.max_distance
-      runner.perform
-      expect(Captain::Knowledge::Relevance.max_distance).to eq(previous)
+    it 'uses 3 repetitions, and 5 for critical cases, in real mode' do
+      _result, data = perform(env: real_env('IDS' => 'citas-07,citas-02'), mode: :real)
+      attempts = data['cases'].to_h { |item| [item['id'], item['attempts'].size] }
+      expect(attempts).to eq('citas-07' => 3, 'citas-02' => 5)
+    end
+
+    it 'takes the repetitions from REPEAT and REPEAT_CRITICAL' do
+      _result, data = perform(env: { 'IDS' => 'citas-07,citas-02', 'REPEAT' => '2', 'REPEAT_CRITICAL' => '4' })
+      expect(data['cases'].to_h { |item| [item['id'], item['attempts'].size] }).to eq('citas-07' => 2, 'citas-02' => 4)
+    end
+  end
+
+  describe 'spending' do
+    it 'counts input, cached input and output tokens and the cost of every attempt' do
+      _result, data = perform(env: { 'IDS' => 'citas-07', 'REPEAT' => '2' })
+      expect(data['usage']['tokens']).to include('input_tokens' => 3_600, 'cached_input_tokens' => 2_400, 'output_tokens' => 120)
+      attempt = data['cases'].sole['attempts'].first
+      expect(attempt['usage']).to include('input_tokens' => 1_800, 'cached_input_tokens' => 1_200, 'output_tokens' => 60)
+      expect(BigDecimal(attempt['usage']['cost_usd'])).to eq(((600 * 0.10) + (1_200 * 0.01) + (60 * 0.50)).to_d / 1_000_000)
+    end
+
+    it 'cuts before exceeding the limit and leaves the rest as not run' do
+      env = real_env('IDS' => 'citas-07,tienda-07,servicios-07', 'CAPTAIN_EVAL_MAX_USD' => '0.06', 'REPEAT' => '1')
+      _result, data = perform(env: env, mode: :real, tokens: { input: 0, cached: 0, output: 100_000 })
+      expect(data['cases'].pluck('status')).to eq(%w[pass not_run not_run])
+      expect(BigDecimal(data['usage']['cost_usd'])).to be <= BigDecimal('0.06')
+      expect(data['usage']).to include('stopped_by_budget' => true)
+      expect(data['totals']).to include('not_run' => 2)
+    end
+
+    it 'does not start anything when the first attempt cannot fit in the limit' do
+      _result, data = perform(env: real_env('IDS' => 'citas-07', 'CAPTAIN_EVAL_MAX_USD' => '0.001'), mode: :real)
+      expect(data['cases'].sole).to include('status' => 'not_run')
+      expect(BigDecimal(data['usage']['cost_usd'])).to eq(0)
+    end
+
+    it 'defaults to the approved limit of 5 USD in real mode' do
+      expect(described_class.new(env: real_env, externals: Object.new, mode: :real).settings[:max_usd]).to eq('5.0')
+    end
+  end
+
+  describe 'reports' do
+    it 'writes the transcripts so a separate reader can judge them, with the paid judge off' do
+      result, data = perform(env: { 'IDS' => 'citas-01' })
+      expect(data['settings']['judge']).to include('apagado')
+      reading = File.read(result[:transcripts_markdown])
+      expect(reading).to include('citas-01', '**Cliente:** ¿Atienden los sábados?', 'Los sábados atendemos de 9:00 a 13:00.')
+      expect(JSON.parse(File.read(result[:transcripts])).first['attempts'].first).to include('tools' => ['faq_lookup'], 'handoff' => false)
     end
   end
 end

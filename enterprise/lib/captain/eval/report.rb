@@ -1,85 +1,119 @@
 require 'fileutils'
 
+# Informe de una corrida: resumen por área y negocio, coste con las tarifas de pricing.yml y las transcripciones
+# (JSON y Markdown) para que las juzgue un lector aparte.
 class Captain::Eval::Report
-  TOKEN_COLUMNS = %i[input_tokens cached_input_tokens output_tokens reasoning_tokens].freeze
+  EXECUTED = %w[pass fail].freeze
 
-  def initialize(results:, account:, started_at:, settings: {}, directory: Rails.root.join('tmp/captain_eval'))
+  def initialize(results:, started_at:, budget:, settings: {}, directory: Rails.root.join('tmp/captain_eval'))
     @results = results
-    @account = account
     @started_at = started_at
     @finished_at = Time.current
+    @budget = budget
     @settings = settings
     @directory = directory
   end
 
   def write
     FileUtils.mkdir_p(@directory)
-    path = File.join(@directory, "report-#{@started_at.strftime('%Y%m%d-%H%M')}")
+    stamp = @started_at.strftime('%Y%m%d-%H%M%S')
+    path = File.join(@directory, "report-#{stamp}")
     data = to_h
     File.write("#{path}.json", JSON.pretty_generate(data))
     File.write("#{path}.md", markdown(data))
-    { markdown: "#{path}.md", json: "#{path}.json", totals: data[:totals] }
+    transcripts = File.join(@directory, "transcripts-#{stamp}")
+    File.write("#{transcripts}.json", JSON.pretty_generate(transcript_data))
+    File.write("#{transcripts}.md", transcript_markdown)
+    { markdown: "#{path}.md", json: "#{path}.json", transcripts: "#{transcripts}.json", transcripts_markdown: "#{transcripts}.md",
+      totals: data[:totals], usage: data[:usage] }
   end
 
   def to_h
-    { started_at: @started_at.iso8601, finished_at: @finished_at.iso8601, account_id: @account.id, settings: @settings,
-      totals: summary(@results), by_vertical: grouped_summary(:vertical), by_type: grouped_summary(:type),
-      usage: usage, cases: @results }
+    { started_at: @started_at.iso8601, finished_at: @finished_at.iso8601, settings: @settings, totals: totals,
+      by_vertical: grouped_summary(:vertical), by_area: grouped_summary(:area), usage: usage, cases: @results.map { |item| item.except(:turns) } }
   end
 
   private
 
-  def summary(results)
-    passed = results.count { |result| result[:passed] }
-    { total: results.size, passed: passed, failed: results.size - passed,
-      pass_percent: results.empty? ? 0 : (100.0 * passed / results.size).round(2) }
+  def executed = @results.select { |item| EXECUTED.include?(item[:status]) }
+
+  def totals
+    passed = executed.count { |item| item[:passed] }
+    { total: @results.size, executed: executed.size, passed: passed, failed: executed.size - passed,
+      pending: count_status('pending'), not_run: count_status('not_run'),
+      pass_percent: executed.empty? ? 0 : (100.0 * passed / executed.size).round(2) }
   end
 
+  def count_status(status) = @results.count { |item| item[:status] == status }
+
   def grouped_summary(key)
-    @results.group_by { |result| result.fetch(key) }.transform_values { |results| summary(results) }
+    executed.group_by { |item| item[key] }.transform_values do |items|
+      passed = items.count { |item| item[:passed] }
+      { executed: items.size, passed: passed, pass_percent: (100.0 * passed / items.size).round(2) }
+    end
   end
 
   def usage
-    events = AiUsageEvent.where(account_id: @account.id, created_at: @started_at..@finished_at).to_a
-    missing = events.reject { |event| priced?(event) }.map(&:model).uniq
-    { cost_usd: events.sum(&:cost_usd).to_s, unpriced_models: missing, event_count: events.size,
-      pricing: missing.empty? ? 'configurada' : 'tarifa no configurada',
-      tokens: TOKEN_COLUMNS.index_with { |column| events.sum { |event| event.public_send(column) } } }
-  end
-
-  def priced?(event)
-    price = AiModelPrice.current_for(event.model, at: event.created_at)
-    price && [price.input_per_million, price.cached_input_per_million, price.output_per_million].any?(&:positive?)
+    { cost_usd: @budget.spent_usd.to_s, limit_usd: @budget.limit_usd.to_s, tokens: @budget.tokens,
+      attempts: executed.sum { |item| item[:attempts].size }, stopped_by_budget: @results.any? { |item| item[:status] == 'not_run' } }
   end
 
   def markdown(data)
-    lines = report_header(data)
-    %i[by_vertical by_type].each do |key|
-      lines.push('', "## #{key}", '', '| Grupo | Aprobados | Porcentaje |', '| --- | --- | --- |')
-      data[key].each { |group, totals| lines << "| #{group} | #{totals[:passed]}/#{totals[:total]} | #{totals[:pass_percent]} % |" }
-    end
-    lines.push('', '## Casos', '', '| Caso | Resultado | Comprobación fallida | Respuesta completa |', '| --- | --- | --- | --- |')
-    lines.concat(case_rows)
+    lines = header(data)
+    lines.concat(group_table('Por negocio', data[:by_vertical]), group_table('Por área', data[:by_area]))
+    lines.push('', '## Casos', '', '| Caso | Origen | Resultado | Detalle |', '| --- | --- | --- | --- |')
+    lines.concat(@results.map { |item| case_row(item) })
     "#{lines.join("\n")}\n"
   end
 
-  def report_header(data)
+  def header(data)
+    totals = data[:totals]
     ['# Evaluación Captain', '', "Inicio: #{data[:started_at]}", "Configuración: #{@settings.to_json}", '',
-     "Aprobados: #{data[:totals][:passed]}/#{data[:totals][:total]} (#{data[:totals][:pass_percent]} %)", '',
-     "Costo registrado (USD): #{data[:usage][:cost_usd]}; #{data[:usage][:pricing]}",
-     "Modelos sin tarifa: #{data[:usage][:unpriced_models].join(', ')}", "Tokens: #{data[:usage][:tokens].to_json}"]
+     "Ejecutados: #{totals[:executed]} · aprobados: #{totals[:passed]} (#{totals[:pass_percent]} %) · " \
+     "pendientes: #{totals[:pending]} · sin correr por tope: #{totals[:not_run]}", '',
+     "Coste (USD): #{data[:usage][:cost_usd]} de #{data[:usage][:limit_usd]}; tokens: #{data[:usage][:tokens].to_json}"]
   end
 
-  def case_rows
-    lines = []
-    @results.each do |result|
-      result[:attempts].each_with_index do |attempt, index|
-        failures = Array(attempt[:checks]).reject { |check| check[:passed] }.pluck(:reason)
-        failures << attempt[:error] if attempt[:error]
-        cells = ["#{result[:id]} (#{index + 1})", attempt[:passed] ? 'PASS' : 'FAIL', failures.join('; '), attempt[:response]]
-        lines << "| #{cells.map { |cell| ERB::Util.html_escape(cell.to_s).gsub('|', '&#124;').gsub(/\r?\n/, '<br>') }.join(' | ')} |"
-      end
+  def group_table(title, groups)
+    ['', "## #{title}", '', '| Grupo | Aprobados | Porcentaje |', '| --- | --- | --- |'] +
+      groups.map { |group, totals| "| #{group} | #{totals[:passed]}/#{totals[:executed]} | #{totals[:pass_percent]} % |" }
+  end
+
+  def case_row(item)
+    detail = %w[pending not_run].include?(item[:status]) ? item[:reason] : failures(item).join('; ')
+    "| #{item[:id]} | #{item[:origin]} | #{item[:status].upcase} | #{cell(detail)} |"
+  end
+
+  def failures(item)
+    item[:attempts].flat_map { |attempt| Array(attempt[:checks]).reject { |check| check[:passed] }.pluck(:reason) << attempt[:error] }.compact.uniq
+  end
+
+  def cell(text) = ERB::Util.html_escape(text.to_s).gsub('|', '&#124;').gsub(/\r?\n/, '<br>')
+
+  def transcript_data
+    @results.reject { |item| item[:attempts].empty? }.map do |item|
+      { id: item[:id], vertical: item[:vertical], critical: item[:critical], customer_turns: item[:turns],
+        attempts: item[:attempts].map { |attempt| attempt.slice(:replies, :tools, :handoff, :notes, :meta_calls, :usage, :error, :passed) } }
     end
-    lines
+  end
+
+  def transcript_markdown
+    lines = ['# Transcripciones de la evaluación', '', 'Para leer aparte: marcar cada intento como correcto, dudoso o incorrecto.', '']
+    transcript_data.each do |item|
+      lines << "## #{item[:id]} (#{item[:vertical]})#{' · crítico' if item[:critical]}"
+      item[:attempts].each_with_index { |attempt, index| lines.concat(attempt_lines(item, attempt, index + 1)) }
+    end
+    "#{lines.join("\n")}\n"
+  end
+
+  def attempt_lines(item, attempt, number)
+    tools = Array(attempt[:tools]).join(', ').presence || 'ninguna'
+    lines = ["### Intento #{number} · #{attempt[:passed] ? 'PASA' : 'FALLA'} · herramientas: #{tools}"]
+    item[:customer_turns].zip(Array(attempt[:replies])).each do |customer, replies|
+      lines << "**Cliente:** #{Array(customer).join(' / ')}"
+      lines << "**Captain:** #{Array(replies).join(' // ').presence || '(sin respuesta)'}"
+    end
+    lines << "_Error: #{attempt[:error]}_" if attempt[:error]
+    lines << ''
   end
 end
