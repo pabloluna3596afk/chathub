@@ -10,6 +10,9 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
   include Captain::Conversation::TurnContext
   include Captain::Conversation::TurnExecution
 
+  # A customer is waiting for this reply: it does not queue behind the heavy background jobs of the shared default queue.
+  queue_as :high
+
   around_perform :with_turn_execution_lock
 
   MAX_MESSAGE_LENGTH = 10_000
