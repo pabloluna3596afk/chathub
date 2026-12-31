@@ -1147,6 +1147,8 @@ es:
       selection_service: '¿Qué servicio necesitas?'
       selection_person: '¿Con quién quieres tu cita?'
       selection_place: '¿Qué lugar prefieres?'
+      selection_repeated: 'Algunas opciones tienen el mismo nombre, así que no se envían botones. Pide al cliente que responda con palabras usando el dato que se muestra, nunca los ids, y vuelve a llamar con el id que corresponda. Nunca escribas ids al cliente.'
+      selection_indistinguishable: 'Estas opciones no se distinguen ni por nombre ni por dato. No vuelvas a preguntar: pasa la conversación a una persona con la herramienta handoff.'
       disabled: 'Las citas no están disponibles en este canal. Ofrece comunicar al cliente con el equipo.'
       no_calendar: 'El calendario de citas no está disponible ahora. Ofrece comunicar al cliente con el equipo.'
       invalid_date: 'No se pudo leer esa fecha. Usa el formato AAAA-MM-DD.'

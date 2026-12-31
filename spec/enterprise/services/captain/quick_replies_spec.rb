@@ -158,4 +158,14 @@ RSpec.describe Captain::QuickReplies do
       expect(described_class.take(conversation)).to be_nil
     end
   end
+
+  describe 'a newer offer with the same text' do
+    it 'is never blocked by an older one: the latest offer wins' do
+      described_class.remember(conversation, 'Ana' => { 'calendar_service_id' => 1, 'calendar_resource_id' => 7 })
+      described_class.remember(conversation, 'Ana' => { 'calendar_service_id' => 2, 'calendar_resource_id' => 7 })
+      expect(described_class.choice(conversation, 'Ana')).to include('calendar_service_id' => 2)
+      described_class.remember(conversation, 'Ana' => { 'calendar_service_id' => 1, 'calendar_resource_id' => 7 })
+      expect(described_class.choice(conversation, 'Ana')).to include('calendar_service_id' => 1)
+    end
+  end
 end

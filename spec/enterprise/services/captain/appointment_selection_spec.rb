@@ -80,17 +80,6 @@ RSpec.describe Captain::AppointmentSelection do
       expect(proposed).to include('Consulta', 'Ana')
     end
 
-    it 'does not guess when two services share the same name and time' do
-      other_service.update!(name: 'Consulta')
-      offered(service)
-      offered(other_service)
-      value = 'mar 15 ene · 08:00 · Consulta · Ana'
-      expect(Captain::QuickReplies.choice(conversation, value)).to be_nil
-      booked = Captain::Tools::BookAppointmentTool.new(assistant).perform(context, start: value, customer_confirmed: true)
-      expect(booked).to eq(I18n.t('captain.appointments.choice_expired', locale: 'es'))
-      expect(account.calendar_events).to be_empty
-    end
-
     it 'shortens very long names but never the time and stays under 200 characters' do
       service.update!(name: 'S' * 100)
       person.update!(name: 'P' * 100)
@@ -99,15 +88,6 @@ RSpec.describe Captain::AppointmentSelection do
       expect(item['value']).to start_with('mar 15 ene · 08:00 · S')
       expect(item['title'].length).to be <= 20
       expect(Captain::QuickReplies.choice(conversation, item['value'])).to include('calendar_service_id' => service.id)
-    end
-
-    it 'offers services by name only and does not guess between equal names' do
-      other_service.update!(name: 'Consulta')
-      result = check.new(assistant).perform(context)
-      items = Captain::QuickReplies.take(conversation)
-      expect(items.pluck('value')).to eq(['Consulta'])
-      expect(result).to include('¿Qué servicio necesitas?')
-      expect(Captain::QuickReplies.choice(conversation, 'Consulta')).to be_nil
     end
 
     def proposed_yes

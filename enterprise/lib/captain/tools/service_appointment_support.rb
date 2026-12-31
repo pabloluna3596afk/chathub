@@ -1,4 +1,6 @@
 module Captain::Tools::ServiceAppointmentSupport
+  include Captain::Tools::ServiceSelectionQuestions
+
   def execute(tool_context, **params)
     return Calendar::ExternalNotices::Templates.text('sandbox_blocked', @assistant.account) if tool_context.state[:source].present?
 
@@ -63,19 +65,11 @@ module Captain::Tools::ServiceAppointmentSupport
     options = @booking_selection.options
     return translate('no_calendar') if options.empty?
 
-    offer_selection_buttons(conversation, tool_context, options)
-    translate('selection_question', question: translate("selection_#{@booking_selection.question}"),
-                                    options: options.map { |item| "#{item[:name]} (#{selection_parameter}=#{item[:id]})" }.join('; '))
-  end
+    values = selection_values(options)
+    return repeated_names_question(options) if values.uniq.size < options.size
 
-  def offer_selection_buttons(conversation, tool_context, options)
-    by_name = options.group_by { |item| item[:name].to_s.squish.truncate(200) }
-    choices = by_name.transform_values do |items|
-      # Two options with the same name cannot be told apart from the reply text: not guessed.
-      items.one? ? @booking_selection.attributes.stringify_keys.merge(selection_parameter => items.first[:id]) : Captain::QuickReplies::AMBIGUOUS
-    end
-    items = by_name.keys.map { |name| Captain::QuickReplies.item(name.truncate(20), name) }
-    offer_buttons(conversation, tool_context, items, choices)
+    offer_selection_buttons(conversation, tool_context, options, values)
+    translate('selection_question', question: translate("selection_#{@booking_selection.question}"), options: selection_list(options))
   end
 
   def complete_appointment_contact(contact, attributes, missing_key)

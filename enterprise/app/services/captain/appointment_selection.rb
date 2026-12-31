@@ -36,6 +36,11 @@ class Captain::AppointmentSelection
     @place = choose(service.calendar_resources.active.where(kind: 'place').order(:id), :calendar_place_id, 'place', optional: true)
   end
 
+  # What tells apart two options of the same name, when they have one: the length of a service.
+  def option_detail(record)
+    "#{record.duration_minutes} min" if record.respond_to?(:duration_minutes)
+  end
+
   def choose(scope, key, question, optional: false)
     return scope.find(@attributes[key]) if @attributes[key]
 
@@ -43,7 +48,7 @@ class Captain::AppointmentSelection
     return records.first if records.one? || (records.empty? && optional)
 
     @question = question
-    @options = records.map { |record| { id: record.id, name: record.name } }
+    @options = records.map { |record| { id: record.id, name: record.name, detail: option_detail(record) } }
     nil
   end
 end
