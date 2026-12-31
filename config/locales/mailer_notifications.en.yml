@@ -209,4 +209,4 @@ en:
       copilot: "Copilot suggestions"
       internal: "internal AI actions"
     cap_reached_message: "Your AI agent sent %{cap} templates today, the account's daily maximum. Review sending settings by inbox."
-    failures_repeated_message: "%{count} conversations went to your team in the last hour because the AI agent could not answer. Check that the AI key is valid and that the account has responses left."
+    failures_repeated_message: "%{count} conversations went to your team in the last hour because the AI agent could not answer. Review the chats waiting for your team. If it keeps happening, contact support."

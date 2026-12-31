@@ -209,6 +209,6 @@ es:
       copilot: "sugerencias del copiloto"
       internal: "acciones internas de IA"
     cap_reached_message: "Tu agente de IA envió %{cap} plantillas hoy, el máximo diario de la cuenta. Revisa la configuración de Envíos por bandeja."
-    failures_repeated_message: "%{count} conversaciones pasaron a tu equipo en la última hora porque el agente de IA no pudo responder. Revisa que la clave de IA sea válida y que la cuenta tenga respuestas disponibles."
+    failures_repeated_message: "%{count} conversaciones pasaron a tu equipo en la última hora porque el agente de IA no pudo responder. Revisa los chats que esperan a tu equipo. Si continúa, escribe a soporte."
     readable_date: "%{day} de %{month} de %{year}"
     month_names: [enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre]
