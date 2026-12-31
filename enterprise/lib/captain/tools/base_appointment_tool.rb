@@ -192,16 +192,21 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   # Fills only the details the contact lacks; it never overwrites what is already known. Returns a message for the
   # model when a value cannot be saved, nil otherwise.
   def fill_contact(contact, name: nil, phone: nil, email: nil)
-    attributes = {}
-    attributes[:name] = name.strip if contact.name.blank? && name.present?
-    attributes[:email] = email.strip.downcase if contact.email.blank? && email.present?
-    attributes[:phone_number] = normalize_phone(phone) if contact.phone_number.blank? && phone.present?
+    attributes = missing_contact_attributes(contact, name, phone, email)
     return if attributes.empty?
 
     contact.update!(attributes)
     nil
   rescue ActiveRecord::RecordInvalid => e
     translate('invalid_contact', fields: field_labels(e.record.errors.attribute_names))
+  end
+
+  def missing_contact_attributes(contact, name, phone, email)
+    attributes = {}
+    attributes[:name] = name.strip if contact.name.blank? && name.present?
+    attributes[:email] = email.strip.downcase if contact.email.blank? && email.present?
+    attributes[:phone_number] = normalize_phone(phone) if contact.phone_number.blank? && phone.present?
+    attributes
   end
 
   def normalize_phone(phone)
