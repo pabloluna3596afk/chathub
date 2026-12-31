@@ -22,7 +22,6 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import CalendarSettingsForm from './CalendarSettingsForm.vue';
 import CalendarAssistantStatus from './CalendarAssistantStatus.vue';
-import CalendarAITrial from '../citas/CalendarAITrial.vue';
 import AgentSelector from 'dashboard/components-next/Settings/AgentSelector.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import SettingsLayout from '../SettingsLayout.vue';
@@ -806,12 +805,6 @@ onMounted(async () => {
             :assistants="assistants"
             :calendar="selected"
             :enabled="selectedForm.ai_enabled"
-          />
-          <CalendarAITrial
-            v-if="selected.ai_enabled && selected.is_enabled"
-            :key="selected.id"
-            :calendar-id="selected.id"
-            :resources="ownPeople"
           />
         </div>
         <Dialog

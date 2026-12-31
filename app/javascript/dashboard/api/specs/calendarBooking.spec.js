@@ -1,6 +1,6 @@
 import calendarBooking from '../integrations/calendarBooking';
 
-describe('appointment preview and external notices', () => {
+describe('external notices', () => {
   const originalAxios = window.axios;
   const axiosMock = { get: vi.fn(), post: vi.fn(), patch: vi.fn() };
 
@@ -11,21 +11,6 @@ describe('appointment preview and external notices', () => {
 
   afterEach(() => {
     window.axios = originalAxios;
-  });
-
-  it('keeps preview separate from appointment creation', () => {
-    const input = {
-      calendar_service_id: 8,
-      from: '2030-01-15',
-      to: '2030-01-16',
-    };
-    calendarBooking.previewAI(input);
-    expect(axiosMock.post).toHaveBeenCalledWith(
-      '/api/v1/integrations/calendar_ai_previews',
-      input,
-      { signal: undefined }
-    );
-    expect(axiosMock.patch).not.toHaveBeenCalled();
   });
 
   it('fetches the cost explanation and drafts for one resource', () => {

@@ -72,79 +72,15 @@ RSpec.describe 'External notice settings', type: :request do
     expect(resource.reload.external_paid_templates?).to be(false)
   end
 
-  it 'allows an administrator to test before activating without booking or contacting providers' do
-    post "/api/v1/accounts/#{account.id}/integrations/calendar_ai_previews", headers: admin.create_new_auth_token,
-                                                                             params: { from: '2030-01-15', to: '2030-01-16' }, as: :json
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to include('simulation' => true, 'question' => 'service')
-    expect(account.calendar_events).to be_empty
-    expect(WebMock).not_to have_requested(:post, /graph.facebook.com|googleapis.com|api.openai.com/)
-  end
-
-  it 'rejects agents and unknown operations in the preview' do
-    preview_path = "/api/v1/accounts/#{account.id}/integrations/calendar_ai_previews"
-    post preview_path, headers: agent.create_new_auth_token, params: { from: '2030-01-15', to: '2030-01-16' }, as: :json
-    expect(response).to have_http_status(:unauthorized)
-    post preview_path, headers: admin.create_new_auth_token, params: { operation: 'send', calendar_event_id: 1 }, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
-  end
-
-  it 'rejects an excessive preview range before accessing appointments or Google' do
-    preview_path = "/api/v1/accounts/#{account.id}/integrations/calendar_ai_previews"
-    input = { from: '2030-01-01', to: '2031-01-01', operation: 'reschedule', calendar_event_id: 1 }
-    post preview_path, headers: admin.create_new_auth_token, params: input, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(WebMock).not_to have_requested(:get, /googleapis.com/)
-  end
-
   context 'without the calendar feature' do
     before { account.disable_features!('calendar_integration') }
 
-    it 'neither shows nor changes notices and does not run the preview' do
+    it 'neither shows nor changes notices' do
       get path, headers: admin.create_new_auth_token
       expect(response).to have_http_status(:forbidden)
       patch path, params: { external_notices_enabled: true }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:forbidden)
       expect(resource.reload.external_notices_enabled?).to be(false)
-      post "/api/v1/accounts/#{account.id}/integrations/calendar_ai_previews", headers: admin.create_new_auth_token,
-                                                                               params: { from: '2030-01-15', to: '2030-01-16' }, as: :json
-      expect(response).to have_http_status(:forbidden)
-    end
-  end
-
-  context 'with a calendar for the preview' do
-    let(:preview_path) { "/api/v1/accounts/#{account.id}/integrations/calendar_ai_previews" }
-    let(:params) { { calendar_id: calendar.id, from: '2030-01-15', to: '2030-01-16' } }
-
-    before do
-      service = account.calendar_services.create!(name: 'Consulta', duration_minutes: 30)
-      service.calendar_service_resources.create!(account: account, calendar_resource: resource)
-      connection.update!(access_token: 'local', access_token_expires_at: 2.hours.from_now)
-      client = instance_double(Integrations::GoogleCalendar::Client, free_busy: { 'doctor' => [] }, list_events: [])
-      allow(Integrations::GoogleCalendar::Client).to receive(:new).and_return(client)
-    end
-
-    it 'tests only this calendar' do
-      post preview_path, headers: admin.create_new_auth_token, params: params, as: :json
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to include('simulation' => true)
-      expect(response.parsed_body['selection']).to include('calendar_service_id' => account.calendar_services.first.id)
-    end
-
-    it 'does not test a calendar whose AI or use is off' do
-      calendar.update!(ai_enabled: false)
-      post preview_path, headers: admin.create_new_auth_token, params: params, as: :json
-      expect(response).to have_http_status(:unprocessable_entity)
-      calendar.update!(ai_enabled: true, is_enabled: false)
-      post preview_path, headers: admin.create_new_auth_token, params: params, as: :json
-      expect(response).to have_http_status(:unprocessable_entity)
-    end
-
-    it 'does not reach a calendar of another account' do
-      other = create(:account)
-      foreign = create(:calendar_connection, account: other).connection_calendars.create!(account: other, external_id: 'x', is_enabled: true)
-      post preview_path, headers: admin.create_new_auth_token, params: params.merge(calendar_id: foreign.id), as: :json
-      expect(response).to have_http_status(:not_found)
     end
   end
 end

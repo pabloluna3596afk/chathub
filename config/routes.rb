@@ -649,7 +649,6 @@ Rails.application.routes.draw do
             resources :calendar_services, only: [:index, :create, :update, :destroy]
             resources :calendar_schedules, only: [:index, :show, :update]
             resources :calendar_availability, only: [:index]
-            resources :calendar_ai_previews, only: [:create] if ChatwootApp.enterprise?
             resources :calendar_connections, controller: 'calendar', only: [:index, :destroy] do
               member do
                 get :calendars

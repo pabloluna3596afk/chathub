@@ -1,18 +1,5 @@
 {
   "APPOINTMENTS_SETUP": {
-    "TRIAL": {
-      "TITLE": "Try before activating",
-      "HELP": "Test an appointment request with buttons. It checks available times without an AI call, creating appointments, sending messages or using credits.",
-      "START": "Try an appointment",
-      "RESTART": "Start again",
-      "REQUEST": "I would like an appointment",
-      "QUESTION_SERVICE": "Which service do you need?",
-      "QUESTION_PERSON": "Who would you like to see?",
-      "QUESTION_PLACE": "Which place would you prefer?",
-      "EMPTY": "Configure active services and people to continue.",
-      "ERROR": "Could not check availability. Start again to retry.",
-      "DONE": "This is what it would do after your confirmation. No appointment was created."
-    },
     "EXTERNAL_NOTICES": {
       "OPEN": "Provider notices",
       "TITLE": "Notices to {name}",

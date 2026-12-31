@@ -105,20 +105,6 @@ RSpec.describe Captain::AppointmentSelection do
     expect(client).not_to have_received(:create_event)
   end
 
-  it 'limits the preview to the chosen calendar' do
-    other_calendar = connection.connection_calendars.create!(account: account, external_id: 'other', is_enabled: true)
-    elsewhere = account.calendar_services.create!(name: 'Otro lugar', duration_minutes: 30)
-    elsewhere.calendar_service_resources.create!(
-      account: account, calendar_resource: account.calendar_resources.create!(name: 'Eva', kind: 'external',
-                                                                              calendar_connection_calendar: other_calendar)
-    )
-    preview = Captain::AppointmentPreview.new(account: account, user: nil)
-    scoped = preview.perform(attributes: {}, calendar: calendar, from: start, to: '2030-01-15T11:00:00-05:00')
-    expect(scoped[:selection]).to include(calendar_service_id: service.id)
-    all = preview.perform(attributes: {}, from: start, to: '2030-01-15T11:00:00-05:00')
-    expect(all[:options].pluck(:id)).to contain_exactly(service.id, elsewhere.id)
-  end
-
   context 'with committed records for availability workers' do
     self.use_transactional_tests = false
     include_context 'with an empty database after the example'
@@ -163,17 +149,6 @@ RSpec.describe Captain::AppointmentSelection do
       result = Captain::Tools::CheckAvailabilityTool.new(assistant).perform(context, from_date: '2030-01-15', to_date: '2030-01-15')
       expect(result).to include('start=')
       expect(result).not_to include('¿Con quién')
-    end
-
-    it 'previews real availability without saving contacts, appointments or messages' do
-      counts = [Contact.count, Conversation.count, Message.count, CalendarEvent.count]
-      result = Captain::AppointmentPreview.new(account: account, user: nil).perform(
-        attributes: {}, from: start, to: '2030-01-15T11:00:00-05:00', start: start
-      )
-      expect(result).to include(simulation: true, timezone: 'America/Guayaquil')
-      expect(result[:would_do]).to include('Agendaría')
-      expect([Contact.count, Conversation.count, Message.count, CalendarEvent.count]).to eq(counts)
-      expect(client).not_to have_received(:create_event)
     end
 
     it 'finds the next working day without exceeding the engines query range' do

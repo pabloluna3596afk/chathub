@@ -1,18 +1,5 @@
 {
   "APPOINTMENTS_SETUP": {
-    "TRIAL": {
-      "TITLE": "Probar antes de activar",
-      "HELP": "Prueba una solicitud de cita con botones. Consulta horas libres sin llamar a la IA, crear citas, enviar mensajes ni gastar créditos.",
-      "START": "Probar una cita",
-      "RESTART": "Empezar de nuevo",
-      "REQUEST": "Quiero una cita",
-      "QUESTION_SERVICE": "¿Qué servicio necesitas?",
-      "QUESTION_PERSON": "¿Con quién prefieres tu cita?",
-      "QUESTION_PLACE": "¿Qué lugar prefieres?",
-      "EMPTY": "Configura servicios y personas activos para continuar.",
-      "ERROR": "No se pudo consultar la disponibilidad. Empieza de nuevo para reintentar.",
-      "DONE": "Esto haría después de tu confirmación. No se creó ninguna cita."
-    },
     "EXTERNAL_NOTICES": {
       "OPEN": "Avisos a quien atiende",
       "TITLE": "Avisos a {name}",

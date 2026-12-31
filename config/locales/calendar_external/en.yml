@@ -15,6 +15,4 @@ en:
     declined_note: '%{name} cannot attend %{appointment} on %{date} at %{time}. The customer appointment remains booked. Offer another person or time.'
     declined_subject: 'An appointment needs another person or time'
     cost: 'Notices start off. Inside the 24-hour WhatsApp window we use a normal message. Outside it, Meta may charge for an approved utility template. Review the message before enabling paid templates.'
-    simulation: 'Test only: no appointment is saved, no message is sent and no AI credits are used.'
-    sandbox_blocked: 'This test tool cannot save appointments or send messages. Use the appointment preview to inspect the proposed action.'
-    would_book: 'Would book %{appointment} on %{date} at %{time}. Availability will be checked again when saving.'
+    sandbox_blocked: 'This test tool cannot save appointments or send messages.'

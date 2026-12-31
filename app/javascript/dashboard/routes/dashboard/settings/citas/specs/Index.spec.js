@@ -89,10 +89,6 @@ const stubs = {
     methods: { discard() {} },
   },
   CalendarAssistantStatus: true,
-  CalendarAITrial: {
-    props: ['calendarId'],
-    template: '<div data-testid="calendar-ai-trial">{{ calendarId }}</div>',
-  },
   ListToolbar: true,
   Dialog: true,
   SettingsLayout: {
@@ -221,38 +217,6 @@ it('keeps collaborator changes across tabs and saves them through one bar', asyn
     ai_enabled: true,
   });
   expect(wrapper.find('[data-save-bar]').exists()).toBe(false);
-});
-
-it('offers the assistant trial for this calendar only while its AI is on', async () => {
-  await open(true);
-  expect(wrapper.find('[data-testid="calendar-ai-trial"]').text()).toBe('5');
-  CalendarSchedulesAPI.get.mockResolvedValueOnce({
-    data: {
-      payload: [
-        {
-          id: 5,
-          summary: 'Clinic',
-          calendar_connection_id: 3,
-          external_id: 'doctor',
-          is_enabled: true,
-          ai_enabled: false,
-          all_team_access: true,
-          member_ids: [],
-          weekly_intervals: {},
-          working_days: [1],
-          hour_start: 8,
-          hour_end: 18,
-          closed_dates: [],
-        },
-      ],
-      general: null,
-    },
-  });
-  wrapper.unmount();
-  await open(true);
-  expect(wrapper.find('[data-testid="calendar-ai-trial"]').exists()).toBe(
-    false
-  );
 });
 
 it('discards collaborator changes without sending a request', async () => {
