@@ -67,7 +67,6 @@ watch(
   pageSize => updateUISettings({ [AGENT_TABLE_PAGE_SIZE_KEY]: pageSize })
 );
 
-const count = value => value || null;
 // The account language can arrive after this table is mounted.
 const columns = computed(() => [
   {
@@ -87,7 +86,7 @@ const columns = computed(() => [
     numeric: true,
     minWidth: 8,
     maxWidth: 12,
-    value: row => count(row.open),
+    value: row => row.open,
     sortValue: row => row.open,
   },
   {
@@ -98,7 +97,7 @@ const columns = computed(() => [
     numeric: true,
     minWidth: 8,
     maxWidth: 12,
-    value: row => count(row.unattended),
+    value: row => row.unattended,
     sortValue: row => row.unattended,
   },
 ]);
@@ -110,6 +109,10 @@ const columns = computed(() => [
     compact
     :searchable="false"
     :per-page-options="[10, 20, 50, 100]"
+    :count-label="
+      count =>
+        t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.COUNT', count, { n: count })
+    "
     :label="t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.HEADER')"
     :columns="columns"
     :rows="tableData"

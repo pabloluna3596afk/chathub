@@ -70,8 +70,8 @@ it.each([
     });
     expect(table.props('searchable')).toBe(false);
     expect(table.props('columns').every(column => column.sortKey)).toBe(true);
-    // Zero stays blank for the table; the number is kept for sorting.
-    expect(table.props('columns')[2].value({ unattended: 0 })).toBe(null);
+    // A zero is a real measure: it is shown.
+    expect(table.props('columns')[2].value({ unattended: 0 })).toBe(0);
     await table.vm.$emit('update:state', {
       ...table.props('state'),
       perPage: 20,

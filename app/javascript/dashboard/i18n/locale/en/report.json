@@ -464,6 +464,7 @@
     }
   },
   "CSAT_REPORTS": {
+    "COUNT": "{n} response | {n} responses",
     "HEADER": "CSAT Reports",
     "NO_RECORDS": "No responses yet",
     "NO_RECORDS_DESCRIPTION": "CSAT survey responses will appear here once customers start providing feedback.",
@@ -606,6 +607,7 @@
       "LEGEND_HIGH": "High"
     },
     "AGENT_CONVERSATIONS": {
+      "COUNT": "{n} agent | {n} agents",
       "HEADER": "Conversations by agents",
       "LOADING_MESSAGE": "Loading agent metrics...",
       "NO_AGENTS": "There are no conversations by agents",
@@ -617,6 +619,7 @@
       }
     },
     "TEAM_CONVERSATIONS": {
+      "COUNT": "{n} team | {n} teams",
       "ALL_TEAMS": "All Teams",
       "HEADER": "Conversations by teams",
       "LOADING_MESSAGE": "Loading team metrics...",
@@ -707,6 +710,7 @@
     "ACCESS_DENIED": "You do not have permission to view SLA reports. Contact your account administrator."
   },
   "SUMMARY_REPORTS": {
+    "COUNT": { "AGENT": "{n} agent | {n} agents", "TEAM": "{n} team | {n} teams", "INBOX": "{n} inbox | {n} inboxes", "LABEL": "{n} label | {n} labels" },
     "INBOX": "Inbox",
     "AGENT": "Agent",
     "TEAM": "Team",

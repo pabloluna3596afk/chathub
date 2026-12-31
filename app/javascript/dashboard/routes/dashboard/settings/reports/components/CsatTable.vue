@@ -118,6 +118,7 @@ const columns = computed(() => [
     priority: 'useful',
     minWidth: 14,
     maxWidth: 16,
+    grow: true,
     value: row => row.feedbackText,
   },
   {
@@ -141,6 +142,7 @@ const columns = computed(() => [
     :columns="columns"
     :rows="rows"
     :total="metrics.totalResponseCount || 0"
+    :count-label="count => t('CSAT_REPORTS.COUNT', count, { n: count })"
     :is-loading="isLoading"
     :expandable="showExpandableRows"
     :expanded-ids="expandedIds"
@@ -217,6 +219,17 @@ const columns = computed(() => [
       </span>
     </template>
     <template #expanded="{ row }">
+      <div
+        v-if="row.feedbackText"
+        class="flex flex-col gap-1 border-t border-n-container bg-n-background px-5 pt-4 text-sm md:flex-row md:gap-4"
+      >
+        <span class="w-40 shrink-0 text-n-slate-11">
+          {{ $t('CSAT_REPORTS.TABLE.HEADER.FEEDBACK_TEXT') }}
+        </span>
+        <span class="whitespace-pre-line break-words text-n-slate-12">
+          {{ row.feedbackText }}
+        </span>
+      </div>
       <CsatExpandedRow :response="row._original" />
     </template>
     <template #card-status="{ row }">

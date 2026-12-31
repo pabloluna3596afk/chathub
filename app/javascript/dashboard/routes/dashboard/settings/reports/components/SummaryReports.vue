@@ -130,6 +130,11 @@ const tableData = computed(() => {
   });
 });
 
+// The best positions stand out and the last ones fade, as before.
+const shareClass = row => {
+  if (row.isTop) return 'font-medium text-n-teal-11';
+  return row.isBottom ? 'text-n-slate-10' : '';
+};
 const shown = value => (value === '--' ? null : value);
 const column = (key, labelKey, helpKey, extra = {}) => ({
   key,
@@ -137,7 +142,7 @@ const column = (key, labelKey, helpKey, extra = {}) => ({
   help: t(helpKey),
   sortKey: key,
   numeric: true,
-  minWidth: 10,
+  minWidth: 8,
   maxWidth: 12,
   // An empty value stays blank: the table says so for screen readers.
   value: row => shown(row[`${key}Display`]),
@@ -295,9 +300,21 @@ defineExpose({ downloadReports });
       :rows="tableData"
       :is-loading="isLoading"
       :search="searchByName"
+      :count-label="
+        count =>
+          t(`SUMMARY_REPORTS.COUNT.${type.toUpperCase()}`, count, { n: count })
+      "
     >
       <template #title="{ row }">
         <SummaryReportLink :row="{ original: row }" />
+      </template>
+      <template #cell-sharePercent="{ row }">
+        <span
+          class="block whitespace-nowrap tabular-nums"
+          :class="shareClass(row)"
+        >
+          {{ row.sharePercentDisplay }}
+        </span>
       </template>
       <template #card-status="{ row }">
         <template v-for="[label, key] in cardMetrics" :key="key">
