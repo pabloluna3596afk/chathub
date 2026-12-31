@@ -66,6 +66,9 @@ const configuredPeople = computed(() =>
       person.email
   )
 );
+// The notices use the saved person (phone, active), not the unsaved form copy.
+const openNotices = person =>
+  notices.value.open(props.resources.find(item => item.id === person.id));
 const dirty = computed(() => snapshot() !== baseline.value);
 watch(dirty, value => emit('dirty', value));
 watch(() => props.calendar.id, reset, { immediate: true });
@@ -219,7 +222,7 @@ defineExpose({
               })
             "
             :disabled="busy"
-            @click="notices.open(person)"
+            @click="openNotices(person)"
           />
         </template>
       </div>

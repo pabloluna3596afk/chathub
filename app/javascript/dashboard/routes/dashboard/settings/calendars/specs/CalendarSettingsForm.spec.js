@@ -61,7 +61,7 @@ describe('calendar settings external notices', () => {
     expect(button).toBeTruthy();
     await button.vm.$emit('click');
     expect(noticesOpen).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 7, name: 'Ana' })
+      expect.objectContaining({ id: 7, name: 'Ana', active: true })
     );
     wrapper.unmount();
   });
