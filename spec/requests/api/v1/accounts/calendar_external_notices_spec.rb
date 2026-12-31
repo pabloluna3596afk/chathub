@@ -119,6 +119,8 @@ RSpec.describe 'External notice settings', type: :request do
     before do
       service = account.calendar_services.create!(name: 'Consulta', duration_minutes: 30)
       service.calendar_service_resources.create!(account: account, calendar_resource: resource)
+      client = instance_double(Integrations::GoogleCalendar::Client, free_busy: { 'doctor' => [] }, list_events: [])
+      allow(Integrations::GoogleCalendar::Client).to receive(:new).and_return(client)
     end
 
     it 'tests only this calendar' do
