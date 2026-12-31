@@ -650,6 +650,7 @@
     "SATURDAY": "Sábado"
   },
   "SLA_REPORTS": {
+    "COUNT": "{n} conversación | {n} conversaciones",
     "HEADER": "Informes de SLA",
     "NO_RECORDS": "No hay conversaciones con SLA aplicado.",
     "LOADING": "Cargando datos de SLA...",

@@ -6,8 +6,7 @@ import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
-import { useListFilters } from 'dashboard/composables/useListFilters';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import { computed, defineAsyncComponent, onMounted, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -47,15 +46,7 @@ const responseToReject = ref(null);
 const activeResponse = ref({});
 const cannedResponseAPI = ref({ message: '' });
 
-const sortOrder = ref('asc');
-const searchQuery = ref('');
-const selectedCategories = ref([]);
-const visibilityFilter = ref('all');
-const selectedStatuses = ref([]);
-
-const records = computed(() =>
-  getters.getSortedCannedResponses.value(sortOrder.value)
-);
+const records = computed(() => getters.getSortedCannedResponses.value('asc'));
 const normalizeCategory = value =>
   value
     .normalize('NFD')
@@ -80,7 +71,6 @@ const hasUncategorized = computed(() =>
 );
 
 const visibilityOptions = computed(() => [
-  { value: 'all', label: t('CANNED_MGMT.FILTER_VISIBILITY.ALL') },
   { value: 'mine', label: t('CANNED_MGMT.FILTER_VISIBILITY.MINE') },
   { value: 'account', label: t('CANNED_MGMT.FILTER_VISIBILITY.ACCOUNT') },
 ]);
@@ -110,61 +100,68 @@ const matchesVisibility = (item, value) =>
     ? item.created_by_id === currentUser.value?.id
     : item.visibility === 'global';
 
-const filterDefinitions = computed(() => {
-  const definitions = [
-    {
-      key: 'visibility',
-      label: t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY'),
+const columns = computed(() => [
+  {
+    key: 'short_code',
+    sortKey: 'short_code',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.SHORT_CODE'),
+  },
+  {
+    key: 'category',
+    sortKey: 'category',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY'),
+    ...(categoryOptions.value.length && {
+      filter: {
+        icon: 'i-lucide-tags',
+        options: categoryOptions.value,
+        matches: (row, value) =>
+          normalizeCategory(row.category || '') === normalizeCategory(value),
+      },
+    }),
+  },
+  {
+    key: 'visibility',
+    sortKey: 'visibility',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY'),
+    filter: {
       icon: 'i-lucide-eye',
       options: visibilityOptions.value,
-      model: visibilityFilter,
       matches: matchesVisibility,
     },
-  ];
-  if (isAdmin.value) {
-    definitions.push({
-      key: 'status',
-      label: t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS'),
-      icon: 'i-lucide-circle-check',
-      multiple: true,
-      options: statusOptions.value,
-      model: selectedStatuses,
-      matches: (item, value) => item.approval_status === value,
-    });
-  }
-  if (categoryOptions.value.length) {
-    definitions.push({
-      key: 'category',
-      label: t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY'),
-      icon: 'i-lucide-tags',
-      multiple: true,
-      options: categoryOptions.value,
-      model: selectedCategories,
-      matches: (item, value) =>
-        normalizeCategory(item.category || '') === normalizeCategory(value),
-    });
-  }
-  return definitions;
-});
+  },
+  {
+    key: 'approval_status',
+    sortKey: 'approval_status',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS'),
+    ...(isAdmin.value && {
+      filter: {
+        icon: 'i-lucide-circle-check',
+        options: statusOptions.value,
+        matches: (row, value) => row.approval_status === value,
+      },
+    }),
+  },
+  {
+    key: 'created_by',
+    sortKey: 'created_at',
+    sortValue: row => Date.parse(row.created_at) || 0,
+    label: t('CANNED_MGMT.TRACE.CREATED'),
+  },
+  {
+    key: 'reviewed_by',
+    sortKey: 'reviewed_at',
+    sortValue: row => Date.parse(row.reviewed_at) || 0,
+    label: t('CANNED_MGMT.TRACE.REVIEWED'),
+  },
+]);
 
-const {
-  filteredRecords,
-  toolbarFilters,
-  hasFilters,
-  isFiltered,
-  setFilter,
-  clearFilters,
-} = useListFilters({
-  records,
-  searchQuery,
-  filters: filterDefinitions,
-  search: (items, query) =>
-    picoSearch(items, query, [
-      { name: 'short_code', weight: 4 },
-      { name: 'category', weight: 2 },
-      'content',
-    ]),
-});
+const searchRecords = (items, query) =>
+  picoSearch(items, query, [
+    { name: 'short_code', weight: 4 },
+    { name: 'category', weight: 2 },
+    'content',
+  ]);
+
 const listActions = computed(() => [
   {
     key: 'edit',
@@ -512,22 +509,10 @@ const handleListAction = ({ action, item }) => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('CANNED_MGMT.HEADER')"
         :description="$t('CANNED_MGMT.DESCRIPTION')"
         :link-text="$t('CANNED_MGMT.LEARN_MORE')"
-        :search-placeholder="
-          records.length ? $t('CANNED_MGMT.SEARCH_PLACEHOLDER') : ''
-        "
-        :search-label="$t('CANNED_MGMT.SEARCH_LABEL')"
-        :filters="records.length ? toolbarFilters : []"
-        :count="filteredRecords.length"
-        :total-label="
-          records.length ? $t('CANNED_MGMT.COUNT', { n: records.length }) : ''
-        "
         feature-name="canned_responses"
-        @filter-change="setFilter"
-        @clear="clearFilters"
       >
         <template #actions>
           <SettingsPresetLibrary
@@ -543,52 +528,57 @@ const handleListAction = ({ action, item }) => {
     </template>
 
     <template #body>
-      <ListNoResults
-        v-if="isFiltered && !filteredRecords.length"
-        :query="searchQuery"
-        :has-filters="hasFilters"
-        @clear="clearFilters"
-      />
-      <div v-else>
-        <ToolCards
-          :items="filteredRecords"
-          :actions="cardActions"
-          title-key="short_code"
-          content-key="content"
-          status-key="approval_status"
-          :empty-message="$t('CANNED_MGMT.NO_RESULTS')"
-          :more-options-label="$t('CANNED_MGMT.MORE_OPTIONS')"
-          :show-more-label="$t('CANNED_MGMT.CARDS.SHOW_MORE')"
-          :show-less-label="$t('CANNED_MGMT.CARDS.SHOW_LESS')"
-          :edit-label="$t('CANNED_MGMT.EDIT.BUTTON_TEXT')"
-          :copy-label="$t('CANNED_MGMT.CARDS.COPY_TEXT')"
-          :copied-label="$t('CANNED_MGMT.CARDS.TEXT_COPIED')"
-          :creator-label="$t('CANNED_MGMT.CARDS.CREATED_BY')"
-          :reviewer-label="$t('CANNED_MGMT.CARDS.APPROVED_BY')"
-          :created-at="item => formatDate(item.created_at)"
-          :reviewed-at="item => formatDate(item.reviewed_at)"
-          :variable-labels="variableLabels"
-          :can-edit="
-            item =>
-              isAdmin ||
-              (item.visibility !== 'global' &&
-                item.created_by_id === currentUser?.id)
-          "
-          separate-metadata
-          show-state-labels
-          :status-label="cardStatusLabel"
-          :visibility-label="cardVisibilityLabel"
-          @edit="openEditPopup"
-          @action="handleListAction"
-        >
-          <template #attachments="{ item }">
-            <CannedResponseAttachments
-              v-if="item.files?.length"
-              :files="item.files"
-            />
-          </template>
-        </ToolCards>
-      </div>
+      <ListTable
+        state-key="canned-responses"
+        :label="$t('CANNED_MGMT.HEADER')"
+        :columns="columns"
+        :rows="records"
+        :search="searchRecords"
+        :search-placeholder="$t('CANNED_MGMT.SEARCH_PLACEHOLDER')"
+        :count-label="count => $t('CANNED_MGMT.COUNT', { n: count })"
+      >
+        <template #body="{ rows }">
+          <!-- Cards are a deliberate product decision: do not turn them into table rows. -->
+          <ToolCards
+            :items="rows"
+            :actions="cardActions"
+            title-key="short_code"
+            content-key="content"
+            status-key="approval_status"
+            :empty-message="$t('CANNED_MGMT.NO_RESULTS')"
+            :more-options-label="$t('CANNED_MGMT.MORE_OPTIONS')"
+            :show-more-label="$t('CANNED_MGMT.CARDS.SHOW_MORE')"
+            :show-less-label="$t('CANNED_MGMT.CARDS.SHOW_LESS')"
+            :edit-label="$t('CANNED_MGMT.EDIT.BUTTON_TEXT')"
+            :copy-label="$t('CANNED_MGMT.CARDS.COPY_TEXT')"
+            :copied-label="$t('CANNED_MGMT.CARDS.TEXT_COPIED')"
+            :creator-label="$t('CANNED_MGMT.CARDS.CREATED_BY')"
+            :reviewer-label="$t('CANNED_MGMT.CARDS.APPROVED_BY')"
+            :created-at="item => formatDate(item.created_at)"
+            :reviewed-at="item => formatDate(item.reviewed_at)"
+            :variable-labels="variableLabels"
+            :can-edit="
+              item =>
+                isAdmin ||
+                (item.visibility !== 'global' &&
+                  item.created_by_id === currentUser?.id)
+            "
+            separate-metadata
+            show-state-labels
+            :status-label="cardStatusLabel"
+            :visibility-label="cardVisibilityLabel"
+            @edit="openEditPopup"
+            @action="handleListAction"
+          >
+            <template #attachments="{ item }">
+              <CannedResponseAttachments
+                v-if="item.files?.length"
+                :files="item.files"
+              />
+            </template>
+          </ToolCards>
+        </template>
+      </ListTable>
     </template>
     <AddCanned
       v-if="showAddPopup"

@@ -22,6 +22,7 @@ import { useTableTooltip } from './useTableTooltip';
  * subtitle for identifying data to keep below the name when hidden. The first
  * one is the name of the row: it stays in place when scrolling sideways and opens it.
  * `numeric` aligns to the end; `tabular` only gives every digit the same width.
+ * `srOnlyLabel` hides the header text visually (keeps it for screen readers).
  */
 const props = defineProps({
   columns: { type: Array, required: true },
@@ -665,7 +666,13 @@ const rowBackground = row =>
               </button>
               <div
                 v-else
-                :class="responsive ? 'whitespace-nowrap' : 'truncate'"
+                :class="
+                  column.srOnlyLabel
+                    ? 'sr-only'
+                    : responsive
+                      ? 'whitespace-nowrap'
+                      : 'truncate'
+                "
               >
                 {{ column.label }}
               </div>

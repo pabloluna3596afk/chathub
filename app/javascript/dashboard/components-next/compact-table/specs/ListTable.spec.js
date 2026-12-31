@@ -320,3 +320,24 @@ it('passes the current page to bulk selection after filtering and sorting', asyn
   expect(wrapper.emitted('toggleAll')).toEqual([[true, visibleRows]]);
   wrapper.unmount();
 });
+
+it('keeps search, filters, sorting and paging when the list is not a table', async () => {
+  const wrapper = mountList(
+    { stateKey: 'custom-body' },
+    { body: '<template #body="{ rows }"><p>{{ rows[0]?.name }}</p></template>' }
+  );
+  expect(wrapper.findComponent(CompactTable).exists()).toBe(false);
+  const toolbar = wrapper.getComponent(ListToolbar);
+  expect(toolbar.props('filters').map(filter => filter.key)).toEqual([
+    'list-table-sort',
+    'status',
+  ]);
+  toolbar.vm.$emit('filterChange', 'list-table-sort', 'name');
+  await wrapper.vm.$nextTick();
+  expect(wrapper.get('p').text()).toBe('Person 01');
+  toolbar.vm.$emit('update:searchQuery', 'Person 42');
+  await wrapper.vm.$nextTick();
+  expect(wrapper.get('p').text()).toBe('Person 42');
+  expect(wrapper.getComponent(PaginationFooter).props('totalItems')).toBe(1);
+  wrapper.unmount();
+});

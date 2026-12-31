@@ -18,8 +18,14 @@ export const importSourceConfigFor = provider =>
 const DEFAULT_IMPORT_SOURCE = {
   value: 'file',
   label: 'File import',
+  labelKey: 'DATA_IMPORTS.SOURCES.FILE',
   iconClass: 'i-lucide-file-text',
 };
 
 export const importSourceFor = dataImport =>
   importSourceConfigFor(dataImport?.source_provider) || DEFAULT_IMPORT_SOURCE;
+
+export const importSourceLabel = (dataImport, t) => {
+  const source = importSourceFor(dataImport);
+  return source.labelKey ? t(source.labelKey) : source.label;
+};

@@ -37,7 +37,7 @@ const route = useRoute();
 const slots = useSlots();
 const { t } = useI18n();
 const tableSlots = computed(() =>
-  Object.keys(slots).filter(name => name !== 'toolbar')
+  Object.keys(slots).filter(name => !['toolbar', 'body'].includes(name))
 );
 const isMobile = useMediaQuery('(max-width: 767px)');
 const cards = ref(isMobile.value);
@@ -73,7 +73,7 @@ const mobileSort = computed(() => ({
   label: t('LIST_TABLE.SORT'),
   icon: 'i-lucide-arrow-up-down',
   persistent: true,
-  showChip: !sortVisible.value,
+  showChip: !!slots.body || !sortVisible.value,
   value: `${state.value.order}${state.value.sort}`,
   defaultValue: '',
   options: props.columns
@@ -86,7 +86,7 @@ const mobileSort = computed(() => ({
     ),
 }));
 const filters = computed(() => [
-  ...((isMobile.value || cards.value || hiddenSort.value) &&
+  ...((slots.body || isMobile.value || cards.value || hiddenSort.value) &&
   mobileSort.value.options.length
     ? [mobileSort.value]
     : []),
@@ -175,6 +175,8 @@ watch([() => state.value.sort, () => state.value.order], ([sortKey, order]) =>
       :has-filters="hasFilters"
       @clear="clearAll"
     />
+    <!-- Lists that are not a table keep the same search, filters, sorting and paging. -->
+    <slot v-else-if="$slots.body" name="body" :rows="pageRows" />
     <CompactTable
       v-else
       v-bind="$attrs"

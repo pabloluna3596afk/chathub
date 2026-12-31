@@ -837,12 +837,24 @@
       "DESCRIPTION": "Exporta tus contactos y conversaciones desde esta cuenta. Este flujo de trabajo estará disponible pronto.",
       "COMING_SOON": "Próximamente"
     },
+    "STATUS": {
+      "pending": "Pendiente",
+      "processing": "En proceso",
+      "completed": "Completada",
+      "completed_with_errors": "Completada con errores",
+      "failed": "Fallida",
+      "abandoned": "Abandonada"
+    },
+    "SOURCES": {
+      "FILE": "Archivo"
+    },
     "TABLE": {
       "TITLE": "Importaciones recientes",
       "EMPTY": "Aún no hay importaciones",
       "EMPTY_DESCRIPTION": "Inicia una importación para traer el historial de clientes a esta cuenta.",
       "NEW_IMPORT": "Importar",
-      "COUNT": "{count} importaciones",
+      "COUNT": "{n} importación | {n} importaciones",
+      "SEARCH_PLACEHOLDER": "Buscar importaciones",
       "UNNAMED": "Importar sin título",
       "IMPORTED_COUNT": "{count} importados",
       "VIEW": "Ver importación",
