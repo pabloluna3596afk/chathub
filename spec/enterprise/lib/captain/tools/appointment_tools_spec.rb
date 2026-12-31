@@ -498,7 +498,8 @@ RSpec.describe Captain::Tools::BookAppointmentTool do
     it 'asks only for what the contact lacks and books nothing yet' do
       result = call
 
-      expect(result).to include('teléfono, correo electrónico')
+      expect(result).to include('teléfono')
+      expect(result).not_to include('correo electrónico')
       expect(result).not_to include('nombre')
       expect(client).not_to have_received(:create_event)
     end
@@ -939,17 +940,18 @@ RSpec.describe Captain::Tools::ProposeAppointmentTool do
     result = call
 
     expect(result).to include('¿Te reservo martes 15 de enero, 10:00?', '"Sí, reservar ·', 'book_appointment')
-    expect(Captain::QuickReplies.take(conversation)).to eq(
+    expect(Captain::QuickReplies.take(conversation)).to match(
       [{ 'title' => 'Sí, reservar', 'value' => 'Sí, reservar · mar 15 ene · 10:00' },
        { 'title' => 'Otra hora', 'value' => 'Otra hora' }]
     )
   end
 
-  it 'remembers which start the readable yes stands for, with an id up to 256 characters' do
+  it 'remembers which start the readable yes stands for, with no code in its text' do
     call
 
-    expect(Captain::QuickReplies.choice(conversation, 'Sí, reservar · mar 15 ene · 10:00')).to eq('start' => '2030-01-15T10:00:00-05:00')
-    expect('Sí, reservar · mar 15 ene · 10:00'.length).to be <= 256
+    value = Captain::QuickReplies.take(conversation).first.fetch('value')
+    expect(Captain::QuickReplies.choice(conversation, value)).to include('start' => '2030-01-15T10:00:00-05:00')
+    expect(value.length).to be <= 256
   end
 
   it 'accepts the readable text of a time button the customer tapped' do
@@ -958,7 +960,8 @@ RSpec.describe Captain::Tools::ProposeAppointmentTool do
     result = call(start: 'mar 15 ene · 14:00')
 
     expect(result).to include('¿Te reservo martes 15 de enero, 14:00?')
-    expect(Captain::QuickReplies.choice(conversation, 'Sí, reservar · mar 15 ene · 14:00')).to eq('start' => '2030-01-15T14:00:00-05:00')
+    value = Captain::QuickReplies.take(conversation).first.fetch('value')
+    expect(Captain::QuickReplies.choice(conversation, value)).to include('start' => '2030-01-15T14:00:00-05:00')
   end
 
   it 'asks to choose again when the tapped option is unknown or expired' do
@@ -979,11 +982,12 @@ RSpec.describe Captain::Tools::ProposeAppointmentTool do
     result = call(start: '2030-01-16T15:00:00-05:00', event_id: 'own-1')
 
     expect(result).to include('¿Muevo tu cita a miércoles 16 de enero, 15:00?', '"Sí, cambiarla ·', 'reschedule_appointment')
-    expect(Captain::QuickReplies.take(conversation)).to eq(
+    items = Captain::QuickReplies.take(conversation)
+    expect(items).to match(
       [{ 'title' => 'Sí, cambiarla', 'value' => 'Sí, cambiarla · mié 16 ene · 15:00' },
        { 'title' => 'Otra hora', 'value' => 'Otra hora' }]
     )
-    expect(Captain::QuickReplies.choice(conversation, 'Sí, cambiarla · mié 16 ene · 15:00')).to eq(
+    expect(Captain::QuickReplies.choice(conversation, items.first.fetch('value'))).to include(
       'start' => '2030-01-16T15:00:00-05:00', 'event_id' => 'own-1'
     )
   end
@@ -995,7 +999,8 @@ RSpec.describe Captain::Tools::ProposeAppointmentTool do
     result = call(start: '2030-01-16T15:00:00-05:00', event_id: 'Cambiar hora')
 
     expect(result).to include('¿Muevo tu cita a')
-    expect(Captain::QuickReplies.choice(conversation, 'Sí, cambiarla · mié 16 ene · 15:00')).to include('event_id' => 'own-1')
+    value = Captain::QuickReplies.take(conversation).first.fetch('value')
+    expect(Captain::QuickReplies.choice(conversation, value)).to include('event_id' => 'own-1')
   end
 
   it 'only proposes moving the appointments of this customer' do
@@ -1101,10 +1106,11 @@ RSpec.describe Captain::Tools::BookAppointmentTool, 'button replies' do
     Captain::Tools::ProposeAppointmentTool.new(assistant).perform(tool_context, start: start)
   end
 
-  it 'books from the readable text of the yes button the customer tapped' do
+  it 'books from the generated value of the yes button the customer tapped' do
     propose('2030-01-15T10:00:00-05:00')
 
-    result = tool.perform(tool_context, start: 'Sí, reservar · mar 15 ene · 10:00', customer_confirmed: true)
+    reply = Captain::QuickReplies.take(conversation).first.fetch('value')
+    result = tool.perform(tool_context, start: reply, customer_confirmed: true)
 
     expect(result).to start_with('Agendada: martes 15 de enero, 10:00')
     expect(CalendarEvent.find_by(google_event_id: 'g-1').start_at).to eq(Time.zone.parse('2030-01-15T10:00:00-05:00'))
@@ -1120,7 +1126,7 @@ RSpec.describe Captain::Tools::BookAppointmentTool, 'button replies' do
   it 'books again from the same reply after asking for a missing detail' do
     propose('2030-01-15T10:00:00-05:00')
     contact.update!(phone_number: nil)
-    reply = 'Sí, reservar · mar 15 ene · 10:00'
+    reply = Captain::QuickReplies.take(conversation).first.fetch('value')
 
     expect(tool.perform(tool_context, start: reply, customer_confirmed: true)).to include('teléfono')
     expect(tool.perform(tool_context, start: reply, customer_confirmed: true, phone: '+593991234567')).to start_with('Agendada')
@@ -1155,10 +1161,11 @@ RSpec.describe Captain::Tools::RescheduleAppointmentTool, 'button replies' do
     Captain::Tools::ProposeAppointmentTool.new(assistant).perform(tool_context, start: '2030-01-16T15:00:00-05:00', event_id: 'own-1')
   end
 
-  it 'moves the appointment from the yes button text alone, which carries the appointment too' do
+  it 'moves the appointment from the generated yes button value, which carries the appointment too' do
     propose_move
+    reply = Captain::QuickReplies.take(conversation).first.fetch('value')
 
-    result = tool.perform(tool_context, new_start: 'Sí, cambiarla · mié 16 ene · 15:00', customer_confirmed: true)
+    result = tool.perform(tool_context, new_start: reply, customer_confirmed: true)
 
     expect(result).to eq('Reprogramada: miércoles 16 de enero, 15:00.')
     expect(own.reload.start_at).to eq(Time.zone.parse('2030-01-16T15:00:00-05:00'))
@@ -1166,8 +1173,9 @@ RSpec.describe Captain::Tools::RescheduleAppointmentTool, 'button replies' do
 
   it 'still needs customer_confirmed' do
     propose_move
+    reply = Captain::QuickReplies.take(conversation).first.fetch('value')
 
-    expect(tool.perform(tool_context, new_start: 'Sí, cambiarla · mié 16 ene · 15:00')).to include('customer_confirmed true')
+    expect(tool.perform(tool_context, new_start: reply)).to include('customer_confirmed true')
     expect(client).not_to have_received(:update_event)
   end
 

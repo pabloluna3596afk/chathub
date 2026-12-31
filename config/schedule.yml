@@ -193,3 +193,8 @@ audio_reservation_recovery_job:
   cron: '* * * * *'
   class: 'Messages::AudioReservationRecoveryJob'
   queue: scheduled_jobs
+
+calendar_external_agendas_job:
+  cron: '*/5 * * * *'
+  class: 'Calendar::ExternalAgendasJob'
+  queue: scheduled_jobs

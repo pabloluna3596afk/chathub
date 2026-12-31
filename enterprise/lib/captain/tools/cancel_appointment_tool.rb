@@ -30,6 +30,7 @@ class Captain::Tools::CancelAppointmentTool < Captain::Tools::BaseAppointmentToo
       require_local: true
     )
     log_tool_usage('cancel_appointment', conversation_id: conversation.id, event_id: event[:id])
+    Captain::QuickReplies.forget_confirmations(conversation)
     appointment_notice_text(conversation, event, :cancellation) ||
       translate('cancelled', time: format_time(Time.iso8601(event[:start])))
   end

@@ -53,14 +53,26 @@ class Captain::QuickReplies
     def choice(conversation, value)
       return if value.blank?
 
-      choices(conversation)[value.to_s.strip]
+      found = choices(conversation)[value.to_s.strip]
+      return if found.nil?
+      # A confirmation button is the yes of one customer: it stops counting when the conversation changes customer.
+      return if found.key?('contact_id') && found['contact_id'] != conversation.contact_id
+
+      found
     end
 
     # Adds what button values stand for, without stashing buttons (used by messages that are posted directly,
     # such as the appointment reminders). Keeps earlier choices and renews the 24 h.
     def remember(conversation, new_choices)
-      merged = choices(conversation).merge(new_choices.transform_keys(&:to_s))
+      incoming = JSON.parse(new_choices.transform_keys(&:to_s).to_json)
+      merged = choices(conversation).merge(incoming)
       Redis::Alfred.setex(choices_key(conversation), merged.to_json, CHOICES_TTL)
+    end
+
+    # After a booking, a change or a cancellation, the old confirmation buttons (the ones that carry the customer) stop counting.
+    def forget_confirmations(conversation)
+      kept = choices(conversation).reject { |_value, found| found.key?('contact_id') }
+      Redis::Alfred.setex(choices_key(conversation), kept.to_json, CHOICES_TTL)
     end
 
     private

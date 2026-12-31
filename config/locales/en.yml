@@ -1369,6 +1369,12 @@ en:
       agent_copy_text_no_name: 'Hi, this is a reminder of your appointment "%{title}" on %{when}.'
       agent_copy_text_no_name_unconfirmed: 'Hi, this is a reminder of your appointment "%{title}" on %{when}. Can you confirm you will attend?'
     appointments:
+      selection_question: '%{question} Ask only this question. Available choices: %{options}'
+      selection_service: 'Which service would you like?'
+      selection_person: 'Who would you like to see?'
+      selection_place: 'Which location would you prefer?'
+      selection_repeated: 'Some choices share a name, so no buttons are sent. Ask the customer to answer in words using the detail shown, never the ids, and call again with the matching id. Never write ids to the customer.'
+      selection_indistinguishable: 'These choices cannot be told apart by name or detail. Do not ask again: hand the conversation over to a person with the handoff tool.'
       disabled: 'Appointments are not available in this channel. Offer to connect the customer with the team instead.'
       no_calendar: 'The appointments calendar is not available right now. Offer to connect the customer with the team.'
       invalid_date: 'That date could not be read. Use the format YYYY-MM-DD.'

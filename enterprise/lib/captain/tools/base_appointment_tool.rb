@@ -161,6 +161,23 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     "#{translate("buttons.#{button}")} · #{short_date_time(time)}"
   end
 
+  # What the team reads (and the assistant's history keeps) when a customer taps a button: the button's text and, when
+  # the appointment has a service, its names, e.g. "jue 16/01 · 10:00 · Consulta · Ana". The names are shortened to fit
+  # the 200 characters of a WhatsApp list row, never the time. No code or number is ever shown.
+  def readable_value(head, names = selection_names)
+    return head if names.empty?
+
+    budget = [200 - head.length - (3 * names.size), names.size * 4].max / names.size
+    [head, *names.map { |name| name.to_s.squish.truncate(budget) }].join(' · ')
+  end
+
+  def selection_names
+    selection = @booking_selection
+    return [] unless selection&.service
+
+    [selection.service.name, selection.person&.name, selection.place&.name].compact_blank
+  end
+
   # A start comes either as an ISO time or as the text of a button the customer tapped. Returns
   # { start_at:, event_id: } or nil.
   def resolve_start(conversation, value)
@@ -169,7 +186,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     return unless choice&.dig('start') || raw.match?(ISO_START)
 
     start_at = parse_time(raw)
-    start_at && { start_at: start_at, event_id: choice&.dig('event_id') }
+    start_at && { start_at: start_at, event_id: choice&.dig('event_id'), selection: selection_metadata(choice) }
   end
 
   # Why a start could not be resolved: an unreadable ISO time, or a reply that is no longer (or never
@@ -191,17 +208,22 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
 
   # Fills only the details the contact lacks; it never overwrites what is already known. Returns a message for the
   # model when a value cannot be saved, nil otherwise.
-  def fill_contact(contact, name:, phone:, email:)
-    attributes = {}
-    attributes[:name] = name.strip if contact.name.blank? && name.present?
-    attributes[:email] = email.strip.downcase if contact.email.blank? && email.present?
-    attributes[:phone_number] = normalize_phone(phone) if contact.phone_number.blank? && phone.present?
+  def fill_contact(contact, name: nil, phone: nil, email: nil)
+    attributes = missing_contact_attributes(contact, name, phone, email)
     return if attributes.empty?
 
     contact.update!(attributes)
     nil
   rescue ActiveRecord::RecordInvalid => e
     translate('invalid_contact', fields: field_labels(e.record.errors.attribute_names))
+  end
+
+  def missing_contact_attributes(contact, name, phone, email)
+    attributes = {}
+    attributes[:name] = name.strip if contact.name.blank? && name.present?
+    attributes[:email] = email.strip.downcase if contact.email.blank? && email.present?
+    attributes[:phone_number] = normalize_phone(phone) if contact.phone_number.blank? && phone.present?
+    attributes
   end
 
   def normalize_phone(phone)
@@ -258,3 +280,5 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     [text, choice] if choice&.dig('action').present?
   end
 end
+
+Captain::Tools::BaseAppointmentTool.prepend(Captain::Tools::ServiceAppointmentSupport)

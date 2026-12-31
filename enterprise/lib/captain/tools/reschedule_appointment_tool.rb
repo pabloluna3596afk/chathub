@@ -28,12 +28,13 @@ class Captain::Tools::RescheduleAppointmentTool < Captain::Tools::BaseAppointmen
   private
 
   def reschedule(conversation, event, start_at)
-    return translate('outside_window', days: settings.booking_window_days) unless within_booking_limits?(start_at)
+    return translate('outside_window', days: booking_policy(event).booking_window_days) unless within_booking_limits?(start_at, event: event)
 
     end_at = start_at + (Time.iso8601(event[:end]) - Time.iso8601(event[:start]))
     booked = event_service_for(event).update(event[:id], update_params(conversation, event, start_at, end_at),
                                              enforce_hours: true, require_local: true)
     log_tool_usage('reschedule_appointment', conversation_id: conversation.id, event_id: event[:id])
+    Captain::QuickReplies.forget_confirmations(conversation)
     appointment_notice_text(conversation, booked, :reschedule) || translate('rescheduled', time: format_time(Time.iso8601(booked.fetch(:start))))
   end
 

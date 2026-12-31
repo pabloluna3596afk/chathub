@@ -641,6 +641,7 @@ Rails.application.routes.draw do
             end
             resources :calendar_resources, only: [:index, :create, :update, :destroy] do
               post :provision, on: :collection
+              resource :external_notices, only: [:show, :update], controller: 'calendar_external_notices'
             end
             resources :calendar_setup, only: [:index, :create] do
               post :complete, on: :collection
