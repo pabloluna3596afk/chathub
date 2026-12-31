@@ -1,8 +1,6 @@
 # A tool on an MCP server that an admin approved. Captain::Mcp::AgentTools builds one class per tool from the
 # approved definition, so the model sees only the description and schema the admin approved.
 class Captain::Tools::McpTool < Captain::Tools::BasePublicTool
-  # The most characters of a tool result the model sees
-  MAX_RESULT_CHARACTERS = 1.megabyte
   UNAVAILABLE = 'This tool is unavailable right now. Do not call it again in this conversation.'.freeze
   OUTCOME_UNKNOWN = 'The tool did not finish answering, and it may have run. Do not call it again in this conversation.'.freeze
   # Failures that come after the server received the call, so a tool that changes data may have run
@@ -105,6 +103,6 @@ class Captain::Tools::McpTool < Captain::Tools::BasePublicTool
 
   def result_text(result)
     text = result.text.presence || (result.structured && JSON.generate(result.structured)).to_s
-    text.truncate(MAX_RESULT_CHARACTERS)
+    limit_result(text)
   end
 end
