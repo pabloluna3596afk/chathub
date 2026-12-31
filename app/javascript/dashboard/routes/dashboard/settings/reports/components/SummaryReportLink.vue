@@ -19,7 +19,7 @@ const routeName = computed(() => `${props.row.original.type}_reports_show`);
       params: { id: row.original.id },
       query: $route.query,
     }"
-    class="ui-link inline-flex min-w-0 items-center gap-2"
+    class="ui-link inline-flex min-w-0 max-w-full items-center gap-2"
   >
     <Avatar
       v-if="row.original.type === 'agent'"
