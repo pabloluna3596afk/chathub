@@ -218,6 +218,7 @@ const MIN_WIDTH = {
   10: 'min-w-40',
   12: 'min-w-48',
   14: 'min-w-56',
+  20: 'min-w-80',
 };
 // A column may take the leftover width (`grow`) instead of the name column.
 const growing = computed(() => visibleColumns.value.some(c => c.grow));

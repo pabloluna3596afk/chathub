@@ -100,7 +100,7 @@ const columns = computed(() => [
     key: 'contact',
     label: t('CSAT_REPORTS.TABLE.HEADER.CONTACT_NAME'),
     priority: 'essential',
-    minWidth: 14,
+    minWidth: 20,
     name: true,
     value: row => row.contact?.name || '—',
   },
@@ -223,7 +223,7 @@ const columns = computed(() => [
         v-if="row.feedbackText"
         class="flex flex-col gap-1 border-t border-n-container bg-n-background px-5 pt-4 text-sm md:flex-row md:gap-4"
       >
-        <span class="w-40 shrink-0 text-n-slate-11">
+        <span class="shrink-0 text-n-slate-11 md:w-36">
           {{ $t('CSAT_REPORTS.TABLE.HEADER.FEEDBACK_TEXT') }}
         </span>
         <span class="whitespace-pre-line break-words text-n-slate-12">
