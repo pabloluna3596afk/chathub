@@ -595,6 +595,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_29_152000) do
     t.bigint "calendar_place_id"
     t.integer "duration_minutes"
     t.integer "buffer_minutes"
+    t.integer "external_notice_revision", default: 0, null: false
     t.index ["account_id", "contact_id"], name: "index_calendar_events_on_account_id_and_contact_id"
     t.index ["account_id", "conversation_id"], name: "index_calendar_events_on_account_id_and_conversation_id"
     t.index ["account_id", "idempotency_key"], name: "index_calendar_events_on_account_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
@@ -611,6 +612,31 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_29_152000) do
     t.index ["deleted_by_id"], name: "index_calendar_events_on_deleted_by_id"
     t.index ["start_at"], name: "index_calendar_events_on_pending_customer_reminder", where: "((deleted_at IS NULL) AND (customer_reminder_sent_at IS NULL) AND ((customer_reminder_status IS NULL) OR ((customer_reminder_status)::text = ANY (ARRAY[('no_template'::character varying)::text, ('retry_1'::character varying)::text, ('retry_2'::character varying)::text]))))"
     t.index ["updated_by_id"], name: "index_calendar_events_on_updated_by_id"
+  end
+
+  create_table "calendar_external_notices", force: :cascade do |t|
+    t.bigint "calendar_resource_id", null: false
+    t.bigint "calendar_event_id"
+    t.bigint "inbox_id", null: false
+    t.string "recipient", null: false
+    t.string "kind", null: false
+    t.string "occurrence_key", null: false
+    t.string "reply_token", null: false
+    t.jsonb "snapshot", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.string "source_id"
+    t.string "external_error"
+    t.string "answer"
+    t.datetime "answered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["calendar_event_id"], name: "index_calendar_external_notices_on_calendar_event_id"
+    t.index ["calendar_resource_id", "occurrence_key"], name: "idx_calendar_external_occurrence", unique: true
+    t.index ["calendar_resource_id"], name: "index_calendar_external_notices_on_calendar_resource_id"
+    t.index ["inbox_id", "source_id"], name: "index_calendar_external_notices_on_inbox_id_and_source_id", unique: true, where: "(source_id IS NOT NULL)"
+    t.index ["inbox_id"], name: "index_calendar_external_notices_on_inbox_id"
+    t.index ["reply_token"], name: "index_calendar_external_notices_on_reply_token", unique: true
+    t.index ["status", "created_at"], name: "index_calendar_external_notices_on_status_and_created_at"
   end
 
   create_table "calendar_members", force: :cascade do |t|
@@ -635,8 +661,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_29_152000) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "external_inbox_id"
+    t.boolean "external_notices_enabled", default: false, null: false
+    t.boolean "external_paid_templates", default: false, null: false
+    t.boolean "external_daily_agenda", default: false, null: false
+    t.datetime "external_last_incoming_at"
+    t.integer "external_daily_agenda_minute", default: 420, null: false
     t.index ["account_id"], name: "index_calendar_resources_on_account_id"
     t.index ["calendar_connection_calendar_id"], name: "idx_calendar_resources_calendar"
+    t.index ["external_inbox_id", "phone_number"], name: "idx_calendar_external_recipient", unique: true, where: "(external_notices_enabled = true)"
+    t.index ["external_inbox_id"], name: "index_calendar_resources_on_external_inbox_id"
     t.index ["id", "account_id"], name: "index_calendar_resources_on_id_and_account_id", unique: true
     t.index ["user_id"], name: "index_calendar_resources_on_user_id"
     t.check_constraint "kind::text = ANY (ARRAY['team'::character varying, 'external'::character varying, 'place'::character varying]::text[])", name: "calendar_resource_kind"
@@ -2970,12 +3004,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_29_152000) do
   add_foreign_key "calendar_events", "users", column: "created_by_id"
   add_foreign_key "calendar_events", "users", column: "deleted_by_id"
   add_foreign_key "calendar_events", "users", column: "updated_by_id"
+  add_foreign_key "calendar_external_notices", "calendar_events", on_delete: :cascade
+  add_foreign_key "calendar_external_notices", "calendar_resources", on_delete: :cascade
+  add_foreign_key "calendar_external_notices", "inboxes", on_delete: :cascade
   add_foreign_key "calendar_members", "accounts"
   add_foreign_key "calendar_members", "calendar_connection_calendars"
   add_foreign_key "calendar_members", "users"
   add_foreign_key "calendar_resources", "account_users", column: ["account_id", "user_id"], primary_key: ["account_id", "user_id"]
   add_foreign_key "calendar_resources", "accounts", on_delete: :cascade
   add_foreign_key "calendar_resources", "calendar_connection_calendars", column: ["calendar_connection_calendar_id", "account_id"], primary_key: ["id", "account_id"]
+  add_foreign_key "calendar_resources", "inboxes", column: "external_inbox_id", on_delete: :nullify
   add_foreign_key "calendar_resources", "users", on_delete: :nullify
   add_foreign_key "calendar_service_resources", "accounts", on_delete: :cascade
   add_foreign_key "calendar_service_resources", "calendar_resources", column: ["calendar_resource_id", "account_id"], primary_key: ["id", "account_id"]

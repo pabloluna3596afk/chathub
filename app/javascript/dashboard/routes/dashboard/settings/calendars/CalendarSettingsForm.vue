@@ -9,6 +9,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import CalendarExternalNotices from '../citas/CalendarExternalNotices.vue';
 
 const props = defineProps({
   calendar: { type: Object, required: true },
@@ -25,6 +26,7 @@ const emit = defineEmits([
   'disconnect',
   'toggle',
 ]);
+const notices = ref(null);
 const name = ref('');
 const people = ref([]);
 const baseline = ref('');
@@ -205,9 +207,24 @@ defineExpose({
             type="email"
             :disabled="busy"
           />
+          <Button
+            v-if="person.id"
+            type="button"
+            intent="secondary"
+            class="self-start"
+            :label="$t('APPOINTMENTS_SETUP.EXTERNAL_NOTICES.OPEN')"
+            :aria-label="
+              $t('APPOINTMENTS_SETUP.EXTERNAL_NOTICES.TITLE', {
+                name: person.name,
+              })
+            "
+            :disabled="busy"
+            @click="notices.open(person)"
+          />
         </template>
       </div>
     </SettingsFieldSection>
+    <CalendarExternalNotices ref="notices" @updated="emit('updated')" />
     <SettingsFieldSection
       align-top
       :label="$t('CALENDAR_SETTINGS.GOOGLE_ACCOUNT')"

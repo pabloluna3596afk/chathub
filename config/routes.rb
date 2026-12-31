@@ -641,6 +641,7 @@ Rails.application.routes.draw do
             end
             resources :calendar_resources, only: [:index, :create, :update, :destroy] do
               post :provision, on: :collection
+              resource :external_notices, only: [:show, :update], controller: 'calendar_external_notices'
             end
             resources :calendar_setup, only: [:index, :create] do
               post :complete, on: :collection
@@ -648,6 +649,7 @@ Rails.application.routes.draw do
             resources :calendar_services, only: [:index, :create, :update, :destroy]
             resources :calendar_schedules, only: [:index, :show, :update]
             resources :calendar_availability, only: [:index]
+            resources :calendar_ai_previews, only: [:create] if ChatwootApp.enterprise?
             resources :calendar_connections, controller: 'calendar', only: [:index, :destroy] do
               member do
                 get :calendars
