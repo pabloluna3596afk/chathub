@@ -20,8 +20,6 @@ import {
   resolveLastMessageFrom,
 } from 'dashboard/helper/contactConversationTableColumns';
 
-import ContactConversationColumnMenu from './ContactConversationColumnMenu.vue';
-
 const props = defineProps({
   conversations: { type: Array, default: () => [] },
   activeSort: { type: String, default: 'last_activity_at' },
@@ -225,9 +223,6 @@ const onRowKeydown = (event, conversation) => {
 
 <template>
   <div class="flex flex-col gap-2 min-w-0">
-    <div class="flex items-center justify-end px-1">
-      <ContactConversationColumnMenu />
-    </div>
     <div
       v-overlay-scrollbar
       class="relative z-0 flex min-h-0 w-full flex-1 flex-col overflow-auto rounded-xl border border-n-weak"

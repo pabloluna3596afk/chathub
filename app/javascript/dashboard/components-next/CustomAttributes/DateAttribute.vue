@@ -15,11 +15,15 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  short: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['update', 'focusChange']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const isDatetime = computed(
   () => props.attribute.attributeDisplayType === 'datetime'
@@ -57,6 +61,16 @@ const formattedDate = computed(() => {
   if (!props.attribute.value) return '';
   const date = parseISO(props.attribute.value);
   if (Number.isNaN(date.getTime())) return String(props.attribute.value);
+  if (props.short) {
+    return date.toLocaleString(locale.value, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      ...(isDatetime.value
+        ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+        : {}),
+    });
+  }
   return isDatetime.value ? date.toLocaleString() : date.toLocaleDateString();
 });
 
@@ -130,7 +144,7 @@ const onClickAway = () => {
       :tabindex="readOnly ? -1 : 0"
       :aria-label="attribute.attributeDisplayName"
       :aria-disabled="readOnly"
-      class="min-w-0 text-sm text-n-slate-12 truncate min-h-8 flex items-center w-full"
+      class="min-w-0 text-sm text-n-slate-12 break-words [overflow-wrap:anywhere] min-h-8 flex items-center w-full"
       :class="{ 'opacity-0': !formattedDate, 'cursor-pointer': !readOnly }"
       @click="toggleEditValue(true)"
       @keydown.enter.prevent="toggleEditValue(true)"

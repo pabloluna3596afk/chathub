@@ -1,10 +1,12 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useRoute } from 'vue-router';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 
+import LoadErrorNotice from 'next/LoadErrorNotice.vue';
 import Editor from 'dashboard/components-next/Editor/Editor.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -12,12 +14,33 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
 import ContactNoteItem from './components/ContactNoteItem.vue';
 
+const props = defineProps({ compact: { type: Boolean, default: false } });
 const { t } = useI18n();
 const store = useStore();
 const route = useRoute();
 
 const noteContent = ref('');
 const dialogRef = ref(null);
+const hasError = ref(false);
+const load = async () => {
+  hasError.value = false;
+  try {
+    await store.dispatch('contactNotes/get', {
+      contactId: route.params.contactId,
+    });
+  } catch {
+    hasError.value = true;
+  }
+};
+watch(
+  () => route.params.contactId,
+  () => {
+    noteContent.value = '';
+    dialogRef.value?.close();
+    if (props.compact) load();
+  },
+  { immediate: true }
+);
 
 const currentUser = useMapGetter('getCurrentUser');
 const notesByContact = useMapGetter('contactNotes/getAllNotesByContactId');
@@ -78,12 +101,16 @@ const closeCreateModal = () => {
 const onAdd = async () => {
   if (!noteContent.value || isCreatingNote.value) return;
   const { contactId } = route.params;
-  await store.dispatch('contactNotes/create', {
-    content: noteContent.value,
-    contactId,
-  });
-  noteContent.value = '';
-  closeCreateModal();
+  try {
+    await store.dispatch('contactNotes/create', {
+      content: noteContent.value,
+      contactId,
+    });
+    if (route.params.contactId === contactId) closeCreateModal();
+  } catch {
+    if (route.params.contactId === contactId)
+      useAlert(t('CONTACTS_LAYOUT.DETAILS.NOTE_SAVE_ERROR'));
+  }
 };
 
 const onDelete = noteId => {
@@ -103,9 +130,16 @@ useKeyboardEvents(keyboardEvents);
 
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex items-center justify-between px-6">
+    <div
+      class="flex flex-wrap items-center justify-between gap-2"
+      :class="{ 'px-6': !compact }"
+    >
+      <h4 v-if="compact" class="text-sm font-medium text-n-slate-12">
+        {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.NOTES') }}
+      </h4>
       <Button
         size="sm"
+        intent="link"
         icon="i-lucide-plus"
         :label="t('CONTACTS_LAYOUT.SIDEBAR.NOTES.ADD_NOTE')"
         :disabled="isFetchingNotes"
@@ -113,8 +147,14 @@ useKeyboardEvents(keyboardEvents);
       />
     </div>
 
+    <LoadErrorNotice
+      v-if="hasError"
+      :title="t('CONTACTS_LAYOUT.DETAILS.LOAD_ERROR')"
+      compact
+      @retry="load"
+    />
     <div
-      v-if="isFetchingNotes"
+      v-else-if="isFetchingNotes"
       class="flex items-center justify-center py-10 text-n-slate-11"
     >
       <Spinner />
@@ -123,7 +163,12 @@ useKeyboardEvents(keyboardEvents);
       <ContactNoteItem
         v-for="note in notes"
         :key="note.id"
-        class="mx-6 py-4"
+        class="py-4"
+        :class="
+          compact
+            ? 'mb-2 rounded-xl border border-n-weak bg-n-alpha-1 px-4 dark:bg-n-solid-2'
+            : 'mx-6'
+        "
         :note="note"
         :written-by="getWrittenBy(note)"
         allow-delete
@@ -151,8 +196,12 @@ useKeyboardEvents(keyboardEvents);
         @observed="loadMoreNotes"
       />
     </div>
-    <p v-else class="px-6 py-6 text-sm leading-6 text-center text-n-slate-11">
-      {{ t('CONTACTS_LAYOUT.SIDEBAR.NOTES.EMPTY_STATE') }}
+    <p v-else class="text-sm text-n-slate-11" :class="{ 'px-6': !compact }">
+      {{
+        compact
+          ? t('CONTACTS_LAYOUT.DETAILS.NO_NOTES')
+          : t('CONTACTS_LAYOUT.SIDEBAR.NOTES.EMPTY_STATE')
+      }}
     </p>
 
     <Dialog
