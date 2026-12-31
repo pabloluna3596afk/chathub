@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
+import { getContactNameDecoration } from 'shared/helpers/contactName';
 
 import { useContactName } from 'dashboard/composables/useContactName';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
@@ -18,6 +19,9 @@ const emit = defineEmits(['upload', 'deleteAvatar']);
 
 const { t, locale } = useI18n();
 const { contactDisplayName } = useContactName();
+const nameDecoration = computed(() =>
+  getContactNameDecoration(props.selectedContact.name)
+);
 
 const avatarUrl = ref('');
 
@@ -61,7 +65,14 @@ const handleAvatarDelete = () => {
           class="break-words text-lg font-medium text-n-slate-12 [overflow-wrap:anywhere]"
           :title="selectedContact.name"
         >
-          {{ contactDisplayName(selectedContact) }}
+          <bdi dir="auto">{{ contactDisplayName(selectedContact) }}</bdi>
+          <span
+            v-if="nameDecoration"
+            class="ms-1 text-xs font-normal text-n-slate-11"
+          >
+            {{ t('CONTACTS_LAYOUT.DETAILS.DATE_SEPARATOR') }}
+            {{ nameDecoration }}
+          </span>
         </h3>
         <p class="mt-1 text-xs text-n-slate-11">
           {{

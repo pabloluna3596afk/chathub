@@ -44,12 +44,15 @@ export const getters = {
 
 export const actions = {
   get: async function getAttributesByModel({ commit }) {
-    commit(types.SET_CUSTOM_ATTRIBUTE_UI_FLAG, { isFetching: true });
+    commit(types.SET_CUSTOM_ATTRIBUTE_UI_FLAG, {
+      isFetching: true,
+      hasFetchError: false,
+    });
     try {
       const response = await AttributeAPI.getAttributesByModel();
       commit(types.SET_CUSTOM_ATTRIBUTE, response.data);
     } catch (error) {
-      // Ignore error
+      commit(types.SET_CUSTOM_ATTRIBUTE_UI_FLAG, { hasFetchError: true });
     } finally {
       commit(types.SET_CUSTOM_ATTRIBUTE_UI_FLAG, { isFetching: false });
     }

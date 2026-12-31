@@ -1,5 +1,9 @@
 <script setup>
 import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
 import { useI18n } from 'vue-i18n';
 import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import ContactAssigneeSelector from 'dashboard/components-next/Contacts/ContactAssigneeSelector.vue';
@@ -14,6 +18,19 @@ const props = defineProps({
 });
 
 const { t, locale } = useI18n();
+const route = useRoute();
+const { isFeatureFlagEnabled, checkPermissions, checkInstallationType } =
+  usePolicy();
+const canOpenCompany = computed(
+  () =>
+    props.selectedContact.companyId &&
+    isFeatureFlagEnabled(FEATURE_FLAGS.COMPANIES) &&
+    checkPermissions(['administrator', 'agent']) &&
+    checkInstallationType([
+      INSTALLATION_TYPES.CLOUD,
+      INSTALLATION_TYPES.ENTERPRISE,
+    ])
+);
 const { contactOwnerEnabled } = useContactOwner();
 
 const additional = computed(
@@ -162,7 +179,20 @@ const rows = computed(() => {
           <dd
             class="text-sm text-n-slate-12 break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
           >
-            {{ row.value }}
+            <RouterLink
+              v-if="row.key === 'company' && canOpenCompany"
+              class="ui-link"
+              :to="{
+                name: 'companies_dashboard_show',
+                params: {
+                  accountId: route.params.accountId,
+                  companyId: selectedContact.companyId,
+                },
+              }"
+            >
+              {{ row.value }}
+            </RouterLink>
+            <template v-else>{{ row.value }}</template>
           </dd>
         </div>
       </dl>
@@ -179,7 +209,10 @@ const rows = computed(() => {
       <h4 class="text-sm font-medium text-n-slate-12 mb-3">
         {{ t('CONTACTS_LAYOUT.DETAILS.SECTIONS.SOCIAL_PROFILES') }}
       </h4>
-      <ul v-if="socialProfiles.length" class="flex flex-wrap gap-2">
+      <ul
+        v-if="socialProfiles.length"
+        class="m-0 flex list-none flex-wrap gap-2 p-0"
+      >
         <li v-for="profile in socialProfiles" :key="profile.key">
           <a
             :href="socialHref(profile)"

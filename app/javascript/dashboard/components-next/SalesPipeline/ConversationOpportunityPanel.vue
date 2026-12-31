@@ -102,7 +102,7 @@ const create = async () => {
 };
 onMounted(() => load(props.contactView));
 watch(
-  () => [props.accountId, props.contactId, props.conversationDisplayId],
+  () => [props.accountId, props.contactId],
   () => {
     contextVersion += 1;
     load();
@@ -123,6 +123,9 @@ watch(
     </div>
     <p v-else-if="loadError" role="alert">
       {{ $t('SALES_PIPELINE.PANEL.ERROR') }}
+    </p>
+    <p v-else-if="contactView && !pipelineReady">
+      {{ $t('CONTACTS_LAYOUT.DETAILS.NO_PIPELINE') }}
     </p>
     <p v-else-if="noCurrentSale && pipelineReady && !ui.isFetchingRecord">
       {{ $t('SALES_PIPELINE.PANEL.NONE') }}
@@ -155,7 +158,7 @@ watch(
             }}
             · {{ money(opportunity.amount, opportunity.currency) }}</span
           >
-          <span class="text-xs text-n-slate-11">{{
+          <span v-if="opportunity.title" class="text-xs text-n-slate-11">{{
             $t('CONTACTS_LAYOUT.DETAILS.CURRENT_SALE')
           }}</span>
         </button>
@@ -192,7 +195,7 @@ watch(
     >
       <Button
         v-if="canCreate"
-        intent="secondary"
+        :intent="contactView ? 'link' : 'secondary'"
         :disabled="ui.isMutating"
         :is-loading="ui.isMutating"
         :label="$t('SALES_PIPELINE.CREATE')"

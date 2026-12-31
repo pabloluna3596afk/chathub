@@ -2,13 +2,21 @@ import { flushPromises, shallowMount } from '@vue/test-utils';
 import CalendarEventsList from '../CalendarEventsList.vue';
 import { ref } from 'vue';
 
-const { getConversationEvents, getConnections } = vi.hoisted(() => ({
-  getConversationEvents: vi.fn(),
-  getConnections: vi.fn(),
-}));
+const { getConversationEvents, getConnections, getContactEvents } = vi.hoisted(
+  () => ({
+    getConversationEvents: vi.fn(),
+    getConnections: vi.fn(),
+    getContactEvents: vi.fn(),
+  })
+);
 
 vi.mock('dashboard/api/integrations/calendar', () => ({
-  default: { getConversationEvents, getConnections, getCalendars: vi.fn() },
+  default: {
+    getConversationEvents,
+    getContactEvents,
+    getConnections,
+    getCalendars: vi.fn(),
+  },
 }));
 
 vi.mock('dashboard/helper/useCalendarCancelledVisibility', () => ({
@@ -33,7 +41,7 @@ const future = days => new Date(Date.now() + days * 86400000).toISOString();
 const events = [
   {
     id: 'next',
-    summary: 'Próxima',
+    summary: 'PrÃ³xima',
     start: future(2),
     end: future(2),
     creator: { type: 'captain', name: 'Aurora' },
@@ -97,14 +105,14 @@ describe('CalendarEventsList', () => {
     ]);
     const [upcoming, past] = wrapper.findAll('section');
     expect(upcoming.text()).not.toContain('America/Guayaquil');
-    expect(upcoming.text()).toContain('Próxima');
+    expect(upcoming.text()).toContain('PrÃ³xima');
     expect(
       upcoming.findComponent({ name: 'AppointmentCreatorAvatar' }).exists()
     ).toBe(true);
     expect(past.text()).toContain('Vieja');
     expect(past.text()).toContain('CONVERSATION_SIDEBAR.CALENDAR.PAST_BADGE');
     expect(past.text()).toContain('Cancelada');
-    expect(past.text()).not.toContain('Próxima');
+    expect(past.text()).not.toContain('PrÃ³xima');
     wrapper
       .findComponent({ name: 'EventModal' })
       .vm.$emit('saved', { id: 'gone', deleted: true });
@@ -175,3 +183,50 @@ it.each([true, false])(
     wrapper.unmount();
   }
 );
+
+it('opens a contact appointment using its own conversation instead of the latest chat', async () => {
+  getConnections.mockResolvedValue({ data: { payload: [] } });
+  getContactEvents.mockResolvedValue({ data: { payload: [] } });
+  const open = vi.fn();
+  const wrapper = shallowMount(CalendarEventsList, {
+    props: { contactView: true, contactId: 7, conversationId: 9 },
+    global: {
+      mocks: { $t: key => key },
+      stubs: { EventModal: { template: '<div />', methods: { open } } },
+    },
+  });
+  await flushPromises();
+  const event = { ...events[0], read_only: false, conversation: { id: 42 } };
+  wrapper.vm.openEvent(event);
+  expect(open).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      defaults: expect.objectContaining({ conversationId: 42 }),
+    })
+  );
+  wrapper.vm.openEvent({ ...event, conversation: null });
+  expect(open).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      defaults: expect.objectContaining({ conversationId: null }),
+    })
+  );
+  wrapper.unmount();
+});
+
+it('shows a retry for failed connections and keeps a disconnected calendar distinct from empty events', async () => {
+  getConnections.mockRejectedValueOnce(new Error('offline'));
+  getContactEvents.mockResolvedValue({ data: { payload: [] } });
+  const wrapper = shallowMount(CalendarEventsList, {
+    props: { contactView: true, contactId: 7 },
+    global: { mocks: { $t: key => key } },
+  });
+  await flushPromises();
+  expect(wrapper.text()).toContain('SIDEBAR.CALENDAR_PAGE.LOAD_ERROR');
+  getConnections.mockResolvedValueOnce({ data: { payload: [] } });
+  await wrapper.vm.loadConnections();
+  await flushPromises();
+  expect(wrapper.text()).toContain(
+    'CONTACTS_LAYOUT.DETAILS.NO_CALENDAR_CONNECTION'
+  );
+  expect(wrapper.text()).not.toContain('SIDEBAR.CALENDAR_PAGE.LOAD_ERROR');
+  wrapper.unmount();
+});

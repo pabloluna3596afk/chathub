@@ -3,7 +3,6 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useAppointmentEvents } from 'dashboard/composables/useAppointmentEvents';
 import { useAppointmentClock } from 'dashboard/composables/useAppointmentClock';
 import { useI18n } from 'vue-i18n';
-import { useAlert } from 'dashboard/composables';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -43,7 +42,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['saved', 'countChange']);
+const emit = defineEmits(['saved', 'countChange', 'eventsChange']);
 
 const { timezone, formatEventWhen, isUpcomingEvent } = useCalendarTime();
 
@@ -63,6 +62,7 @@ const {
 });
 const now = useAppointmentClock(events, timezone);
 const connections = ref([]);
+const connectionsError = ref(false);
 const connectionRequest = useAbortableRequest();
 const modalRef = ref(null);
 const selectedConnectionId = ref('');
@@ -83,17 +83,22 @@ const pastEvents = computed(() =>
 );
 
 const loadConnections = async () => {
-  const response = await connectionRequest.run(signal =>
-    CalendarAPI.getConnections({ signal })
-  );
-  if (!response) return;
-  const { data } = response;
-  connections.value = (data.payload || []).filter(
-    item => item.provider === 'google'
-  );
-  selectedConnectionId.value = connections.value[0]
-    ? String(connections.value[0].id)
-    : '';
+  connectionsError.value = false;
+  try {
+    const response = await connectionRequest.run(signal =>
+      CalendarAPI.getConnections({ signal })
+    );
+    if (!response) return;
+    const { data } = response;
+    connections.value = (data.payload || []).filter(
+      item => item.provider === 'google'
+    );
+    selectedConnectionId.value = connections.value[0]
+      ? String(connections.value[0].id)
+      : '';
+  } catch {
+    connectionsError.value = true;
+  }
 };
 
 const onSaved = event => {
@@ -103,13 +108,9 @@ const onSaved = event => {
 
 const openCreate = async () => {
   if (!connections.value.length) {
-    try {
-      await loadConnections();
-    } catch (error) {
-      useAlert(t('SIDEBAR.CALENDAR_PAGE.LOAD_ERROR'));
-      return;
-    }
+    await loadConnections();
   }
+  if (!connections.value.length) return;
   modalRef.value?.open({
     defaults: {
       connectionId: selectedConnectionId.value,
@@ -128,7 +129,9 @@ const openEvent = event => {
   modalRef.value?.open({
     event,
     defaults: {
-      conversationId: props.conversationId,
+      conversationId: props.contactView
+        ? event.conversation?.id || null
+        : props.conversationId,
       contactId: props.contactId,
       contactName: props.contactName,
       contactEmail: props.contactEmail,
@@ -144,13 +147,7 @@ watch(
   }
 );
 
-onMounted(async () => {
-  try {
-    await loadConnections();
-  } catch (error) {
-    useAlert(t('SIDEBAR.CALENDAR_PAGE.LOAD_ERROR'));
-  }
-});
+onMounted(loadConnections);
 // Count only resolved event data: request.isPending clears before the response is assigned.
 watch([events, hasError], () => {
   emit(
@@ -158,6 +155,16 @@ watch([events, hasError], () => {
     isLoading.value || hasError.value ? null : events.value.length
   );
 });
+watch(
+  [events, hasError, isLoading],
+  () => {
+    emit(
+      'eventsChange',
+      hasError.value || isLoading.value ? null : events.value
+    );
+  },
+  { immediate: true }
+);
 defineExpose({ refresh: loadEvents, openCreate });
 </script>
 
@@ -169,9 +176,14 @@ defineExpose({ refresh: loadEvents, openCreate });
     >
       <h4 v-if="contactView" class="text-sm font-medium text-n-slate-12">
         {{ $t('CONTACTS_LAYOUT.DETAILS.APPOINTMENTS') }}
+        <span
+          v-if="!isLoading && !hasError"
+          class="ms-1 text-xs font-normal text-n-slate-11"
+          >{{ events.length }}</span
+        >
       </h4>
       <Button
-        v-if="!contactView || conversationId"
+        v-if="(!contactView || conversationId) && connections.length"
         intent="link"
         size="xs"
         icon="i-lucide-plus"
@@ -180,6 +192,22 @@ defineExpose({ refresh: loadEvents, openCreate });
         @click="openCreate"
       />
     </div>
+    <div v-if="connectionsError" role="alert" class="text-sm text-n-ruby-11">
+      <p>{{ t('SIDEBAR.CALENDAR_PAGE.LOAD_ERROR') }}</p>
+      <Button
+        intent="link"
+        :label="t('CONVERSATION_SIDEBAR.CALENDAR.RETRY')"
+        @click="loadConnections"
+      />
+    </div>
+    <p
+      v-else-if="
+        contactView && !connectionRequest.isPending.value && !connections.length
+      "
+      class="text-sm text-n-slate-11"
+    >
+      {{ t('CONTACTS_LAYOUT.DETAILS.NO_CALENDAR_CONNECTION') }}
+    </p>
     <label
       v-if="!contactView"
       class="flex items-center justify-between gap-2 px-4 pb-2 text-xs text-n-slate-11"
@@ -207,7 +235,11 @@ defineExpose({ refresh: loadEvents, openCreate });
     </template>
     <div v-else-if="!hasEvents" class="flex justify-center p-4">
       <p class="text-sm text-n-slate-11">
-        {{ $t('CONVERSATION_SIDEBAR.CALENDAR.EMPTY') }}
+        {{
+          contactView
+            ? $t('CONTACTS_LAYOUT.DETAILS.NO_APPOINTMENTS')
+            : $t('CONVERSATION_SIDEBAR.CALENDAR.EMPTY')
+        }}
       </p>
     </div>
     <template v-else>
@@ -222,11 +254,19 @@ defineExpose({ refresh: loadEvents, openCreate });
           v-overlay-scrollbar
           class="max-h-[300px] overflow-y-auto list-none m-0 p-0"
         >
-          <li v-for="event in upcomingEvents" :key="event.id" class="px-4 py-3">
+          <li
+            v-for="event in upcomingEvents"
+            :key="event.id"
+            :class="contactView ? 'py-1' : 'px-4 py-3'"
+          >
             <button
               type="button"
               class="w-full rounded-md p-2 text-start"
-              :class="calendarEventStyle(event).surface"
+              :class="
+                contactView
+                  ? 'hover:bg-n-alpha-2'
+                  : calendarEventStyle(event).surface
+              "
               :disabled="contactView && !Object.hasOwn(event, 'read_only')"
               @click="openEvent(event)"
             >

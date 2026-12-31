@@ -130,7 +130,7 @@ const onClickAway = () => {
       :tabindex="readOnly ? -1 : 0"
       :aria-label="attribute.attributeDisplayName"
       :aria-disabled="readOnly"
-      class="min-w-0 text-sm text-n-slate-12 truncate min-h-8 flex items-center w-full"
+      class="min-w-0 text-sm text-n-slate-12 break-words [overflow-wrap:anywhere] min-h-8 flex items-center w-full"
       :class="{ 'opacity-0': !formattedDate, 'cursor-pointer': !readOnly }"
       @click="toggleEditValue(true)"
       @keydown.enter.prevent="toggleEditValue(true)"

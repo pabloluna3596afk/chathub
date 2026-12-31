@@ -1,5 +1,7 @@
 <script setup>
 import Button from 'dashboard/components-next/button/Button.vue';
+import LoadErrorNotice from 'next/LoadErrorNotice.vue';
+import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import {
   ROLES,
@@ -9,7 +11,7 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { groupAttributesByCategory } from 'dashboard/helper/attributeCategoryGroups';
 
@@ -17,6 +19,7 @@ import ContactCustomAttributeItem from 'dashboard/components-next/Contacts/Conta
 import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
+  appointmentEvents: { type: Array, default: null },
   compact: { type: Boolean, default: false },
   selectedContact: {
     type: Object,
@@ -25,6 +28,8 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const store = useStore();
+const attributeFlags = useMapGetter('attributes/getUIFlags');
 
 const { uiSettings, isContactSidebarItemOpen, toggleSidebarUIState } =
   useUISettings();
@@ -42,12 +47,38 @@ const appointmentKeys = [
   'estado_proxima_cita',
   'citas_canceladas',
 ];
+const isCalendarAttribute = attribute =>
+  attribute.managedBy === 'calendar' ||
+  appointmentKeys.includes(attribute.attributeKey);
+const upcomingEvent = computed(
+  () =>
+    props.appointmentEvents
+      ?.filter(
+        event =>
+          !event.deleted &&
+          event.appointment_status !== 'cancelled' &&
+          new Date(event.start).getTime() > Date.now()
+      )
+      .sort((a, b) => new Date(a.start) - new Date(b.start) || a.id - b.id)[0]
+);
+const eventAttributeValues = computed(() => {
+  const event = upcomingEvent.value;
+  if (!event || !Object.hasOwn(event, 'read_only')) return {};
+  return {
+    proxima_cita_titulo: event.summary,
+    estado_proxima_cita: event.appointment_status,
+  };
+});
+const eventContentKeys = ['proxima_cita_titulo', 'estado_proxima_cita'];
 const visibleAttributes = computed(() =>
   contactAttributes.value.filter(
     attribute =>
-      !appointmentKeys.includes(attribute.attributeKey) ||
+      !isCalendarAttribute(attribute) ||
       (isFeatureFlagEnabled(FEATURE_FLAGS.CALENDAR) &&
-        checkPermissions([...ROLES, ...CONVERSATION_PERMISSIONS]))
+        checkPermissions([...ROLES, ...CONVERSATION_PERMISSIONS]) &&
+        (!props.compact ||
+          !eventContentKeys.includes(attribute.attributeKey) ||
+          Object.hasOwn(eventAttributeValues.value, attribute.attributeKey)))
   )
 );
 const hasValue = (key, custom) =>
@@ -73,7 +104,12 @@ const processContactAttributes = (
     if (meetsCondition) {
       result.push({
         ...attribute,
-        value: customAttributes[attributeKey] ?? '',
+        value:
+          props.compact &&
+          isCalendarAttribute(attribute) &&
+          eventContentKeys.includes(attributeKey)
+            ? eventAttributeValues.value[attributeKey]
+            : (customAttributes[attributeKey] ?? ''),
       });
     }
 
@@ -158,8 +194,17 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
 </script>
 
 <template>
+  <LoadErrorNotice
+    v-if="attributeFlags.hasFetchError"
+    :title="t('CONTACTS_LAYOUT.DETAILS.LOAD_ERROR')"
+    compact
+    @retry="store.dispatch('attributes/get')"
+  />
+  <div v-else-if="attributeFlags.isFetching" class="flex justify-center p-4">
+    <Spinner />
+  </div>
   <div
-    v-if="hasContactAttributes"
+    v-else-if="hasContactAttributes"
     class="flex min-w-0 flex-col gap-3"
     :class="{ 'px-6': !compact }"
   >
@@ -197,6 +242,7 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
               :key="attribute.id"
               is-editing-view
               :attribute="attribute"
+              :compact="compact"
             />
           </div>
         </div>
@@ -207,6 +253,7 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
           :key="attribute.id"
           is-editing-view
           :attribute="attribute"
+          :compact="compact"
         />
       </template>
     </div>
@@ -255,6 +302,7 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
             v-for="attribute in group.attributes"
             :key="attribute.id"
             :attribute="attribute"
+            :compact="compact"
           />
         </div>
       </div>

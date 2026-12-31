@@ -6,6 +6,7 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useRoute, useRouter } from 'vue-router';
 
 import ContactsDetailsLayout from 'dashboard/components-next/Contacts/ContactsDetailsLayout.vue';
+import LoadErrorNotice from 'next/LoadErrorNotice.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ContactDetails from 'dashboard/components-next/Contacts/Pages/ContactDetails.vue';
 import ContactNotes from 'dashboard/components-next/Contacts/ContactsSidebar/ContactNotes.vue';
@@ -54,6 +55,7 @@ const conversationId = computed(
 );
 
 const contactDetailsRef = ref(null);
+const appointmentEvents = ref(null);
 
 const isFetchingItem = computed(() => uiFlags.value.isFetchingItem);
 const isMergingContact = computed(() => uiFlags.value.isMerging);
@@ -91,12 +93,12 @@ const goToContactsList = () => {
 };
 
 const fetchActiveContact = async () => {
-  if (route.params.contactId) {
-    await store.dispatch('contacts/show', { id: route.params.contactId });
-    await store.dispatch(
-      'contacts/fetchContactableInbox',
-      route.params.contactId
-    );
+  const { contactId } = route.params;
+  if (contactId) {
+    await store.dispatch('contacts/show', { id: contactId });
+    if (route.params.contactId !== contactId || uiFlags.value.hasFetchItemError)
+      return;
+    await store.dispatch('contacts/fetchContactableInbox', contactId);
   }
 };
 
@@ -138,6 +140,7 @@ const toggleContactBlock = async isBlocked => {
 watch(
   () => route.params.contactId,
   () => {
+    appointmentEvents.value = null;
     fetchActiveContact();
     fetchAttributes();
   },
@@ -162,6 +165,11 @@ watch(
       >
         <Spinner />
       </div>
+      <LoadErrorNotice
+        v-else-if="uiFlags.hasFetchItemError"
+        :title="t('CONTACTS_LAYOUT.DETAILS.LOAD_ERROR')"
+        @retry="fetchActiveContact"
+      />
       <div
         v-else-if="selectedContact"
         :key="selectedContact.id"
@@ -170,6 +178,7 @@ watch(
         <ContactDetails
           ref="contactDetailsRef"
           :selected-contact="selectedContact"
+          :appointment-events="appointmentEvents"
         />
         <div class="flex min-w-0 flex-col gap-5">
           <section
@@ -190,7 +199,7 @@ watch(
           >
             <section
               v-if="showTasks"
-              class="min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
+              class="h-full min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
             >
               <ConversationTasksPanel
                 :contact-id="selectedContact.id"
@@ -199,7 +208,7 @@ watch(
             </section>
             <section
               v-if="showAppointments"
-              class="min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
+              class="h-full min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
             >
               <CalendarEventsList
                 :contact-id="selectedContact.id"
@@ -208,6 +217,7 @@ watch(
                 :contact-email="selectedContact.email || ''"
                 :contact-phone-number="selectedContact.phoneNumber"
                 contact-view
+                @events-change="appointmentEvents = $event"
               />
             </section>
           </div>

@@ -106,7 +106,11 @@ defineExpose({ openForm });
 
     <div v-else-if="!tasks.length" class="py-1 text-ctl text-n-slate-11">
       <p class="text-sm text-n-slate-11">
-        {{ $t('INTERNAL_TASKS.PANEL.EMPTY') }}
+        {{
+          contactId
+            ? $t('CONTACTS_LAYOUT.DETAILS.NO_TASKS')
+            : $t('INTERNAL_TASKS.PANEL.EMPTY')
+        }}
       </p>
     </div>
 

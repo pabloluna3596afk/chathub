@@ -1,4 +1,8 @@
-import { flushPromises, shallowMount } from '@vue/test-utils';
+import {
+  flushPromises,
+  shallowMount,
+  enableAutoUnmount,
+} from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createStore } from 'vuex';
 import contactNotes from 'dashboard/store/modules/contactNotes';
@@ -7,8 +11,14 @@ import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue'
 import Button from 'dashboard/components-next/button/Button.vue';
 import ContactNoteItem from '../components/ContactNoteItem.vue';
 import ContactNotes from '../ContactNotes.vue';
+import Editor from 'dashboard/components-next/Editor/Editor.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
-vi.mock('dashboard/api/contactNotes', () => ({ default: { get: vi.fn() } }));
+enableAutoUnmount(afterEach);
+
+vi.mock('dashboard/api/contactNotes', () => ({
+  default: { get: vi.fn(), create: vi.fn() },
+}));
 
 const buildNotesPage = (page, count) => ({
   data: {
@@ -102,5 +112,34 @@ describe('Contact page ContactNotes', () => {
     const noteItems = wrapper.findAllComponents(ContactNoteItem);
     expect(noteItems).toHaveLength(20);
     expect(noteItems.every(item => item.props('isLoading'))).toBe(true);
+  });
+  it('keeps the note draft after failure and clears it when changing contact', async () => {
+    ContactNotesAPI.create.mockRejectedValue(new Error('unavailable'));
+    const wrapper = shallowMount(ContactNotes, {
+      global: {
+        plugins: [store, router],
+        renderStubDefaultSlot: true,
+        stubs: {
+          Dialog: {
+            name: 'Dialog',
+            template: '<div><slot /></div>',
+            methods: { close() {}, open() {} },
+          },
+        },
+      },
+    });
+    wrapper
+      .findComponent(Editor)
+      .vm.$emit('update:modelValue', 'Draft for contact 7');
+    await wrapper.vm.$nextTick();
+    wrapper.findComponent(Dialog).vm.$emit('confirm');
+    await flushPromises();
+    expect(wrapper.findComponent(Editor).props('modelValue')).toBe(
+      'Draft for contact 7'
+    );
+    await router.push('/app/accounts/1/contacts/8');
+    await flushPromises();
+    expect(wrapper.findComponent(Editor).props('modelValue')).toBe('');
+    wrapper.unmount();
   });
 });

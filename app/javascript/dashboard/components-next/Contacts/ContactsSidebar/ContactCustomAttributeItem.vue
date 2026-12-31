@@ -13,6 +13,7 @@ import OutlinedAttributeField from 'dashboard/components-next/CustomAttributes/O
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
+  compact: { type: Boolean, default: false },
   attribute: {
     type: Object,
     required: true,
@@ -112,9 +113,35 @@ const onDelete = () => {
 </script>
 
 <template>
+  <div
+    v-if="compact"
+    class="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-center gap-2 group/attribute"
+  >
+    <span class="text-xs text-n-slate-11 [overflow-wrap:anywhere]">
+      {{ attribute.attributeDisplayName }}
+    </span>
+    <div class="flex min-w-0 items-center gap-1">
+      <component
+        :is="CurrentAttributeComponent"
+        :attribute="attribute"
+        :is-editing-view="isEditingView && !isReadOnly"
+        :read-only="isReadOnly"
+        @update="onUpdate"
+        @delete="onDelete"
+      />
+      <Button
+        v-if="isEditingView && hasValue && !isReadOnly && !isCheckbox"
+        intent="tertiary"
+        icon="i-lucide-trash-2"
+        size="xs"
+        :aria-label="t('CONTACTS_LAYOUT.DETAILS.DELETE_ATTRIBUTE')"
+        @click="onDelete"
+      />
+    </div>
+  </div>
   <!-- Checkbox: compact row -->
   <div
-    v-if="isCheckbox"
+    v-else-if="isCheckbox"
     class="flex items-center gap-2 w-full min-h-9 px-1 group/attribute"
   >
     <span

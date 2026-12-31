@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useRoute } from 'vue-router';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -19,6 +20,7 @@ const store = useStore();
 const route = useRoute();
 
 const noteContent = ref('');
+const dialogRef = ref(null);
 const hasError = ref(false);
 const load = async () => {
   hasError.value = false;
@@ -33,11 +35,12 @@ const load = async () => {
 watch(
   () => route.params.contactId,
   () => {
+    noteContent.value = '';
+    dialogRef.value?.close();
     if (props.compact) load();
   },
   { immediate: true }
 );
-const dialogRef = ref(null);
 
 const currentUser = useMapGetter('getCurrentUser');
 const notesByContact = useMapGetter('contactNotes/getAllNotesByContactId');
@@ -98,12 +101,16 @@ const closeCreateModal = () => {
 const onAdd = async () => {
   if (!noteContent.value || isCreatingNote.value) return;
   const { contactId } = route.params;
-  await store.dispatch('contactNotes/create', {
-    content: noteContent.value,
-    contactId,
-  });
-  noteContent.value = '';
-  closeCreateModal();
+  try {
+    await store.dispatch('contactNotes/create', {
+      content: noteContent.value,
+      contactId,
+    });
+    if (route.params.contactId === contactId) closeCreateModal();
+  } catch {
+    if (route.params.contactId === contactId)
+      useAlert(t('CONTACTS_LAYOUT.DETAILS.NOTE_SAVE_ERROR'));
+  }
 };
 
 const onDelete = noteId => {

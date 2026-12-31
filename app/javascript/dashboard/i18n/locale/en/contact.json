@@ -642,7 +642,13 @@
       "APPOINTMENTS": "Appointments",
       "CURRENT_SALE": "Current sale",
       "NO_CONVERSATION": "Start a conversation to create one here.",
-      "LOAD_ERROR": "Could not load this section."
+      "LOAD_ERROR": "Could not load this section.",
+      "NO_TASKS": "This contact has no open tasks.",
+      "NO_APPOINTMENTS": "This contact has no appointments.",
+      "NO_PIPELINE": "The sales pipeline has not been set up yet.",
+      "NO_CALENDAR_CONNECTION": "No calendars connected yet.",
+      "NOTE_SAVE_ERROR": "Could not save the note. Your draft is ready to retry.",
+      "DELETE_ATTRIBUTE": "Delete attribute"
     },
     "METRICS": {
       "TITLE": "Conversation overview",

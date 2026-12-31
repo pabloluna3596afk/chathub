@@ -648,7 +648,13 @@
       "APPOINTMENTS": "Citas",
       "CURRENT_SALE": "Venta actual",
       "NO_CONVERSATION": "Inicia una conversación para crear una aquí.",
-      "LOAD_ERROR": "No se pudo cargar esta sección."
+      "LOAD_ERROR": "No se pudo cargar esta sección.",
+      "NO_TASKS": "Este contacto no tiene tareas abiertas.",
+      "NO_APPOINTMENTS": "Este contacto no tiene citas.",
+      "NO_PIPELINE": "El embudo de ventas todavía no está configurado.",
+      "NO_CALENDAR_CONNECTION": "Todavía no hay calendarios conectados.",
+      "NOTE_SAVE_ERROR": "No se pudo guardar la nota. Puedes reintentar sin perder el borrador.",
+      "DELETE_ATTRIBUTE": "Eliminar atributo"
     },
     "METRICS": {
       "TITLE": "Resumen de conversaciones",

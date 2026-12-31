@@ -101,6 +101,7 @@ const closeMobileSidebar = () => {
                 @click="emit('edit')"
               />
               <VoiceCallButton
+                intent="secondary"
                 :phone="selectedContact?.phoneNumber"
                 :contact-id="contactId"
                 :label="$t('CONTACT_PANEL.CALL')"

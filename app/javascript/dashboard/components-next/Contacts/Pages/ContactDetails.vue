@@ -11,6 +11,7 @@ import ContactCustomAttributes from 'dashboard/components-next/Contacts/Contacts
 import ContactDuplicates from 'dashboard/components-next/Contacts/ContactDuplicates.vue';
 
 const props = defineProps({
+  appointmentEvents: { type: Array, default: null },
   selectedContact: {
     type: Object,
     required: true,
@@ -26,8 +27,6 @@ const avatarFile = ref(null);
 const openEdit = () => {
   editDialogRef.value?.open?.();
 };
-
-const handleAssigneeUpdate = () => {};
 
 const handleAvatarUpload = async ({ file }) => {
   avatarFile.value = file;
@@ -69,7 +68,6 @@ defineExpose({ openEdit });
   >
     <ContactDetailProfileCard
       :selected-contact="selectedContact"
-      @update="handleAssigneeUpdate"
       @upload="handleAvatarUpload"
       @delete-avatar="handleAvatarDelete"
     />
@@ -79,7 +77,11 @@ defineExpose({ openEdit });
       <h4 class="mb-3 text-sm font-medium text-n-slate-12">
         {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.ATTRIBUTES') }}
       </h4>
-      <ContactCustomAttributes :selected-contact="selectedContact" compact />
+      <ContactCustomAttributes
+        :selected-contact="selectedContact"
+        :appointment-events="appointmentEvents"
+        compact
+      />
     </section>
     <ContactDuplicates :key="selectedContact.id" :contact="selectedContact" />
 
