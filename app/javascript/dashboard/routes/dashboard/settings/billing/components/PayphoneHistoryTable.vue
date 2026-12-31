@@ -80,6 +80,9 @@ const columns = computed(() => [
     state-key="payphone-history"
     compact
     :label="t('PAYPHONE.HISTORY')"
+    :count-label="
+      count => t('PAYPHONE.HISTORY_TABLE.COUNT', count, { n: count })
+    "
     :columns="columns"
     :rows="rows"
   >

@@ -765,7 +765,7 @@ onMounted(async () => {
       <section
         v-if="!isOnChatwootCloud || payphoneHistory.length"
         id="payphone-history"
-        class="mb-4 rounded-xl border border-n-weak bg-n-solid-1 p-4 sm:p-6 dark:bg-n-solid-3"
+        class="mb-4 mt-2"
       >
         <h2 class="mb-4 mt-0 text-heading-2">{{ t('PAYPHONE.HISTORY') }}</h2>
         <p v-if="isLoadingPayphone" class="m-0 text-sm text-n-slate-11" role="status">
