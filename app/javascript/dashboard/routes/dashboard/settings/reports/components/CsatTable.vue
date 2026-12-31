@@ -1,32 +1,22 @@
 <script setup>
 import Avatar from 'next/avatar/Avatar.vue';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useI18n } from 'vue-i18n';
 
 import { messageStamp, dynamicTime } from 'shared/helpers/timeHelper';
 
-import Pagination from 'dashboard/components/table/Pagination.vue';
-import UserAvatarWithName from 'dashboard/components/widgets/UserAvatarWithName.vue';
 import ShowMore from 'dashboard/components/widgets/ShowMore.vue';
-import CsatContactCell from './CsatContactCell.vue';
 import CsatExpandedRow from './CsatExpandedRow.vue';
 import CsatEmptyState from './CsatEmptyState.vue';
-import CsatTableLoader from './CsatTableLoader.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import { initialTableState } from 'dashboard/components-next/compact-table/useListTable';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 import { CSAT_RATINGS } from 'shared/constants/messages';
 
-import {
-  useVueTable,
-  createColumnHelper,
-  getCoreRowModel,
-} from '@tanstack/vue-table';
-
-const { pageIndex } = defineProps({
+const props = defineProps({
   pageIndex: {
     type: Number,
     default: 0,
@@ -59,12 +49,17 @@ const toggleRow = id => {
 };
 
 const isRowExpanded = id => !!expandedRows.value[id];
+const expandedIds = computed(() =>
+  Object.keys(expandedRows.value)
+    .filter(id => expandedRows.value[id])
+    .map(Number)
+);
 
 const getRatingData = rating => {
   return CSAT_RATINGS.find(r => r.value === rating) || {};
 };
 
-const tableData = computed(() => {
+const rows = computed(() => {
   return csatResponses.value.map(response => ({
     id: response.id,
     contact: response.contact,
@@ -80,269 +75,188 @@ const tableData = computed(() => {
   }));
 });
 
-const columnHelper = createColumnHelper();
-
-const columns = computed(() => {
-  const baseColumns = [
-    columnHelper.accessor('contact', {
-      header: t('CSAT_REPORTS.TABLE.HEADER.CONTACT_NAME'),
-    }),
-    columnHelper.accessor('rating', {
-      header: t('CSAT_REPORTS.TABLE.HEADER.RATING'),
-      size: 120,
-    }),
-    columnHelper.accessor('feedbackText', {
-      header: t('CSAT_REPORTS.TABLE.HEADER.FEEDBACK_TEXT'),
-      size: 500,
-    }),
-    columnHelper.accessor('assignedAgent', {
-      header: t('CSAT_REPORTS.TABLE.HEADER.HANDLED_BY'),
-      size: 160,
-    }),
-  ];
-
-  if (showExpandableRows.value) {
-    baseColumns.push(
-      columnHelper.accessor('actions', {
-        header: '',
-        size: 50,
-      })
-    );
+// The server pages this list, so the page lives in the parent's request.
+const state = ref({
+  ...initialTableState(),
+  page: props.pageIndex + 1,
+  perPage: 25,
+});
+watch(
+  () => props.pageIndex,
+  index => {
+    if (state.value.page !== index + 1)
+      state.value = { ...state.value, page: index + 1 };
   }
+);
+watch(
+  () => state.value.page,
+  page => {
+    if (page - 1 !== props.pageIndex) emit('pageChange', page - 1);
+  }
+);
 
-  return baseColumns;
-});
-
-const paginationParams = computed(() => {
-  return {
-    pageIndex: pageIndex,
-    pageSize: 25,
-  };
-});
-
-const table = useVueTable({
-  get data() {
-    return tableData.value;
+const columns = computed(() => [
+  {
+    key: 'contact',
+    label: t('CSAT_REPORTS.TABLE.HEADER.CONTACT_NAME'),
+    priority: 'essential',
+    minWidth: 14,
+    name: true,
+    value: row => row.contact?.name || '—',
   },
-  get columns() {
-    return columns.value;
+  {
+    key: 'rating',
+    label: t('CSAT_REPORTS.TABLE.HEADER.RATING'),
+    priority: 'essential',
+    minWidth: 9,
+    maxWidth: 12,
+    value: row => row.ratingLabel,
   },
-  manualPagination: true,
-  enableSorting: false,
-  getCoreRowModel: getCoreRowModel(),
-  get rowCount() {
-    return metrics.value.totalResponseCount;
+  {
+    key: 'feedbackText',
+    label: t('CSAT_REPORTS.TABLE.HEADER.FEEDBACK_TEXT'),
+    priority: 'useful',
+    minWidth: 14,
+    maxWidth: 16,
+    value: row => row.feedbackText,
   },
-  state: {
-    get pagination() {
-      return paginationParams.value;
-    },
+  {
+    key: 'assignedAgent',
+    label: t('CSAT_REPORTS.TABLE.HEADER.HANDLED_BY'),
+    priority: 'useful',
+    minWidth: 10,
+    maxWidth: 16,
+    value: row => row.assignedAgent?.name,
   },
-  onPaginationChange: updater => {
-    const newPagination = updater(paginationParams.value);
-    emit('pageChange', newPagination.pageIndex);
-  },
-});
+]);
 </script>
 
 <template>
-  <div
-    class="shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2 overflow-hidden"
+  <ListTable
+    v-model:state="state"
+    server-side
+    :searchable="false"
+    :per-page-options="[]"
+    :label="t('CSAT_REPORTS.HEADER')"
+    :columns="columns"
+    :rows="rows"
+    :total="metrics.totalResponseCount || 0"
+    :is-loading="isLoading"
+    :expandable="showExpandableRows"
+    :expanded-ids="expandedIds"
+    :expand-label="t('CSAT_REPORTS.REVIEW_NOTES.TITLE')"
+    @toggle-expand="row => toggleRow(row.id)"
   >
-    <CsatTableLoader v-if="isLoading" class="hidden md:block" />
-
-    <div v-else-if="tableData.length" class="hidden md:block overflow-x-auto">
-      <table class="w-full">
-        <thead class="bg-n-solid-2 border-b border-n-container">
-          <tr>
-            <th
-              v-for="header in table.getFlatHeaders()"
-              :key="header.id"
-              :style="{
-                width: header.getSize() ? `${header.getSize()}px` : 'auto',
-              }"
-              class="text-left py-3 px-5 font-medium text-sm text-n-slate-12"
-            >
-              {{ header.column.columnDef.header }}
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-n-container">
-          <template v-for="row in tableData" :key="row.id">
-            <tr
-              class="group hover:bg-n-slate-2 dark:hover:bg-n-solid-3 transition-colors"
-              :class="{
-                'bg-n-slate-2 dark:bg-n-solid-3': isRowExpanded(row.id),
-                'cursor-pointer': showExpandableRows,
-              }"
-              @click="showExpandableRows && toggleRow(row.id)"
-            >
-              <td class="py-4 px-5">
-                <CsatContactCell
-                  :contact="row.contact"
-                  :conversation-id="row.conversationId"
-                  :created-ago="row.createdAgo"
-                  :created-at="row.createdAt"
-                />
-              </td>
-              <td class="py-4 px-5">
-                <div
-                  class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg"
-                  :style="{
-                    backgroundColor: `${getRatingData(row.rating).color}20`,
-                  }"
-                >
-                  <span class="text-sm font-medium text-n-slate-12 truncate">
-                    {{ row.ratingLabel }}
-                  </span>
-                </div>
-              </td>
-              <td class="py-4 px-5">
-                <span
-                  v-if="!row.feedbackText"
-                  class="text-n-slate-10 italic text-sm"
-                >
-                  {{ $t('CSAT_REPORTS.NO_FEEDBACK') }}
-                </span>
-                <div v-else class="text-sm text-n-slate-12">
-                  <ShowMore :text="row.feedbackText" :limit="100" />
-                </div>
-              </td>
-              <td class="py-4 px-5">
-                <UserAvatarWithName
-                  v-if="row.assignedAgent"
-                  :user="row.assignedAgent"
-                  :size="28"
-                />
-                <span v-else class="text-n-slate-10 text-sm italic">
-                  {{ $t('CSAT_REPORTS.NO_AGENT') }}
-                </span>
-              </td>
-              <td v-if="showExpandableRows" class="py-4 px-5">
-                <div
-                  class="p-1.5 rounded-md text-n-slate-10 group-hover:text-n-slate-12 transition-colors"
-                >
-                  <i
-                    class="size-4 block transition-transform duration-200"
-                    :class="
-                      isRowExpanded(row.id)
-                        ? 'i-lucide-chevron-up'
-                        : 'i-lucide-chevron-down'
-                    "
-                  />
-                </div>
-              </td>
-            </tr>
-            <tr
-              v-if="showExpandableRows && isRowExpanded(row.id)"
-              class="!border-t-0"
-            >
-              <td colspan="5" class="p-0 !border-t-0">
-                <CsatExpandedRow :response="row._original" />
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
-    </div>
-
-    <CsatEmptyState
-      v-else
-      class="hidden md:flex"
-      :title="$t('CSAT_REPORTS.NO_RECORDS')"
-      :description="$t('CSAT_REPORTS.NO_RECORDS_DESCRIPTION')"
-    />
-
-    <CsatTableLoader v-if="isLoading" class="md:hidden" />
-    <div v-else-if="tableData.length" class="flex flex-col gap-3 p-3 md:hidden">
-      <ListCard
-        v-for="row in tableData"
-        :key="row.id"
-        :title="row.contact?.name || '—'"
-        :subtitle="row.createdAgo"
+    <template #empty>
+      <CsatEmptyState
+        :title="$t('CSAT_REPORTS.NO_RECORDS')"
+        :description="$t('CSAT_REPORTS.NO_RECORDS_DESCRIPTION')"
+      />
+    </template>
+    <template #leading="{ row, size }">
+      <Avatar
+        :src="row.contact?.thumbnail || ''"
+        :name="row.contact?.name || ''"
+        :size="size"
+        rounded-full
+      />
+    </template>
+    <template #title="{ row }">
+      <span class="truncate">{{ row.contact?.name || '—' }}</span>
+    </template>
+    <template #title-note="{ row }">
+      <span
+        class="inline-flex shrink-0 items-baseline gap-1 text-xs text-n-slate-11"
+        @click.stop
       >
-        <template #avatar>
-          <Avatar
-            v-if="row.contact"
-            :name="row.contact.name"
-            :src="row.contact.thumbnail"
-            :size="32"
-            rounded-full
-          />
-        </template>
-        <template #title>
-          <a
-            :href="`/app/accounts/${$route.params.accountId}/conversations/${row.conversationId}`"
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            class="ui-link"
-          >
-            {{ row.contact?.name || '—' }}
-          </a>
-        </template>
-        <template #chips>
-          <InfoChip>
-            {{ $t('CSAT_REPORTS.TABLE.HEADER.RATING') }}
-            {{ row.ratingLabel }}
-          </InfoChip>
-          <InfoChip class="gap-1.5">
-            {{ $t('CSAT_REPORTS.TABLE.HEADER.HANDLED_BY') }}
-            <Avatar
-              v-if="row.assignedAgent"
-              :name="row.assignedAgent.name"
-              :src="row.assignedAgent.thumbnail"
-              :size="16"
-              rounded-full
-            />
-            {{ row.assignedAgent?.name || $t('CSAT_REPORTS.NO_AGENT') }}
-          </InfoChip>
-        </template>
-        <template #after>
-          <div class="mt-3 flex flex-col gap-3">
-            <div class="text-sm text-n-slate-12">
-              <span v-if="!row.feedbackText" class="text-n-slate-10 italic">
-                {{ $t('CSAT_REPORTS.NO_FEEDBACK') }}
-              </span>
-              <ShowMore v-else :text="row.feedbackText" :limit="100" />
-            </div>
-            <Button
-              v-if="showExpandableRows"
-              variant="ghost"
-              size="sm"
-              class="min-h-11 self-start"
-              :icon="
-                isRowExpanded(row.id)
-                  ? 'i-lucide-chevron-up'
-                  : 'i-lucide-chevron-down'
-              "
-              :aria-expanded="isRowExpanded(row.id)"
-              :label="
-                isRowExpanded(row.id)
-                  ? $t('COMPONENTS.SHOW_MORE_BLOCK.SHOW_LESS')
-                  : $t('COMPONENTS.SHOW_MORE_BLOCK.SHOW_MORE')
-              "
-              @click="toggleRow(row.id)"
-            />
-            <CsatExpandedRow
-              v-if="showExpandableRows && isRowExpanded(row.id)"
-              :response="row._original"
-            />
-          </div>
-        </template>
-      </ListCard>
-    </div>
-    <CsatEmptyState
-      v-else
-      class="md:hidden"
-      :title="$t('CSAT_REPORTS.NO_RECORDS')"
-      :description="$t('CSAT_REPORTS.NO_RECORDS_DESCRIPTION')"
-    />
-
-    <div
-      v-if="metrics.totalResponseCount"
-      class="px-6 py-4 border-t border-n-weak"
-    >
-      <Pagination :table="table" />
-    </div>
-  </div>
+        <a
+          :href="`/app/accounts/${$route.params.accountId}/conversations/${row.conversationId}`"
+          class="ui-link"
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+        >
+          #{{ row.conversationId }}
+        </a>
+        <span aria-hidden="true">·</span>
+        <span :data-tip="row.createdAt">{{ row.createdAgo }}</span>
+      </span>
+    </template>
+    <template #cell-rating="{ row }">
+      <span
+        class="inline-flex max-w-full items-center rounded-md px-2 py-0.5"
+        :style="{ backgroundColor: `${getRatingData(row.rating).color}20` }"
+      >
+        <span class="truncate font-medium text-n-slate-12">
+          {{ row.ratingLabel }}
+        </span>
+      </span>
+    </template>
+    <template #cell-feedbackText="{ row }">
+      <span v-if="!row.feedbackText" class="block truncate italic">
+        {{ $t('CSAT_REPORTS.NO_FEEDBACK') }}
+      </span>
+      <span v-else class="block truncate text-n-slate-12">
+        {{ row.feedbackText }}
+      </span>
+    </template>
+    <template #cell-assignedAgent="{ row }">
+      <span
+        v-if="row.assignedAgent"
+        class="inline-flex min-w-0 items-center gap-2"
+      >
+        <Avatar
+          :name="row.assignedAgent.name"
+          :src="row.assignedAgent.thumbnail"
+          :size="20"
+          rounded-full
+        />
+        <span class="truncate">{{ row.assignedAgent.name }}</span>
+      </span>
+      <span v-else class="block truncate italic">
+        {{ $t('CSAT_REPORTS.NO_AGENT') }}
+      </span>
+    </template>
+    <template #expanded="{ row }">
+      <CsatExpandedRow :response="row._original" />
+    </template>
+    <template #card-status="{ row }">
+      <span class="block truncate">
+        {{ $t('CSAT_REPORTS.TABLE.HEADER.RATING') }} {{ row.ratingLabel }}
+      </span>
+      <span class="block truncate">
+        {{ $t('CSAT_REPORTS.TABLE.HEADER.HANDLED_BY') }}
+        {{ row.assignedAgent?.name || $t('CSAT_REPORTS.NO_AGENT') }}
+      </span>
+      <div class="mt-2 flex flex-col gap-3">
+        <div class="text-sm text-n-slate-12">
+          <span v-if="!row.feedbackText" class="text-n-slate-10 italic">
+            {{ $t('CSAT_REPORTS.NO_FEEDBACK') }}
+          </span>
+          <ShowMore v-else :text="row.feedbackText" :limit="100" />
+        </div>
+        <Button
+          v-if="showExpandableRows"
+          variant="ghost"
+          size="sm"
+          class="min-h-11 self-start"
+          :icon="
+            isRowExpanded(row.id)
+              ? 'i-lucide-chevron-up'
+              : 'i-lucide-chevron-down'
+          "
+          :aria-expanded="isRowExpanded(row.id)"
+          :label="
+            isRowExpanded(row.id)
+              ? $t('COMPONENTS.SHOW_MORE_BLOCK.SHOW_LESS')
+              : $t('COMPONENTS.SHOW_MORE_BLOCK.SHOW_MORE')
+          "
+          @click="toggleRow(row.id)"
+        />
+        <CsatExpandedRow
+          v-if="showExpandableRows && isRowExpanded(row.id)"
+          :response="row._original"
+        />
+      </div>
+    </template>
+  </ListTable>
 </template>

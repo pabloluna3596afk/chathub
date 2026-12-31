@@ -1,23 +1,9 @@
 <script setup>
-import { computed, h } from 'vue';
-import {
-  useVueTable,
-  createColumnHelper,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-} from '@tanstack/vue-table';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useReportSorting } from 'dashboard/components-next/compact-table/useReportSorting';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-
-import Spinner from 'shared/components/Spinner.vue';
-import EmptyState from 'dashboard/components/widgets/EmptyState.vue';
-import Table from 'dashboard/components/table/Table.vue';
-import Pagination from 'dashboard/components/table/Pagination.vue';
-import AgentCell from './AgentCell.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import { initialTableState } from 'dashboard/components-next/compact-table/useListTable';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 
 const { agents, agentMetrics } = defineProps({
@@ -38,17 +24,8 @@ const { agents, agentMetrics } = defineProps({
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
 
-// UI Settings key for agent table page size
+// UI Settings key for the page size of this table
 const AGENT_TABLE_PAGE_SIZE_KEY = 'report_overview_agent_table_page_size';
-
-// Get the saved page size from UI settings or default to 10
-const getPageSize = () => {
-  return uiSettings.value[AGENT_TABLE_PAGE_SIZE_KEY] || 10;
-};
-
-const handlePageSizeChange = pageSize => {
-  updateUISettings({ [AGENT_TABLE_PAGE_SIZE_KEY]: pageSize });
-};
 
 const getAgentMetrics = id =>
   agentMetrics.find(metrics => metrics.assignee_id === Number(id)) || {};
@@ -58,6 +35,7 @@ const tableData = computed(() =>
     .map(agent => {
       const metric = getAgentMetrics(agent.id);
       return {
+        id: agent.id,
         agent: agent.available_name || agent.name,
         email: agent.email,
         thumbnail: agent.thumbnail,
@@ -77,117 +55,79 @@ const tableData = computed(() =>
     })
 );
 
-const defaulSpanRender = cellProps =>
-  h(
-    'span',
+// A small live panel: no search, the same order, and the saved page size.
+const state = ref({
+  ...initialTableState(),
+  sort: 'open',
+  order: '-',
+  perPage: uiSettings.value[AGENT_TABLE_PAGE_SIZE_KEY] || 10,
+});
+watch(
+  () => state.value.perPage,
+  pageSize => updateUISettings({ [AGENT_TABLE_PAGE_SIZE_KEY]: pageSize })
+);
 
-    {
-      class: cellProps.getValue() ? 'text-n-slate-12' : 'text-n-slate-11',
-    },
-    cellProps.getValue() ? cellProps.getValue() : '---'
-  );
-
-const columnHelper = createColumnHelper();
+const count = value => value || null;
 // The account language can arrive after this table is mounted.
 const columns = computed(() => [
-  columnHelper.accessor('agent', {
-    header: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.AGENT'),
-    cell: cellProps => h(AgentCell, cellProps),
-
-    size: 250,
-  }),
-  columnHelper.accessor('open', {
-    header: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.OPEN'),
-    cell: defaulSpanRender,
-    size: 100,
-  }),
-  columnHelper.accessor('unattended', {
-    header: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.UNATTENDED'),
-    cell: defaulSpanRender,
-    size: 100,
-  }),
+  {
+    key: 'agent',
+    label: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.AGENT'),
+    sortKey: 'agent',
+    priority: 'essential',
+    minWidth: 12,
+    name: true,
+    value: row => row.agent,
+  },
+  {
+    key: 'open',
+    label: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.OPEN'),
+    sortKey: 'open',
+    priority: 'essential',
+    numeric: true,
+    minWidth: 8,
+    maxWidth: 12,
+    value: row => count(row.open),
+    sortValue: row => row.open,
+  },
+  {
+    key: 'unattended',
+    label: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.UNATTENDED'),
+    sortKey: 'unattended',
+    priority: 'essential',
+    numeric: true,
+    minWidth: 8,
+    maxWidth: 12,
+    value: row => count(row.unattended),
+    sortValue: row => row.unattended,
+  },
 ]);
-
-const table = useVueTable({
-  defaultColumn: {
-    sortingFn: useReportSorting(() => table.getState().sorting),
-    sortUndefined: false,
-    sortDescFirst: false,
-  },
-  get data() {
-    return tableData.value;
-  },
-  get columns() {
-    return columns.value;
-  },
-  enableSorting: true,
-  getSortedRowModel: getSortedRowModel(),
-  getCoreRowModel: getCoreRowModel(),
-  getPaginationRowModel: getPaginationRowModel(),
-  initialState: {
-    pagination: {
-      pageSize: getPageSize(),
-    },
-  },
-});
 </script>
 
 <template>
-  <div class="flex flex-col flex-1">
-    <Table
-      :table="table"
-      class="hidden md:table max-h-[calc(100vh-21.875rem)]"
-    />
-    <div class="flex flex-col gap-3 md:hidden">
-      <ListCard
-        v-for="row in table.getRowModel().rows"
-        :key="row.id"
-        :title="row.original.agent"
-        :subtitle="row.original.email"
-      >
-        <template #avatar>
-          <Avatar
-            :src="row.original.thumbnail"
-            :name="row.original.agent"
-            :status="row.original.status"
-            :size="40"
-            hide-offline-status
-            rounded-full
-          />
-        </template>
-        <template #chips>
-          <InfoChip>
-            {{ t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.OPEN') }}
-            {{ row.original.open }}
-          </InfoChip>
-          <InfoChip>
-            {{
-              t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.UNATTENDED')
-            }}
-            {{ row.original.unattended }}
-          </InfoChip>
-        </template>
-      </ListCard>
-    </div>
-    <Pagination
-      class="mt-2"
-      :table="table"
-      show-page-size-selector
-      :default-page-size="getPageSize()"
-      @page-size-change="handlePageSizeChange"
-    />
-    <div
-      v-if="isLoading"
-      class="items-center flex text-base justify-center p-8"
-    >
-      <Spinner />
-      <span>
-        {{ $t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.LOADING_MESSAGE') }}
-      </span>
-    </div>
-    <EmptyState
-      v-else-if="!isLoading && !agents.length"
-      :title="$t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.NO_AGENTS')"
-    />
-  </div>
+  <ListTable
+    v-model:state="state"
+    compact
+    :searchable="false"
+    :per-page-options="[10, 20, 50, 100]"
+    :label="t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.HEADER')"
+    :columns="columns"
+    :rows="tableData"
+    :is-loading="isLoading"
+    :empty-message="t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.NO_AGENTS')"
+  >
+    <template #leading="{ row, size }">
+      <Avatar
+        :src="row.thumbnail"
+        :name="row.agent"
+        :status="row.status"
+        :size="size"
+        hide-offline-status
+        rounded-full
+      />
+    </template>
+    <template #title-note="{ row }">
+      <span class="min-w-0 truncate text-n-slate-11">{{ row.email }}</span>
+    </template>
+  </ListTable>
 </template>

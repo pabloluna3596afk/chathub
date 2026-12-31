@@ -1,26 +1,18 @@
 <script setup>
 import OverviewReportFilters from './OverviewReportFilters.vue';
-import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { formatTime } from '@chatwoot/utils';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
-import Table from 'dashboard/components/table/Table.vue';
 import { generateFileName } from 'dashboard/helper/downloadHelper';
-import {
-  useVueTable,
-  createColumnHelper,
-  getCoreRowModel,
-  getSortedRowModel,
-} from '@tanstack/vue-table';
-import { computed, onMounted, ref, h } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { useSessionStorage } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
-import { useReportSorting } from 'dashboard/components-next/compact-table/useReportSorting';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import { initialTableState } from 'dashboard/components-next/compact-table/useListTable';
+import { includesText } from 'shared/helpers/textSearch';
 import SummaryReportLink from './SummaryReportLink.vue';
-import ReportHelpLabel from './ReportHelpLabel.vue';
 import { useAccount } from 'dashboard/composables/useAccount';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
-import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 
 const props = defineProps({
   type: {
@@ -45,12 +37,14 @@ const props = defineProps({
   },
 });
 
+const searchByName = (rows, query) =>
+  rows.filter(row => includesText(row.name, query));
+
 const store = useStore();
 
 const from = ref(0);
 const to = ref(0);
 const businessHours = ref(false);
-const sorting = ref([{ id: 'conversationsCount', desc: true }]);
 
 const flagMap = {
   agent: 'isFetchingAgentSummaryReports',
@@ -67,7 +61,6 @@ const reportMetrics = useMapGetter([props.summaryKey]) || [];
 
 const getMetrics = id =>
   reportMetrics.value.find(metrics => metrics.id === Number(id)) || {};
-const columnHelper = createColumnHelper();
 const { t } = useI18n();
 const { currentAccount } = useAccount();
 
@@ -137,106 +130,97 @@ const tableData = computed(() => {
   });
 });
 
-const displayCell = (value, className = '') =>
-  h(
-    'span',
-    {
-      class: [value === '--' ? 'text-n-slate-11' : '', className]
-        .filter(Boolean)
-        .join(' '),
-    },
-    value
-  );
+const shown = value => (value === '--' ? null : value);
+const column = (key, labelKey, helpKey, extra = {}) => ({
+  key,
+  label: t(labelKey),
+  help: t(helpKey),
+  sortKey: key,
+  numeric: true,
+  minWidth: 10,
+  maxWidth: 12,
+  // An empty value stays blank: the table says so for screen readers.
+  value: row => shown(row[`${key}Display`]),
+  sortValue: row => row[key],
+  ...extra,
+});
 
-const headerWithHelp = (labelKey, helpKey) => () =>
-  h(ReportHelpLabel, {
-    label: t(labelKey),
-    help: helpKey ? t(helpKey) : '',
-  });
-
+// The name opens the report; what does not fit goes away from the right.
 const columns = computed(() => [
-  columnHelper.accessor('rank', {
-    header: headerWithHelp('SUMMARY_REPORTS.RANK', 'SUMMARY_REPORTS.HELP.RANK'),
-    size: 100,
-    minSize: 88,
-    meta: { stickyLeft: '0px' },
-    cell: info => displayCell(info.getValue()),
-  }),
-  columnHelper.accessor('name', {
-    header: t(`SUMMARY_REPORTS.${props.type.toUpperCase()}`),
-    size: 280,
-    minSize: 200,
-    meta: { stickyLeft: '100px' },
-    cell: cellProps => h(SummaryReportLink, cellProps),
-  }),
-  columnHelper.accessor('conversationsCount', {
-    header: headerWithHelp(
-      'SUMMARY_REPORTS.CONVERSATIONS',
-      'SUMMARY_REPORTS.HELP.CONVERSATIONS'
-    ),
-    size: 160,
-    minSize: 140,
-    cell: info => displayCell(info.row.original.conversationsCountDisplay),
-  }),
-  columnHelper.accessor('sharePercent', {
-    header: headerWithHelp(
-      'SUMMARY_REPORTS.SHARE',
-      'SUMMARY_REPORTS.HELP.SHARE'
-    ),
-    size: 150,
-    minSize: 130,
-    cell: info =>
-      displayCell(
-        info.row.original.sharePercentDisplay,
-        [
-          info.row.original.isTop ? 'text-n-teal-11 font-medium' : '',
-          info.row.original.isBottom ? 'text-n-slate-10' : '',
-        ]
-          .filter(Boolean)
-          .join(' ')
-      ),
-  }),
-  columnHelper.accessor('avgFirstResponseTime', {
-    header: headerWithHelp(
-      'SUMMARY_REPORTS.AVG_FIRST_RESPONSE_TIME',
-      'SUMMARY_REPORTS.HELP.AVG_FIRST_RESPONSE_TIME'
-    ),
-    size: 160,
-    minSize: 140,
-    cell: info => displayCell(info.row.original.avgFirstResponseTimeDisplay),
-  }),
-  columnHelper.accessor('avgResolutionTime', {
-    header: headerWithHelp(
-      'SUMMARY_REPORTS.AVG_RESOLUTION_TIME',
-      'SUMMARY_REPORTS.HELP.AVG_RESOLUTION_TIME'
-    ),
-    size: 160,
-    minSize: 140,
-    cell: info => displayCell(info.row.original.avgResolutionTimeDisplay),
-  }),
-  columnHelper.accessor('avgReplyTime', {
-    header: headerWithHelp(
-      'SUMMARY_REPORTS.AVG_REPLY_TIME',
-      'SUMMARY_REPORTS.HELP.AVG_REPLY_TIME'
-    ),
-    size: 160,
-    minSize: 140,
-    cell: info => displayCell(info.row.original.avgReplyTimeDisplay),
-  }),
-  columnHelper.accessor('resolutionsCount', {
-    header: () =>
-      h(ReportHelpLabel, {
-        label: t('SUMMARY_REPORTS.RESOLUTION_COUNT'),
-        help: t('SUMMARY_REPORTS.HELP.RESOLUTION_COUNT'),
-      }),
-    size: 160,
-    minSize: 140,
-    cell: info => displayCell(info.row.original.resolutionsCountDisplay),
-  }),
+  {
+    key: 'name',
+    label: t(`SUMMARY_REPORTS.${props.type.toUpperCase()}`),
+    sortKey: 'name',
+    priority: 'essential',
+    minWidth: 12,
+    name: true,
+    value: row => row.name,
+  },
+  {
+    key: 'rank',
+    label: t('SUMMARY_REPORTS.RANK'),
+    help: t('SUMMARY_REPORTS.HELP.RANK'),
+    sortKey: 'rank',
+    priority: 'useful',
+    numeric: true,
+    minWidth: 8,
+    maxWidth: 12,
+    value: row => row.rank,
+  },
+  column(
+    'conversationsCount',
+    'SUMMARY_REPORTS.CONVERSATIONS',
+    'SUMMARY_REPORTS.HELP.CONVERSATIONS',
+    { priority: 'essential' }
+  ),
+  column(
+    'sharePercent',
+    'SUMMARY_REPORTS.SHARE',
+    'SUMMARY_REPORTS.HELP.SHARE',
+    { priority: 'useful' }
+  ),
+  column(
+    'avgFirstResponseTime',
+    'SUMMARY_REPORTS.AVG_FIRST_RESPONSE_TIME',
+    'SUMMARY_REPORTS.HELP.AVG_FIRST_RESPONSE_TIME',
+    { priority: 'useful' }
+  ),
+  column(
+    'avgResolutionTime',
+    'SUMMARY_REPORTS.AVG_RESOLUTION_TIME',
+    'SUMMARY_REPORTS.HELP.AVG_RESOLUTION_TIME',
+    { priority: 'useful' }
+  ),
+  column(
+    'avgReplyTime',
+    'SUMMARY_REPORTS.AVG_REPLY_TIME',
+    'SUMMARY_REPORTS.HELP.AVG_REPLY_TIME',
+    { priority: 'extra' }
+  ),
+  column(
+    'resolutionsCount',
+    'SUMMARY_REPORTS.RESOLUTION_COUNT',
+    'SUMMARY_REPORTS.HELP.RESOLUTION_COUNT',
+    { priority: 'extra' }
+  ),
 ]);
-const nameColumnLabel = computed(
-  () => columns.value.find(column => column.accessorKey === 'name')?.header
-);
+const cardMetrics = [
+  ['SUMMARY_REPORTS.RANK', 'rank'],
+  ['SUMMARY_REPORTS.CONVERSATIONS', 'conversationsCountDisplay'],
+  ['SUMMARY_REPORTS.SHARE', 'sharePercentDisplay'],
+  ['SUMMARY_REPORTS.AVG_FIRST_RESPONSE_TIME', 'avgFirstResponseTimeDisplay'],
+  ['SUMMARY_REPORTS.AVG_RESOLUTION_TIME', 'avgResolutionTimeDisplay'],
+  ['SUMMARY_REPORTS.AVG_REPLY_TIME', 'avgReplyTimeDisplay'],
+  ['SUMMARY_REPORTS.RESOLUTION_COUNT', 'resolutionsCountDisplay'],
+];
+
+// Same list, same default order (most conversations first), kept per report.
+const route = useRoute();
+const state = useSessionStorage(`list-table:${route.path}:summary`, {
+  ...initialTableState(),
+  sort: 'conversationsCount',
+  order: '-',
+});
 
 const fetchReportsWithRetry = async () => {
   const params = {
@@ -268,56 +252,6 @@ const onFilterChange = updatedFilter => {
   businessHours.value = updatedFilter.businessHours;
   fetchAllData();
 };
-
-const table = useVueTable({
-  defaultColumn: {
-    sortingFn: useReportSorting(() => table.getState().sorting),
-    sortUndefined: false,
-    sortDescFirst: false,
-  },
-  get data() {
-    return tableData.value;
-  },
-  get columns() {
-    return columns.value;
-  },
-  state: {
-    get sorting() {
-      return sorting.value;
-    },
-  },
-  onSortingChange: updater => {
-    sorting.value =
-      typeof updater === 'function' ? updater(sorting.value) : updater;
-  },
-  enableSorting: true,
-  getCoreRowModel: getCoreRowModel(),
-  getSortedRowModel: getSortedRowModel(),
-});
-
-const sortOptions = computed(() => [
-  { value: 'rank', label: t('SUMMARY_REPORTS.RANK') },
-  { value: 'name', label: nameColumnLabel.value },
-  {
-    value: 'conversationsCount',
-    label: t('SUMMARY_REPORTS.CONVERSATIONS'),
-  },
-  { value: 'sharePercent', label: t('SUMMARY_REPORTS.SHARE') },
-  {
-    value: 'avgFirstResponseTime',
-    label: t('SUMMARY_REPORTS.AVG_FIRST_RESPONSE_TIME'),
-  },
-  {
-    value: 'avgResolutionTime',
-    label: t('SUMMARY_REPORTS.AVG_RESOLUTION_TIME'),
-  },
-  { value: 'avgReplyTime', label: t('SUMMARY_REPORTS.AVG_REPLY_TIME') },
-  { value: 'resolutionsCount', label: t('SUMMARY_REPORTS.RESOLUTION_COUNT') },
-]);
-const sortBy = computed({
-  get: () => table.getState().sorting[0]?.id || 'conversationsCount',
-  set: value => table.setSorting([{ id: value, desc: false }]),
-});
 
 const downloadReports = (exportFormat = 'csv') => {
   const dispatchMethods = {
@@ -353,67 +287,25 @@ defineExpose({ downloadReports });
     :disabled="isLoading"
     @filter-change="onFilterChange"
   />
-  <div class="mt-5 flex flex-col gap-3 md:hidden">
-    <ComboBox
-      id="summary-report-sort"
-      v-model="sortBy"
-      :options="sortOptions"
-      :aria-label="t('SETTINGS.SORT_BY')"
-      :allow-deselect="false"
-      class="w-full"
-    />
-    <ListCard
-      v-for="row in table.getRowModel().rows"
-      :key="row.original.id"
-      :title="row.original.name"
-      :subtitle="`${t('SUMMARY_REPORTS.RANK')} ${row.original.rank}`"
+  <div class="mt-5 flex min-h-0 flex-1 flex-col">
+    <ListTable
+      v-model:state="state"
+      :label="t(`SUMMARY_REPORTS.${type.toUpperCase()}`)"
+      :columns="columns"
+      :rows="tableData"
+      :is-loading="isLoading"
+      :search="searchByName"
     >
-      <template #title><SummaryReportLink :row="row" /></template>
-      <template #chips>
-        <InfoChip>
-          {{ t('SUMMARY_REPORTS.CONVERSATIONS') }}
-          {{ row.original.conversationsCountDisplay }}
-        </InfoChip>
-        <InfoChip>
-          {{ t('SUMMARY_REPORTS.SHARE') }}
-          {{ row.original.sharePercentDisplay }}
-        </InfoChip>
-        <InfoChip>
-          {{ t('SUMMARY_REPORTS.AVG_FIRST_RESPONSE_TIME') }}
-          {{ row.original.avgFirstResponseTimeDisplay }}
-        </InfoChip>
-        <InfoChip>
-          {{ t('SUMMARY_REPORTS.AVG_RESOLUTION_TIME') }}
-          {{ row.original.avgResolutionTimeDisplay }}
-        </InfoChip>
-        <InfoChip>
-          {{ t('SUMMARY_REPORTS.AVG_REPLY_TIME') }}
-          {{ row.original.avgReplyTimeDisplay }}
-        </InfoChip>
-        <InfoChip>
-          {{ t('SUMMARY_REPORTS.RESOLUTION_COUNT') }}
-          {{ row.original.resolutionsCountDisplay }}
-        </InfoChip>
+      <template #title="{ row }">
+        <SummaryReportLink :row="{ original: row }" />
       </template>
-    </ListCard>
-  </div>
-  <div
-    v-overlay-scrollbar
-    class="relative hidden flex-1 overflow-x-auto overflow-y-auto mt-5 shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2 md:block"
-  >
-    <Table :table="table" type="relaxed" />
-    <Transition
-      enter-active-class="transition-opacity duration-300 ease-out"
-      leave-active-class="transition-opacity duration-200 ease-in"
-      enter-from-class="opacity-0"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="isLoading"
-        class="absolute inset-0 z-10 flex items-center justify-center bg-n-alpha-black1/40"
-      >
-        <Spinner />
-      </div>
-    </Transition>
+      <template #card-status="{ row }">
+        <template v-for="[label, key] in cardMetrics" :key="key">
+          <span v-if="shown(row[key]) !== null" class="block truncate">
+            {{ t(label) }} {{ row[key] }}
+          </span>
+        </template>
+      </template>
+    </ListTable>
   </div>
 </template>
