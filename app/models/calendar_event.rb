@@ -93,7 +93,8 @@ class CalendarEvent < ApplicationRecord
   def enqueue_external_notice
     return unless previous_changes.key?('external_notice_revision')
 
-    Calendar::ExternalNotices::Scheduler.capture(self, created: previous_changes.key?('id'))
+    Calendar::ExternalNotices::Scheduler.capture(self, created: previous_changes.key?('id'),
+                                                       resource_change: previous_changes['calendar_resource_id'])
   end
 
   def advance_external_notice_revision

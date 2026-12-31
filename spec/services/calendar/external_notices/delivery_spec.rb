@@ -66,9 +66,14 @@ RSpec.describe Calendar::ExternalNotices::Delivery do
         event.update!(appointment_status: 'cancelled', deleted_at: Time.current)
       end
       described_class.new(queued).perform
-      expect(queued.reload.status).to eq('skipped')
-      expect(provider).not_to have_received(:send_message)
       expect(provider).not_to have_received(:send_template)
+      if kind == 'agenda'
+        expect(queued.reload.status).to eq('sent')
+        expect(queued.outgoing_content).to include('No tienes citas')
+      else
+        expect(queued.reload.status).to eq('skipped')
+        expect(provider).not_to have_received(:send_message)
+      end
     end
   end
 
@@ -217,10 +222,10 @@ RSpec.describe Calendar::ExternalNotices::Delivery do
     expect(notice.reload.answer).to be_nil
   end
 
-  it 'consumes external replies without opening a customer chat after notices are switched off' do
+  it 'leaves a message to the normal path after notices are switched off' do
     message = reply.except(:interactive).merge(type: 'text', text: { body: 'agenda' })
     resource.update!(external_notices_enabled: false)
-    expect(Calendar::ExternalNotices::Incoming.new(inbox: channel.inbox, message: message).perform).to be(true)
+    expect(Calendar::ExternalNotices::Incoming.new(inbox: channel.inbox, message: message).perform).to be(false)
     expect(notice.reload.answer).to be_nil
   end
 
@@ -286,6 +291,7 @@ RSpec.describe Calendar::ExternalNotices::Delivery do
 
   it 'deduplicates the daily schedule across repeated scheduler runs' do
     resource.update!(external_daily_agenda: true)
+    event
     travel_to(Time.iso8601('2030-01-15T07:05:00-05:00'))
     2.times { Calendar::ExternalAgendasJob.perform_now }
     expect(resource.external_notices.where(kind: 'daily').count).to eq(1)

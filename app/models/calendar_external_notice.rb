@@ -13,10 +13,8 @@ class CalendarExternalNotice < ApplicationRecord
     event = calendar_event
     return current_agenda? unless event
     return false if event.end_at <= Time.current
-    return false unless event.calendar_resource_id == calendar_resource_id
-    return false unless snapshot.fetch('revision') == event.external_notice_revision
 
-    kind == 'cancellation' ? event.discarded? : !event.discarded?
+    event.calendar_resource_id == calendar_resource_id ? current_for_owner?(event) : (kind == 'cancellation')
   end
 
   def outgoing_content = snapshot.fetch('body')
@@ -26,6 +24,12 @@ class CalendarExternalNotice < ApplicationRecord
   def attachments = []
 
   private
+
+  def current_for_owner?(event)
+    return false unless snapshot.fetch('revision') == event.external_notice_revision
+
+    kind == 'cancellation' ? event.discarded? : !event.discarded?
+  end
 
   def current_agenda?
     return false if kind == 'daily' && !calendar_resource.external_daily_agenda?

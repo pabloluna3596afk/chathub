@@ -55,6 +55,23 @@ RSpec.describe Captain::AppointmentSelection do
     expect(client).not_to have_received(:free_busy)
   end
 
+  it 'keeps the time buttons of two services apart and names the service and person in the proposal' do
+    other_service = account.calendar_services.create!(name: 'Otra', duration_minutes: 30)
+    other_service.calendar_service_resources.create!(account: account, calendar_resource: person)
+    values = [service, other_service].map do |item|
+      Captain::Tools::CheckAvailabilityTool.new(assistant).perform(context, calendar_service_id: item.id, from_date: '2030-01-15',
+                                                                            to_date: '2030-01-15')
+      Captain::QuickReplies.take(conversation)
+    end
+    expect(values.map { |items| items.pluck('value') }.reduce(:&)).to be_empty
+    expect(values.flatten.pluck('title').map(&:length).max).to be <= 20
+    expect(values.flatten.pluck('value').map(&:length).max).to be <= 200
+    first = values.first.first
+    expect(Captain::QuickReplies.choice(conversation, first['value'])).to include('calendar_service_id' => service.id)
+    proposed = Captain::Tools::ProposeAppointmentTool.new(assistant).perform(context, start: first['value'])
+    expect(proposed).to include('Consulta', 'Ana')
+  end
+
   it 'retries the same booking without another Google write' do
     tool = Captain::Tools::BookAppointmentTool.new(assistant)
     2.times { tool.perform(context, start: start, customer_confirmed: true) }

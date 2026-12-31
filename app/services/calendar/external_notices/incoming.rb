@@ -6,27 +6,28 @@ class Calendar::ExternalNotices::Incoming
     @message = message.with_indifferent_access
   end
 
+  # True only when the message belongs to the notices (an own button, a recognised answer to a notice or the word
+  # "agenda" while notices are on). Everything else follows the normal path and reaches the team.
   def perform
     payload = @message.dig(:interactive, :button_reply, :id) || @message.dig(:button, :payload)
     notice = notice_for(payload)
     resource = notice&.calendar_resource || registered_resource
-    return payload.to_s.start_with?(PREFIX) unless resource
-
-    process(resource, notice, payload)
-    true
+    captured = resource ? process(resource, notice, payload) : false
+    payload.to_s.start_with?(PREFIX) || captured
   end
 
   private
 
   def process(resource, notice, payload)
-    return unless resource.phone_number == sender && resource.external_inbox_id == @inbox.id
+    return false unless resource.phone_number == sender && resource.external_inbox_id == @inbox.id
+    return false unless Calendar::ExternalNotices::Scheduler.eligible?(resource)
 
     resource.with_lock { update_window(resource) }
-    return unless Calendar::ExternalNotices::Scheduler.eligible?(resource)
     return answer(notice, payload) if notice
-    return unless @message.dig(:text, :body).to_s.strip.casecmp?('agenda')
+    return false unless @message.dig(:text, :body).to_s.strip.casecmp?('agenda')
 
     Calendar::ExternalNotices::Scheduler.agenda(resource, key: "request:#{@message.fetch(:id)}", requested: true)
+    true
   end
 
   def sender
@@ -69,17 +70,21 @@ class Calendar::ExternalNotices::Incoming
 
   def answer(notice, payload)
     action = action_for(notice, payload)
-    return unless action
+    return false unless action
 
     if action == 'view'
-      return Calendar::ExternalNotices::Scheduler.agenda(notice.calendar_resource, key: "request:#{@message.fetch(:id)}",
-                                                                                   requested: true)
+      Calendar::ExternalNotices::Scheduler.agenda(notice.calendar_resource, key: "request:#{@message.fetch(:id)}", requested: true)
+    else
+      record_answer(notice, action)
     end
+    true
+  end
 
+  def record_answer(notice, action)
     notice.calendar_event.with_lock do
       notice.reload
-      return unless notice.current? && notice.calendar_event.start_at > Time.current
-      return if notice.answer == action
+      next unless notice.current? && notice.calendar_event.start_at > Time.current
+      next if notice.answer == action
 
       notify_team(notice) if action == 'decline'
       notice.update!(answer: action, answered_at: Time.current)

@@ -73,6 +73,13 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
     buttons = offer_buttons(conversation, tool_context, items, { yes_value => choice })
     log_tool_usage('propose_appointment', conversation_id: conversation.id, start: start_at.iso8601)
     translate("#{event ? 'propose_reschedule' : 'propose'}_#{buttons ? 'buttons' : 'text'}",
-              time: format_time(start_at), yes: translate("buttons.#{yes_button}"), other: translate('buttons.other_time'))
+              time: proposed_subject(start_at), yes: translate("buttons.#{yes_button}"), other: translate('buttons.other_time'))
+  end
+
+  # "jue 1 oct, 11:30 (Consulta · Ana)": the confirmation names the service and the person when there are any.
+  def proposed_subject(start_at)
+    selection = @booking_selection
+    names = [selection&.service&.name, selection&.person&.name].compact
+    names.empty? ? format_time(start_at) : "#{format_time(start_at)} (#{names.join(' · ')})"
   end
 end

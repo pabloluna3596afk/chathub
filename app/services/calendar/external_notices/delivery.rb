@@ -6,6 +6,8 @@ class Calendar::ExternalNotices::Delivery
   def perform
     @notice.with_lock do
       return unless @notice.status == 'pending'
+
+      return @notice.update!(status: 'skipped') if empty_daily_after_refresh?
       return @notice.update!(status: 'skipped') unless deliverable?
 
       @template = template_for_window
@@ -17,6 +19,18 @@ class Calendar::ExternalNotices::Delivery
   end
 
   private
+
+  # An agenda is rebuilt when it is sent, so an appointment that arrived after it was prepared is not lost.
+  # A daily agenda with nothing left for today is not sent; a requested one answers that there is nothing.
+  def empty_daily_after_refresh?
+    return false unless %w[daily agenda].include?(@notice.kind) && @notice.calendar_event_id.nil?
+
+    fresh = Calendar::ExternalNotices::Content.new(@notice).snapshot
+    return false unless fresh.dig('values', 'date') == @notice.snapshot.dig('values', 'date')
+
+    @notice.update!(snapshot: fresh)
+    @notice.kind == 'daily' && fresh.dig('values', 'count').to_i.zero?
+  end
 
   def deliverable?
     resource = @notice.calendar_resource.reload
