@@ -1,6 +1,13 @@
 <script setup>
 import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
 import { useI18n } from 'vue-i18n';
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
+import ContactAssigneeSelector from 'dashboard/components-next/Contacts/ContactAssigneeSelector.vue';
+import { dynamicTime } from 'shared/helpers/timeHelper';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 
 const props = defineProps({
@@ -10,7 +17,21 @@ const props = defineProps({
   },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const route = useRoute();
+const { isFeatureFlagEnabled, checkPermissions, checkInstallationType } =
+  usePolicy();
+const canOpenCompany = computed(
+  () =>
+    props.selectedContact.companyId &&
+    isFeatureFlagEnabled(FEATURE_FLAGS.COMPANIES) &&
+    checkPermissions(['administrator', 'agent']) &&
+    checkInstallationType([
+      INSTALLATION_TYPES.CLOUD,
+      INSTALLATION_TYPES.ENTERPRISE,
+    ])
+);
+const { contactOwnerEnabled } = useContactOwner();
 
 const additional = computed(
   () => props.selectedContact?.additionalAttributes || {}
@@ -84,89 +105,107 @@ const socialHref = profile => {
   return `https://${value}`;
 };
 
-// Identity + location context only once here (not repeated in the hero card).
 const rows = computed(() => {
   const contact = props.selectedContact;
+  const field = key => t(`CONTACTS_LAYOUT.DETAILS.FIELDS.${key}`);
   const items = [
+    { key: 'email', label: field('EMAIL'), value: contact?.email },
+    { key: 'phone', label: field('PHONE'), value: contact?.phoneNumber },
+    contactOwnerEnabled.value && { key: 'owner' },
     {
-      key: 'email',
-      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.EMAIL'),
-      value: contact?.email,
-    },
-    {
-      key: 'phone',
-      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.PHONE'),
-      value: contact?.phoneNumber,
+      key: 'company',
+      label: field('COMPANY'),
+      value: additional.value.companyName,
     },
     {
       key: 'document',
-      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.DOCUMENT'),
+      label: field('DOCUMENT'),
       value: contact?.documentNumber,
     },
     {
       key: 'identifier',
-      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.IDENTIFIER'),
+      label: field('IDENTIFIER'),
       value: contact?.identifier,
     },
-    {
-      key: 'company',
-      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.COMPANY'),
-      value: additional.value.companyName,
-    },
-    {
-      key: 'city',
-      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.CITY'),
-      value: additional.value.city,
-    },
+    { key: 'city', label: field('CITY'), value: additional.value.city },
     {
       key: 'country',
-      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.COUNTRY'),
+      label: field('COUNTRY'),
       value: additional.value.country || additional.value.countryCode,
     },
     {
       key: 'bio',
-      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.BIO'),
+      label: field('BIO'),
       value: additional.value.description,
       fullWidth: true,
     },
+    !socialProfiles.value.length && {
+      key: 'social',
+      label: field('SOCIAL'),
+      value: t('CONTACTS_LAYOUT.DETAILS.FIELDS.NO_VALUE'),
+      muted: true,
+    },
+    {
+      key: 'created',
+      label: field('CREATED'),
+      value: contact?.createdAt
+        ? dynamicTime(contact.createdAt, locale.value)
+        : '',
+    },
   ];
 
-  return items.filter(item => item.value);
+  return items.filter(item => item && (item.value || item.key === 'owner'));
 });
 </script>
 
 <template>
-  <section
-    class="rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 p-4 flex flex-col gap-5"
-  >
+  <section class="flex min-w-0 flex-col gap-4 border-t border-n-weak pt-4">
     <div>
       <h4 class="text-sm font-medium text-n-slate-12 mb-3">
         {{ t('CONTACTS_LAYOUT.DETAILS.SECTIONS.CONTACT_DATA') }}
       </h4>
 
-      <dl v-if="rows.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div
-          v-for="row in rows"
-          :key="row.key"
-          class="min-w-0 flex flex-col gap-0.5"
-          :class="{ 'sm:col-span-2': row.fullWidth }"
-        >
-          <dt class="text-xs text-n-slate-10">{{ row.label }}</dt>
-          <dd class="text-sm text-n-slate-12 break-words whitespace-pre-wrap">
-            {{ row.value }}
-          </dd>
-        </div>
+      <dl class="m-0 grid grid-cols-1 gap-3">
+        <template v-for="row in rows" :key="row.key">
+          <ContactAssigneeSelector
+            v-if="row.key === 'owner'"
+            row
+            :contact="selectedContact"
+          />
+          <div
+            v-else
+            class="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-2"
+          >
+            <dt class="text-xs text-n-slate-10">{{ row.label }}</dt>
+            <dd
+              class="m-0 text-sm break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
+              :class="row.muted ? 'text-n-slate-10' : 'text-n-slate-12'"
+            >
+              <RouterLink
+                v-if="row.key === 'company' && canOpenCompany"
+                class="ui-link"
+                :to="{
+                  name: 'companies_dashboard_show',
+                  params: {
+                    accountId: route.params.accountId,
+                    companyId: selectedContact.companyId,
+                  },
+                }"
+              >
+                {{ row.value }}
+              </RouterLink>
+              <template v-else>{{ row.value }}</template>
+            </dd>
+          </div>
+        </template>
       </dl>
-      <p v-else class="text-sm text-n-slate-11">
-        {{ t('CONTACTS_LAYOUT.DETAILS.EMPTY_CONTACT_DATA') }}
-      </p>
     </div>
 
-    <div class="pt-4 border-t border-n-weak">
+    <div v-if="socialProfiles.length" class="min-w-0">
       <h4 class="text-sm font-medium text-n-slate-12 mb-3">
         {{ t('CONTACTS_LAYOUT.DETAILS.SECTIONS.SOCIAL_PROFILES') }}
       </h4>
-      <ul v-if="socialProfiles.length" class="flex flex-wrap gap-2">
+      <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
         <li v-for="profile in socialProfiles" :key="profile.key">
           <a
             :href="socialHref(profile)"
@@ -186,9 +225,6 @@ const rows = computed(() => {
           </a>
         </li>
       </ul>
-      <p v-else class="text-sm text-n-slate-11">
-        {{ t('CONTACTS_LAYOUT.DETAILS.EMPTY_SOCIAL_PROFILES') }}
-      </p>
     </div>
   </section>
 </template>

@@ -55,7 +55,10 @@ describe('#actions', () => {
       axios.get.mockResolvedValue({ data: { payload: contactList[0] } });
       await actions.show({ commit }, { id: contactList[0].id });
       expect(commit.mock.calls).toEqual([
-        [types.SET_CONTACT_UI_FLAG, { isFetchingItem: true }],
+        [
+          types.SET_CONTACT_UI_FLAG,
+          { isFetchingItem: true, hasFetchItemError: false },
+        ],
         [types.SET_CONTACT_ITEM, contactList[0]],
         [types.SET_CONTACT_UI_FLAG, { isFetchingItem: false }],
       ]);
@@ -64,10 +67,33 @@ describe('#actions', () => {
       axios.get.mockRejectedValue({ message: 'Incorrect header' });
       await actions.show({ commit }, { id: contactList[0].id });
       expect(commit.mock.calls).toEqual([
-        [types.SET_CONTACT_UI_FLAG, { isFetchingItem: true }],
-        [types.SET_CONTACT_UI_FLAG, { isFetchingItem: false }],
+        [
+          types.SET_CONTACT_UI_FLAG,
+          { isFetchingItem: true, hasFetchItemError: false },
+        ],
+        [
+          types.SET_CONTACT_UI_FLAG,
+          { isFetchingItem: false, hasFetchItemError: true },
+        ],
       ]);
     });
+  });
+
+  it('does not replace the active contact loading state with a late failure from another contact', async () => {
+    let rejectFirst;
+    axios.get.mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          rejectFirst = reject;
+        })
+    );
+    axios.get.mockResolvedValueOnce({ data: { payload: contactList[0] } });
+    const first = actions.show({ commit }, { id: 9001 });
+    await actions.show({ commit }, { id: 9002 });
+    commit.mockClear();
+    rejectFirst(new Error('late error'));
+    await first;
+    expect(commit).not.toHaveBeenCalled();
   });
 
   describe('#active', () => {

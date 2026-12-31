@@ -301,7 +301,10 @@ RSpec.describe Captain::AssistantStatsBuilder do
   end
 
   describe '#period' do
+    # At noon UTC the account and the server share the day; near midnight they do not.
     it 'labels a day range and exposes its bounds' do
+      travel_to Time.zone.parse('2026-12-15 12:00')
+
       period = described_class.new(assistant, '30').period
 
       expect(period[:label]).to eq('the last 30 days')

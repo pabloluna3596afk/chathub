@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, watch, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -11,6 +11,7 @@ import {
 import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView.vue';
 import Media from 'dashboard/components-next/SharedAttachments/Media.vue';
 import Files from 'dashboard/components-next/SharedAttachments/Files.vue';
+import LoadErrorNotice from 'next/LoadErrorNotice.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
 const MEDIA_PEEK_LIMIT = 12;
@@ -67,20 +68,36 @@ const onJumpToMessage = attachment => {
   });
 };
 
-onMounted(() => {
-  store.dispatch('contacts/fetchAttachments', route.params.contactId);
-});
+const hasError = ref(false);
+const load = async () => {
+  hasError.value = false;
+  try {
+    await store.dispatch('contacts/fetchAttachments', route.params.contactId);
+  } catch {
+    hasError.value = true;
+  }
+};
+watch(() => route.params.contactId, load, { immediate: true });
 </script>
 
 <template>
-  <div class="px-6">
-    <div v-if="isFetching" class="flex justify-center p-3">
+  <div class="min-w-0">
+    <LoadErrorNotice
+      v-if="hasError"
+      :title="t('CONTACTS_LAYOUT.DETAILS.LOAD_ERROR')"
+      compact
+      @retry="load"
+    />
+    <div v-else-if="isFetching" class="flex justify-center p-3">
       <Spinner class="size-5" />
     </div>
-    <p v-else-if="!hasContent" class="p-3 text-sm text-center text-n-slate-11">
-      {{ t('CONVERSATION_SIDEBAR.SHARED_FILES.EMPTY') }}
+    <p v-else-if="!hasContent" class="text-sm text-n-slate-11">
+      {{ t('CONTACTS_LAYOUT.DETAILS.NO_MEDIA') }}
     </p>
-    <div v-else class="flex flex-col gap-5">
+    <div
+      v-else
+      class="flex flex-col gap-5 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
+    >
       <Media
         :attachments="attachments"
         :peek-limit="MEDIA_PEEK_LIMIT"
