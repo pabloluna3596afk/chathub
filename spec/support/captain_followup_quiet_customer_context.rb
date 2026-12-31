@@ -1,4 +1,4 @@
-# The quiet customer of RG3/RG8/RG10: closed by the follow-up on WhatsApp, with an approved paid template ready.
+# A quiet customer: closed by the follow-up on WhatsApp, with an approved paid template ready.
 RSpec.shared_context 'with a quiet WhatsApp customer closed by the follow-up' do
   let(:templates) do
     [{ 'name' => 'volver_a_hablar', 'language' => 'es', 'status' => 'approved', 'category' => 'UTILITY', 'namespace' => 'ns',
