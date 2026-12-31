@@ -39,10 +39,12 @@ module Concerns::Toolable
     return endpoint_url if endpoint_url.blank?
 
     context = params.deep_stringify_keys.merge(drops)
-    head, tail = split_url_template(endpoint_url)
+    head, tail = Variables::AddressTemplate.split(endpoint_url)
     return render_template(tail, context, path: 'endpoint_url', encoding: :url) if head.empty?
 
-    render_template(head, context, path: 'endpoint_url') + render_template(tail, context, path: 'endpoint_url', encoding: :url)
+    rendered_head = render_template(head, context, path: 'endpoint_url')
+    Variables::AddressTemplate.check_host!(head, rendered_head)
+    rendered_head + render_template(tail, context, path: 'endpoint_url', encoding: :url)
   end
 
   def tool_parameter_definitions(base_class)
@@ -52,7 +54,8 @@ module Concerns::Toolable
   def build_request_body(params, drops: {})
     return nil if request_template.blank?
 
-    render_template(request_template, params.deep_stringify_keys.merge(drops), path: 'request_template', encoding: :json)
+    template = Variables::JsonBodyTemplate.prepare(request_template)
+    render_template(template, params.deep_stringify_keys.merge(drops), path: 'request_template')
   end
 
   def build_auth_headers
@@ -116,17 +119,6 @@ module Concerns::Toolable
 
   def render_template(template, context, path:, encoding: nil)
     Variables::DeliveryRenderer.new(drops: context, output_encoding: encoding).render(template, path: path)
-  end
-
-  # The scheme and host are left as written (they may come from a variable);
-  # values inserted after them are encoded for the address.
-  def split_url_template(template)
-    masked = template.gsub(/\{\{.*?\}\}|\{%.*?%\}/m) { |tag| 'X' * tag.length }
-    head_length = masked[%r{\A[^/?#]*(?://[^/?#]*)?}].length
-    head = template[0, head_length]
-    return ['', template] if head.include?('{%')
-
-    [head, template[head_length..]]
   end
 
   def parse_response_body(body)
