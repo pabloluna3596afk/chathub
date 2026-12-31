@@ -119,6 +119,7 @@ RSpec.describe 'External notice settings', type: :request do
     before do
       service = account.calendar_services.create!(name: 'Consulta', duration_minutes: 30)
       service.calendar_service_resources.create!(account: account, calendar_resource: resource)
+      connection.update!(access_token: 'local', access_token_expires_at: 2.hours.from_now)
       client = instance_double(Integrations::GoogleCalendar::Client, free_busy: { 'doctor' => [] }, list_events: [])
       allow(Integrations::GoogleCalendar::Client).to receive(:new).and_return(client)
     end
