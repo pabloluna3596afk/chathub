@@ -1,6 +1,19 @@
-import { shallowMount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import Index from './Index.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+
+const state = vi.hoisted(() => ({ store: null }));
+vi.mock('dashboard/composables/store', async () => {
+  const { computed } = await import('vue');
+  return {
+    useStore: () => state.store,
+    useMapGetter: key => computed(() => state.store.getters[key]),
+  };
+});
+vi.mock('vue-router', () => ({ useRoute: () => ({ path: '/settings/sla' }) }));
+beforeEach(() => sessionStorage.clear());
 
 vi.mock('@vueuse/core', async importOriginal => {
   const { ref } = await import('vue');
@@ -39,8 +52,19 @@ const slas = [
   },
 ];
 
-const mountIndex = (dispatch, records = slas) =>
-  shallowMount(Index, {
+const mountIndex = (dispatch, records = slas) => {
+  state.store = {
+    dispatch,
+    getters: {
+      'globalConfig/isOnChatwootCloud': false,
+      'accounts/isFeatureEnabledonAccount': () => true,
+      'sla/getSLA': records,
+      'sla/getUIFlags': { isFetching: false },
+      getCurrentUser: { type: 'User' },
+      getCurrentAccountId: 5,
+    },
+  };
+  return mount(Index, {
     global: {
       renderStubDefaultSlot: true,
       stubs: {
@@ -54,6 +78,10 @@ const mountIndex = (dispatch, records = slas) =>
           template: '<div />',
         },
         CompactTable: false,
+        ListTable: false,
+        ListToolbar: true,
+        PaginationFooter: true,
+        CompactTableActions: true,
         WootModal: { template: '<div><slot/></div>' },
         WootDeleteModal: {
           name: 'WootDeleteModal',
@@ -78,6 +106,7 @@ const mountIndex = (dispatch, records = slas) =>
       },
     },
   });
+};
 
 describe('SLA responsive list', () => {
   it('keeps the mobile cards and desktop table on the filtered SLA list', async () => {
@@ -113,7 +142,7 @@ describe('SLA responsive list', () => {
     expect(table.props('rows')).toEqual(slas);
 
     await wrapper
-      .getComponent({ name: 'BaseSettingsHeader' })
+      .getComponent(ListToolbar)
       .vm.$emit('update:searchQuery', 'standard');
     await wrapper.vm.$nextTick();
     cards = wrapper.findAll('[data-compact-card]');
@@ -123,13 +152,19 @@ describe('SLA responsive list', () => {
     wrapper.unmount();
   });
 
-  it('shows an em dash for empty thresholds', () => {
+  it('leaves empty thresholds blank', () => {
     const [sla] = slas;
     const wrapper = mountIndex(vi.fn().mockResolvedValue(), [
       { ...sla, first_response_time_threshold: null },
     ]);
 
-    expect(wrapper.get('[data-compact-card]').text()).toContain('—');
+    const column = wrapper
+      .getComponent(CompactTable)
+      .props('columns')
+      .find(item => item.key === 'first_response_time_threshold');
+    expect(column.value({ first_response_time_threshold: null })).toBe('');
+    expect(wrapper.get('[data-compact-card]').text()).not.toContain('—');
+    expect(wrapper.findComponent(ListTable).exists()).toBe(true);
     wrapper.unmount();
   });
 

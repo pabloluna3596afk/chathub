@@ -6,7 +6,7 @@ import { enUS, es } from 'date-fns/locale';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { formatDate, isActiveImport } from '../importStatus';
-import { importSourceFor } from '../importSources';
+import { importSourceLabel } from '../importSources';
 
 const props = defineProps({
   dataImport: {
@@ -54,7 +54,7 @@ const items = computed(() => [
     key: 'source',
     icon: 'i-lucide-plug',
     label: t('DATA_IMPORTS.DETAIL.SOURCE'),
-    value: importSourceFor(props.dataImport).label,
+    value: importSourceLabel(props.dataImport, t),
   },
   {
     key: 'import_types',

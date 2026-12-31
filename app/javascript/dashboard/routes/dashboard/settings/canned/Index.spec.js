@@ -40,6 +40,12 @@ vi.mock('dashboard/composables/store', () => ({
     })[key],
 }));
 
+const listTableStub = {
+  name: 'ListTable',
+  props: ['rows', 'columns', 'search'],
+  template: '<div><slot name="body" :rows="rows" /></div>',
+};
+
 describe('canned response settings', () => {
   it('passes account-locale labels and custom attributes to the card wall', () => {
     const i18n = createI18n({
@@ -54,6 +60,7 @@ describe('canned response settings', () => {
           SettingsLayout: {
             template: '<div><slot name="header"/><slot name="body"/></div>',
           },
+          ListTable: listTableStub,
           ToolCards: false,
         },
       },
@@ -66,6 +73,15 @@ describe('canned response settings', () => {
     );
     expect(labels['account.name']).toBe('Nombre de la cuenta');
     expect(labels["contact.custom_attribute['plan']"]).toBe('Plan');
+    const filters = wrapper
+      .findComponent({ name: 'ListTable' })
+      .props('columns')
+      .filter(column => column.filter);
+    expect(filters.map(column => column.key)).toEqual([
+      'category',
+      'visibility',
+      'approval_status',
+    ]);
     wrapper.unmount();
   });
 
@@ -82,6 +98,7 @@ describe('canned response settings', () => {
           SettingsLayout: {
             template: '<div><slot name="header"/><slot name="body"/></div>',
           },
+          ListTable: listTableStub,
           ToolCards: false,
         },
       },

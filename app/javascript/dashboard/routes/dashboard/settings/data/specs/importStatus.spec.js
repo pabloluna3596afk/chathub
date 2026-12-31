@@ -117,3 +117,16 @@ describe('importStatus', () => {
     });
   });
 });
+
+describe('importStatusLabel', () => {
+  it('translates known statuses and keeps the raw value as fallback', async () => {
+    const { importStatusLabel } = await import('../importStatus');
+    const messages = { 'DATA_IMPORTS.STATUS.processing': 'En proceso' };
+    const t = key => messages[key];
+    const te = key => key in messages;
+
+    expect(importStatusLabel('processing', t, te)).toBe('En proceso');
+    expect(importStatusLabel('brand_new', t, te)).toBe('brand new');
+    expect(importStatusLabel(undefined, t, te)).toBe('-');
+  });
+});

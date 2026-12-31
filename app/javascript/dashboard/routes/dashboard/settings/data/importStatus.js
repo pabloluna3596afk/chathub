@@ -65,6 +65,12 @@ export const importStageKey = dataImport => {
 
 export const formatStatus = value => value?.replaceAll('_', ' ') || '-';
 
+// Known statuses are translated; an unknown one falls back to its raw value.
+export const importStatusLabel = (status, t, te) => {
+  const key = `DATA_IMPORTS.STATUS.${status}`;
+  return status && te(key) ? t(key) : formatStatus(status);
+};
+
 export const sourceObjectLabel = record =>
   [record.source_object_type, record.source_object_id]
     .filter(Boolean)

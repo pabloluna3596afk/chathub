@@ -202,6 +202,8 @@
       "SELECT_PLACEHOLDER": "Choose option",
       "DATE_PLACEHOLDER": "Choose date",
       "VALUE_PLACEHOLDER": "Enter value"
-    }
+    },
+    "COUNT": "{n} rule | {n} rules",
+    "DELETE_CONFIRM": "Remove “{name}”? This rule will no longer be enforced."
   }
 }

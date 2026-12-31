@@ -10,11 +10,10 @@ import { isVoiceCallEnabled } from 'dashboard/helper/inbox';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useCallHistoryStore } from 'dashboard/stores/callHistory';
 
-import CallListItem from 'dashboard/components-next/Calls/CallListItem.vue';
+import CallsTable from 'dashboard/components-next/Calls/CallsTable.vue';
 import CallsEmptyState from 'dashboard/components-next/Calls/CallsEmptyState.vue';
 import CallsFilterBar from 'dashboard/components-next/Calls/CallsFilterBar.vue';
 import { CALL_ACTIVITY_PARAMS } from 'dashboard/components-next/Calls/constants';
-import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
 const RESULTS_PER_PAGE = 25;
@@ -146,31 +145,18 @@ onMounted(async () => {
         :show-assignee="isAdmin"
       />
     </header>
-    <main v-overlay-scrollbar class="flex-1 px-6 overflow-y-auto">
-      <div class="w-full">
-        <div v-if="isFetching" class="flex items-center justify-center py-16">
-          <Spinner :size="24" />
-        </div>
-        <div
-          v-else-if="!calls.length"
-          class="flex items-center justify-center py-16"
-        >
-          <span class="text-base text-n-slate-11">
-            {{ t('CALLS_PAGE.EMPTY_STATE') }}
-          </span>
-        </div>
-        <template v-else>
-          <CallListItem v-for="call in calls" :key="call.id" :call="call" />
-        </template>
-      </div>
-    </main>
-    <footer v-if="calls.length" class="sticky bottom-0 shrink-0">
-      <PaginationFooter
+    <main
+      v-overlay-scrollbar
+      class="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4"
+    >
+      <CallsTable
+        :calls="calls"
+        :total="meta.count || 0"
         :current-page="currentPage"
-        :total-items="meta.count"
-        :items-per-page="RESULTS_PER_PAGE"
-        @update:current-page="onPageChange"
+        :page-size="RESULTS_PER_PAGE"
+        :is-loading="isFetching"
+        @page-change="onPageChange"
       />
-    </footer>
+    </main>
   </section>
 </template>

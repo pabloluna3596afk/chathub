@@ -837,12 +837,24 @@
       "DESCRIPTION": "Export your contacts and conversations out of this account. This workflow is coming soon.",
       "COMING_SOON": "Coming soon"
     },
+    "STATUS": {
+      "pending": "Pending",
+      "processing": "Processing",
+      "completed": "Completed",
+      "completed_with_errors": "Completed with errors",
+      "failed": "Failed",
+      "abandoned": "Abandoned"
+    },
+    "SOURCES": {
+      "FILE": "File"
+    },
     "TABLE": {
       "TITLE": "Recent imports",
       "EMPTY": "No imports yet",
       "EMPTY_DESCRIPTION": "Start an import to bring your existing customer history into this account.",
       "NEW_IMPORT": "Import",
-      "COUNT": "{count} imports",
+      "COUNT": "{n} import | {n} imports",
+      "SEARCH_PLACEHOLDER": "Search imports",
       "UNNAMED": "Untitled import",
       "IMPORTED_COUNT": "{count} imported",
       "VIEW": "View import",

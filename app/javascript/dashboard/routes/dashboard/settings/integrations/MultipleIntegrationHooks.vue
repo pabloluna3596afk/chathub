@@ -1,12 +1,11 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useIntegrationHook } from 'dashboard/composables/useIntegrationHook';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import { useI18n } from 'vue-i18n';
 import BaseSettingsHeader from 'dashboard/routes/dashboard/settings/components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from 'dashboard/routes/dashboard/settings/components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 
 const props = defineProps({
   integrationId: {
@@ -27,7 +26,6 @@ const { integration, isHookTypeInbox, hasConnectedHooks } = useIntegrationHook(
 );
 
 const globalConfig = useMapGetter('globalConfig/get');
-const searchQuery = ref('');
 
 const hooks = computed(() => {
   if (!hasConnectedHooks.value) {
@@ -39,27 +37,30 @@ const hooks = computed(() => {
     ...hook,
     id: hook.id,
     properties: visibleProperties.map(property =>
-      hook.settings[property] ? hook.settings[property] : '--'
+      hook.settings[property] ? hook.settings[property] : ''
     ),
   }));
 });
 
-const filteredHooks = computed(() => {
-  const query = searchQuery.value?.trim() || '';
-  if (!query) return hooks.value;
-  const lowerQuery = query.toLowerCase();
-  return (
-    hooks.value?.filter(hook =>
-      hook.properties?.some(prop => prop?.toLowerCase().includes(lowerQuery))
-    ) || []
-  );
-});
-
 const inboxName = hook => (hook.inbox ? hook.inbox.name : '');
+const searchHooks = (items, query) => {
+  const lowerQuery = query.toLocaleLowerCase();
+  return items.filter(hook =>
+    [...hook.properties, inboxName(hook)].some(value =>
+      String(value).toLocaleLowerCase().includes(lowerQuery)
+    )
+  );
+};
+
 const columns = computed(() => {
   const result = (integration.value.visible_properties || []).map(
     (property, index) => ({
       key: property,
+      sortKey: property,
+      priority: index === 0 ? 'essential' : 'useful',
+      minWidth: 14,
+      name: true,
+      subtitle: index > 0,
       label: property,
       value: row => row.properties[index],
     })
@@ -67,13 +68,28 @@ const columns = computed(() => {
   if (isHookTypeInbox.value)
     result.push({
       key: 'inbox',
+      priority: 'useful',
+      minWidth: 12,
+      maxWidth: 20,
+      name: true,
+      subtitle: true,
       sortKey: 'inbox',
       label: t('INTEGRATION_APPS.LIST.INBOX'),
       value: inboxName,
+      filter: {
+        value: inboxName,
+        options: [...new Set(hooks.value.map(inboxName))].map(name => ({
+          value: name,
+          label: name,
+        })),
+      },
     });
   if (!result.length)
     result.push({
       key: 'name',
+      priority: 'essential',
+      minWidth: 14,
+      name: true,
       label: integration.value.name,
       value: () => integration.value.name,
     });
@@ -92,7 +108,6 @@ const rowActions = () => [
 <template>
   <div v-overlay-scrollbar class="flex flex-col flex-1 gap-4 overflow-auto">
     <BaseSettingsHeader
-      v-model:search-query="searchQuery"
       :title="integration.name || ''"
       :description="
         $t(
@@ -102,11 +117,6 @@ const rowActions = () => [
       "
       :feature-name="integrationId"
       :back-button-label="$t('INTEGRATION_SETTINGS.HEADER')"
-      :search-placeholder="$t('INTEGRATION_APPS.SEARCH_PLACEHOLDER')"
-      :count="filteredHooks.length"
-      :total-label="
-        hooks.length ? $t('INTEGRATION_APPS.COUNT', { n: hooks.length }) : ''
-      "
     >
       <template #actions>
         <SettingsHeaderAction
@@ -116,33 +126,33 @@ const rowActions = () => [
         />
       </template>
     </BaseSettingsHeader>
-    <div class="w-full">
-      <CompactTable
-        v-if="hasConnectedHooks"
-        local-sort
-        :label="integration.name"
-        :columns="columns"
-        :rows="filteredHooks"
-        :row-label="rowLabel"
-        :row-actions="rowActions"
-        @action="({ row }) => $emit('delete', row)"
-      >
-        <template v-if="searchQuery.trim()" #empty>
-          <ListNoResults :query="searchQuery" @clear="searchQuery = ''" />
-        </template>
-        <template #title="{ row }">{{ rowLabel(row) }}</template>
-        <template #meta="{ row }">
-          {{ row.properties.join(' / ')
-          }}<span v-if="isHookTypeInbox"> &middot; {{ inboxName(row) }}</span>
-        </template>
-      </CompactTable>
-      <p v-else class="flex flex-col items-center justify-center h-full">
+    <ListTable
+      :search="searchHooks"
+      :search-placeholder="$t('INTEGRATION_APPS.SEARCH_PLACEHOLDER')"
+      :count-label="count => t('INTEGRATION_APPS.COUNT', { n: count })"
+      :state-key="integrationId"
+      :empty-message="
+        $t('INTEGRATION_APPS.NO_HOOK_CONFIGURED', {
+          integrationId: integration.id,
+        })
+      "
+      :label="integration.name"
+      :columns="columns"
+      :rows="hooks"
+      :row-label="rowLabel"
+      :row-actions="rowActions"
+      @action="({ row }) => $emit('delete', row)"
+    >
+      <template #title="{ row }">{{ rowLabel(row) }}</template>
+      <template #meta="{ row }">
         {{
-          $t('INTEGRATION_APPS.NO_HOOK_CONFIGURED', {
-            integrationId: integration.id,
-          })
+          columns
+            .slice(1)
+            .map(column => column.value(row))
+            .filter(Boolean)
+            .join(' / ')
         }}
-      </p>
-    </div>
+      </template>
+    </ListTable>
   </div>
 </template>
