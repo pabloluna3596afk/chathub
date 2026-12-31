@@ -1,7 +1,7 @@
 # Negocios ficticios para la evaluación: cada uno con su cuenta, su bandeja de WhatsApp (Meta simulado) y su
 # asistente conectado, como en un cliente real. Todo se crea en la base de pruebas; ningún dato es real.
 class Captain::Eval::Laboratory
-  Business = Struct.new(:vertical, :account, :assistant, :inbox, keyword_init: true)
+  Business = Struct.new(:vertical, :account, :assistant, :inbox, :agenda, :messaging, :staff, keyword_init: true)
 
   FAKE_PHONE_BASE = 593_990_000_000
   attr_reader :businesses
@@ -40,7 +40,11 @@ class Captain::Eval::Laboratory
     assistant = vertical['configured'] == false ? default_assistant(account) : configured_assistant(account, vertical)
     inbox = create_inbox(account, vertical.fetch('vertical'), number)
     CaptainInbox.create!(captain_assistant: assistant, inbox: inbox)
-    Business.new(vertical: vertical.fetch('vertical'), account: account, assistant: assistant, inbox: inbox)
+    business = Business.new(vertical: vertical.fetch('vertical'), account: account, assistant: assistant, inbox: inbox)
+    business.agenda = Captain::Eval::Agenda.install(business) if vertical['agenda']
+    business.messaging = Captain::Eval::Messaging.install(business) if vertical['messaging']
+    business.staff = Captain::Eval::Staff.new(business)
+    business
   end
 
   def create_account(vertical, number)
@@ -78,8 +82,8 @@ class Captain::Eval::Laboratory
   def create_inbox(account, vertical, number)
     channel = Channel::Whatsapp.new(
       account: account, phone_number: "+#{FAKE_PHONE_BASE + number}", provider: 'whatsapp_cloud',
-      provider_config: { 'api_key' => 'laboratorio-sin-valor', 'phone_number_id' => "lab-phone-#{vertical}",
-                         'business_account_id' => "lab-waba-#{vertical}", 'source' => 'embedded_signup' }
+      provider_config: { 'api_key' => 'laboratorio-sin-valor', 'phone_number_id' => "8100000000#{number}",
+                         'business_account_id' => "9100000000#{number}", 'source' => 'embedded_signup' }
     )
     # Sin llamadas a Meta al crear el canal: ni sincronizar plantillas ni validar credenciales.
     channel.define_singleton_method(:sync_templates) { nil }
