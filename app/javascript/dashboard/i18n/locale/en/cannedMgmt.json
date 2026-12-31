@@ -42,7 +42,6 @@
       "404_AGENT": "You have no canned responses yet. Create one — an administrator must approve it before you can use it in chats.",
       "TITLE": "Manage canned responses",
       "DESC": "Canned Responses are predefined reply templates which can be used to quickly send out replies to conversations.",
-      "ATTACHMENTS": "{n} attachment | {n} attachments",
       "TABLE_HEADER": {
         "SHORT_CODE": "Short code",
         "CONTENT": "Content",
@@ -95,11 +94,6 @@
         "SUCCESS_MESSAGE_PENDING": "Canned response submitted. An administrator must approve it before it can be used in chats.",
         "ERROR_MESSAGE": "Could not connect to Woot server. Please try again."
       }
-    },
-    "VIEW": {
-      "TITLE": "Canned response",
-      "BUTTON": "View",
-      "CLOSE": "Close"
     },
     "EDIT": {
       "TITLE": "Edit canned response",
@@ -230,6 +224,12 @@
       "unknown_attribute": "Attribute"
     },
     "CARDS": {
+      "SHOW_MORE": "Show more",
+      "SHOW_LESS": "Show less",
+      "CREATED_BY": "Created",
+      "APPROVED_BY": "Approved",
+      "COPY": "Copy",
+      "COPIED": "Copied",
       "COPY_TEXT": "Copy text",
       "TEXT_COPIED": "Text copied"
     },

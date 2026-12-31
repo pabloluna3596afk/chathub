@@ -42,7 +42,6 @@
       "404_AGENT": "Aún no tienes respuestas. Crea una: un administrador debe aprobarla antes de usarla en chats.",
       "TITLE": "Administrar respuestas rápidas",
       "DESC": "Las respuestas rápidas son plantillas de respuesta que pueden usarse para enviar respuestas rápidamente en conversaciones.",
-      "ATTACHMENTS": "{n} adjunto | {n} adjuntos",
       "TABLE_HEADER": {
         "SHORT_CODE": "Código corto",
         "CONTENT": "Contenido",
@@ -95,11 +94,6 @@
         "SUCCESS_MESSAGE_PENDING": "Respuesta enviada. Un administrador debe aprobarla antes de usarla en chats.",
         "ERROR_MESSAGE": "No se pudo conectar al servidor. Inténtalo de nuevo."
       }
-    },
-    "VIEW": {
-      "TITLE": "Respuesta rápida",
-      "BUTTON": "Ver",
-      "CLOSE": "Cerrar"
     },
     "EDIT": {
       "TITLE": "Editar respuesta rápida",
@@ -230,6 +224,12 @@
       }
     },
     "CARDS": {
+      "SHOW_MORE": "Ver más",
+      "SHOW_LESS": "Ver menos",
+      "CREATED_BY": "Creó",
+      "APPROVED_BY": "Aprobó",
+      "COPY": "Copiar",
+      "COPIED": "Copiado",
       "COPY_TEXT": "Copiar texto",
       "TEXT_COPIED": "Texto copiado"
     },

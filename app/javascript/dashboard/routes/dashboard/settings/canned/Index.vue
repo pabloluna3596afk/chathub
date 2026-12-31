@@ -1,13 +1,12 @@
 <script setup>
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
-import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { plainCannedContent } from './plainCannedContent';
+import CannedResponseAttachments from './CannedResponseAttachments.vue';
+import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
-import { useMediaQuery } from '@vueuse/core';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import { computed, defineAsyncComponent, onMounted, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -24,9 +23,6 @@ provide('compactActionMenu', true);
 
 const AddCanned = defineAsyncComponent(() => import('./AddCanned.vue'));
 const EditCanned = defineAsyncComponent(() => import('./EditCanned.vue'));
-const CannedResponseView = defineAsyncComponent(
-  () => import('./CannedResponseView.vue')
-);
 
 defineOptions({
   name: 'CannedResponseSettings',
@@ -43,16 +39,12 @@ const customAttributes = useMapGetter('attributes/getAttributes');
 const showAddPopup = ref(false);
 const loading = ref({});
 const showEditPopup = ref(false);
-const showViewPopup = ref(false);
 const showDeleteConfirmationPopup = ref(false);
 const showRejectPopup = ref(false);
 const rejectionReason = ref('');
 const responseToReject = ref(null);
 const activeResponse = ref({});
 const cannedResponseAPI = ref({ message: '' });
-
-// Hidden columns would be lost on a phone: show every row as a card there.
-const isPhone = useMediaQuery('(max-width: 767px)');
 
 const records = computed(() => getters.getSortedCannedResponses.value('asc'));
 const normalizeCategory = value =>
@@ -108,67 +100,16 @@ const matchesVisibility = (item, value) =>
     ? item.created_by_id === currentUser.value?.id
     : item.visibility === 'global';
 
-const canEditItem = item =>
-  isAdmin.value ||
-  (item.visibility !== 'global' &&
-    item.created_by_id === currentUser.value?.id);
-
-const accountT = key => t(key, currentAccount.value?.locale || 'en');
-
-const formatDate = value => {
-  if (!value) return t('CANNED_MGMT.TRACE.NOT_AVAILABLE');
-  return new Intl.DateTimeFormat(currentAccount.value?.locale || 'en', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(value));
-};
-
-const personName = person => person?.available_name || person?.email || '';
-const trace = (person, date) =>
-  person ? `${personName(person)} · ${formatDate(date)}` : '';
-
-const statusLabel = item =>
-  ({
-    pending: accountT('CANNED_MGMT.STATUS_LABEL.pending'),
-    approved: accountT('CANNED_MGMT.STATUS_LABEL.approved'),
-    rejected: accountT('CANNED_MGMT.STATUS_LABEL.rejected'),
-  })[item.approval_status] || '';
-
-const visibilityLabel = item =>
-  ({
-    personal: accountT('CANNED_MGMT.VISIBILITY_ICON_LABEL.personal'),
-    global: accountT('CANNED_MGMT.VISIBILITY_ICON_LABEL.global'),
-  })[item.visibility] || '';
-
-const STATUS_ICONS = {
-  pending: 'i-lucide-clock text-n-amber-11',
-  approved: 'i-lucide-circle-check text-n-teal-11',
-  rejected: 'i-lucide-circle-x text-n-ruby-9',
-};
-const VISIBILITY_ICONS = {
-  global: 'i-lucide-building-2 text-n-brand',
-  personal: 'i-lucide-user-round text-n-slate-11',
-};
-
 const columns = computed(() => [
   {
     key: 'short_code',
     sortKey: 'short_code',
     label: t('CANNED_MGMT.LIST.TABLE_HEADER.SHORT_CODE'),
-    priority: 'essential',
-    minWidth: 14,
-    name: true,
   },
   {
     key: 'category',
     sortKey: 'category',
     label: t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY'),
-    priority: 'useful',
-    minWidth: 8,
-    maxWidth: 12,
-    value: row => row.category || '',
     ...(categoryOptions.value.length && {
       filter: {
         icon: 'i-lucide-tags',
@@ -182,10 +123,6 @@ const columns = computed(() => [
     key: 'visibility',
     sortKey: 'visibility',
     label: t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY'),
-    priority: 'useful',
-    minWidth: 8,
-    maxWidth: 12,
-    value: visibilityLabel,
     filter: {
       icon: 'i-lucide-eye',
       options: visibilityOptions.value,
@@ -196,10 +133,6 @@ const columns = computed(() => [
     key: 'approval_status',
     sortKey: 'approval_status',
     label: t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS'),
-    priority: 'useful',
-    minWidth: 8,
-    maxWidth: 12,
-    value: statusLabel,
     ...(isAdmin.value && {
       filter: {
         icon: 'i-lucide-circle-check',
@@ -213,20 +146,12 @@ const columns = computed(() => [
     sortKey: 'created_at',
     sortValue: row => Date.parse(row.created_at) || 0,
     label: t('CANNED_MGMT.TRACE.CREATED'),
-    priority: 'extra',
-    minWidth: 12,
-    maxWidth: 16,
-    value: row => trace(row.created_by, row.created_at),
   },
   {
     key: 'reviewed_by',
     sortKey: 'reviewed_at',
     sortValue: row => Date.parse(row.reviewed_at) || 0,
     label: t('CANNED_MGMT.TRACE.REVIEWED'),
-    priority: 'extra',
-    minWidth: 14,
-    maxWidth: 16,
-    value: row => trace(row.reviewed_by, row.reviewed_at),
   },
 ]);
 
@@ -239,15 +164,12 @@ const searchRecords = (items, query) =>
 
 const listActions = computed(() => [
   {
-    key: 'view',
-    label: t('CANNED_MGMT.VIEW.BUTTON'),
-    icon: 'i-lucide-eye',
-    visible: item => !canEditItem(item),
-  },
-  {
-    key: 'copy',
-    label: t('CANNED_MGMT.CARDS.COPY_TEXT'),
-    icon: 'i-lucide-copy',
+    key: 'edit',
+    label: t('CANNED_MGMT.EDIT.BUTTON_TEXT'),
+    visible: item =>
+      isAdmin.value ||
+      (item.visibility !== 'global' &&
+        item.created_by_id === currentUser.value?.id),
   },
   {
     key: 'duplicate',
@@ -298,18 +220,15 @@ const listActions = computed(() => [
     label: t('CANNED_MGMT.DELETE.BUTTON_TEXT'),
     variant: 'danger',
     icon: 'i-lucide-trash-2',
-    visible: canEditItem,
+    visible: item =>
+      isAdmin.value ||
+      (item.visibility !== 'global' &&
+        item.created_by_id === currentUser.value?.id),
   },
 ]);
-const rowActions = row =>
-  listActions.value
-    .filter(action => !action.visible || action.visible(row))
-    .map(({ key, label, icon }) => ({
-      action: key,
-      label,
-      icon,
-      disabled: !!loading.value[row.id],
-    }));
+const cardActions = computed(() =>
+  listActions.value.filter(action => action.key !== 'edit')
+);
 
 const uiFlags = computed(() => getters.getUIFlags.value);
 
@@ -367,15 +286,6 @@ const openEditPopup = response => {
 const hideEditPopup = () => {
   showEditPopup.value = false;
 };
-const openViewPopup = response => {
-  activeResponse.value = response;
-  showViewPopup.value = true;
-};
-const hideViewPopup = () => {
-  showViewPopup.value = false;
-};
-const openRow = row =>
-  canEditItem(row) ? openEditPopup(row) : openViewPopup(row);
 
 const openDeletePopup = response => {
   showDeleteConfirmationPopup.value = true;
@@ -463,6 +373,18 @@ const confirmRejection = async () => {
   responseToReject.value = null;
 };
 
+const formatDate = value => {
+  if (!value) return t('CANNED_MGMT.TRACE.NOT_AVAILABLE');
+  return new Intl.DateTimeFormat(currentAccount.value?.locale || 'en', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(value));
+};
+
+const accountT = key => t(key, currentAccount.value?.locale || 'en');
+
 const variableLabels = computed(() => {
   const labels = {
     'contact.name': accountT('CANNED_MGMT.VARIABLES.contact_name'),
@@ -515,6 +437,19 @@ const variableLabels = computed(() => {
   return labels;
 });
 
+const cardStatusLabel = item =>
+  ({
+    pending: accountT('CANNED_MGMT.STATUS_LABEL.pending'),
+    approved: accountT('CANNED_MGMT.STATUS_LABEL.approved'),
+    rejected: accountT('CANNED_MGMT.STATUS_LABEL.rejected'),
+  })[item.approval_status];
+
+const cardVisibilityLabel = item =>
+  ({
+    personal: accountT('CANNED_MGMT.VISIBILITY_ICON_LABEL.personal'),
+    global: accountT('CANNED_MGMT.VISIBILITY_ICON_LABEL.global'),
+  })[item.visibility];
+
 const uniqueShortCode = baseCode => {
   const taken = new Set(records.value.map(item => item.short_code));
   let candidate = `${baseCode}_copy`;
@@ -553,18 +488,8 @@ const duplicateCanned = async item => {
   }
 };
 
-const copyCanned = async item => {
-  try {
-    await navigator.clipboard.writeText(item.content || '');
-    useAlert(t('CANNED_MGMT.CARDS.TEXT_COPIED'));
-  } catch (error) {
-    useAlert(t('CANNED_MGMT.EDIT.API.ERROR_MESSAGE'));
-  }
-};
-
-const handleListAction = ({ action, row: item }) => {
-  if (action === 'view') openViewPopup(item);
-  if (action === 'copy') copyCanned(item);
+const handleListAction = ({ action, item }) => {
+  if (action === 'edit') openEditPopup(item);
   if (action === 'duplicate') duplicateCanned(item);
   if (action === 'approve-global') approveResponse(item, 'global');
   if (action === 'approve-personal') approveResponse(item, 'personal');
@@ -611,64 +536,47 @@ const handleListAction = ({ action, row: item }) => {
         :search="searchRecords"
         :search-placeholder="$t('CANNED_MGMT.SEARCH_PLACEHOLDER')"
         :count-label="count => $t('CANNED_MGMT.COUNT', { n: count })"
-        :row-label="row => row.short_code"
-        :row-actions="rowActions"
-        :empty-message="emptyListMessage"
-        clickable
-        :stacked="isPhone"
-        @row-click="openRow"
-        @action="handleListAction"
       >
-        <template #title-note="{ row }">
-          <span
-            class="inline-flex min-w-0 items-center gap-1.5 text-n-slate-11"
+        <template #body="{ rows }">
+          <!-- Cards are a deliberate product decision: do not turn them into table rows. -->
+          <ToolCards
+            :items="rows"
+            :actions="cardActions"
+            title-key="short_code"
+            content-key="content"
+            status-key="approval_status"
+            :empty-message="$t('CANNED_MGMT.NO_RESULTS')"
+            :more-options-label="$t('CANNED_MGMT.MORE_OPTIONS')"
+            :show-more-label="$t('CANNED_MGMT.CARDS.SHOW_MORE')"
+            :show-less-label="$t('CANNED_MGMT.CARDS.SHOW_LESS')"
+            :edit-label="$t('CANNED_MGMT.EDIT.BUTTON_TEXT')"
+            :copy-label="$t('CANNED_MGMT.CARDS.COPY_TEXT')"
+            :copied-label="$t('CANNED_MGMT.CARDS.TEXT_COPIED')"
+            :creator-label="$t('CANNED_MGMT.CARDS.CREATED_BY')"
+            :reviewer-label="$t('CANNED_MGMT.CARDS.APPROVED_BY')"
+            :created-at="item => formatDate(item.created_at)"
+            :reviewed-at="item => formatDate(item.reviewed_at)"
+            :variable-labels="variableLabels"
+            :can-edit="
+              item =>
+                isAdmin ||
+                (item.visibility !== 'global' &&
+                  item.created_by_id === currentUser?.id)
+            "
+            separate-metadata
+            show-state-labels
+            :status-label="cardStatusLabel"
+            :visibility-label="cardVisibilityLabel"
+            @edit="openEditPopup"
+            @action="handleListAction"
           >
-            <span class="truncate">{{
-              plainCannedContent(row.content, variableLabels)
-            }}</span>
-            <span
-              v-if="row.files?.length"
-              class="inline-flex shrink-0 items-center gap-0.5"
-              :title="
-                $t('CANNED_MGMT.LIST.ATTACHMENTS', { n: row.files.length })
-              "
-            >
-              <Icon icon="i-lucide-paperclip" class="size-3.5" />
-              {{ row.files.length }}
-            </span>
-          </span>
-        </template>
-        <template #cell-visibility="{ row }">
-          <span class="inline-flex items-center gap-1.5">
-            <span
-              class="size-3.5 shrink-0"
-              :class="VISIBILITY_ICONS[row.visibility]"
-              aria-hidden="true"
-            />
-            {{ visibilityLabel(row) }}
-          </span>
-        </template>
-        <template #cell-approval_status="{ row }">
-          <span class="inline-flex items-center gap-1.5">
-            <span
-              class="size-3.5 shrink-0"
-              :class="STATUS_ICONS[row.approval_status]"
-              aria-hidden="true"
-            />
-            {{ statusLabel(row) }}
-          </span>
-        </template>
-        <template #card-status="{ row }">
-          <span class="block truncate">
-            {{ plainCannedContent(row.content, variableLabels) }}
-          </span>
-          <span class="block truncate">
-            {{
-              [row.category, visibilityLabel(row), statusLabel(row)]
-                .filter(Boolean)
-                .join(' · ')
-            }}
-          </span>
+            <template #attachments="{ item }">
+              <CannedResponseAttachments
+                v-if="item.files?.length"
+                :files="item.files"
+              />
+            </template>
+          </ToolCards>
         </template>
       </ListTable>
     </template>
@@ -689,13 +597,6 @@ const handleListAction = ({ action, row: item }) => {
       :inline-images="activeResponse.inline_images"
       :categories="categories"
       :on-close="hideEditPopup"
-    />
-
-    <CannedResponseView
-      v-if="showViewPopup"
-      :canned-response="activeResponse"
-      :variable-labels="variableLabels"
-      @close="hideViewPopup"
     />
 
     <woot-delete-modal
