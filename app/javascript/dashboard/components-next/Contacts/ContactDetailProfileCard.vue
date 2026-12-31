@@ -74,7 +74,7 @@ const handleAvatarDelete = () => {
             {{ nameDecoration }}
           </span>
         </h3>
-        <p class="mt-1 text-xs text-n-slate-11">
+        <p v-if="lastActivityAt" class="mt-1 text-xs text-n-slate-11">
           {{
             t('CONTACTS_LAYOUT.DETAILS.LAST_ACTIVITY', { date: lastActivityAt })
           }}

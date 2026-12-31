@@ -9,6 +9,7 @@ import ContactsDetailsLayout from 'dashboard/components-next/Contacts/ContactsDe
 import LoadErrorNotice from 'next/LoadErrorNotice.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ContactDetails from 'dashboard/components-next/Contacts/Pages/ContactDetails.vue';
+import ContactConversationColumnMenu from 'dashboard/components-next/Contacts/ContactsSidebar/ContactConversationColumnMenu.vue';
 import ContactNotes from 'dashboard/components-next/Contacts/ContactsSidebar/ContactNotes.vue';
 import ContactHistory from 'dashboard/components-next/Contacts/ContactsSidebar/ContactHistory.vue';
 import ContactMedia from 'dashboard/components-next/Contacts/ContactsSidebar/ContactMedia.vue';
@@ -52,6 +53,10 @@ const conversations = useMapGetter(
 );
 const conversationId = computed(
   () => conversations.value(route.params.contactId)?.[0]?.id || null
+);
+
+const hasConversations = computed(
+  () => (conversations.value(route.params.contactId) || []).length > 0
 );
 
 const contactDetailsRef = ref(null);
@@ -226,10 +231,20 @@ watch(
               <h4 class="text-sm font-medium text-n-slate-12">
                 {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.HISTORY') }}
               </h4>
-              <ContactConversationMetrics
-                :selected-contact="selectedContact"
-                compact
-              />
+              <div class="flex min-w-0 max-w-full items-center gap-2">
+                <div
+                  class="min-w-0 overflow-x-auto [scrollbar-width:none] [&>div]:w-max [&>div]:flex-nowrap"
+                >
+                  <ContactConversationMetrics
+                    :selected-contact="selectedContact"
+                    compact
+                  />
+                </div>
+                <ContactConversationColumnMenu
+                  v-if="hasConversations"
+                  class="shrink-0"
+                />
+              </div>
             </div>
             <ContactHistory />
           </section>
@@ -240,11 +255,7 @@ watch(
             <h4 class="text-sm font-medium text-n-slate-12">
               {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.MEDIA') }}
             </h4>
-            <div
-              class="min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
-            >
-              <ContactMedia />
-            </div>
+            <ContactMedia />
           </section>
         </div>
       </div>

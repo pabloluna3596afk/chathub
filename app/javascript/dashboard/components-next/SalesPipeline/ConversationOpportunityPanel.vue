@@ -112,7 +112,14 @@ watch(
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 text-sm text-n-slate-11">
+  <div
+    class="text-sm text-n-slate-11"
+    :class="
+      contactView
+        ? 'flex flex-wrap items-center justify-between gap-x-3 gap-y-1'
+        : 'flex flex-col gap-2'
+    "
+  >
     <div
       v-if="!opportunity && (ui.isFetchingRecord || ui.isFetchingPipeline)"
       role="status"
@@ -145,27 +152,35 @@ watch(
     />
     <template v-if="contactView && pipelineReady && opportunity">
       <div
-        class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
+        class="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
       >
         <button
           type="button"
-          class="min-w-0 flex-1 text-start"
+          class="flex min-w-0 flex-1 items-start gap-2 text-start"
           @click="detailsDialog.open()"
         >
-          <span class="block break-words text-sm font-medium text-n-slate-12"
-            >{{
-              opportunity.title || $t('CONTACTS_LAYOUT.DETAILS.CURRENT_SALE')
-            }}
-            · {{ money(opportunity.amount, opportunity.currency) }}</span
-          >
-          <span v-if="opportunity.title" class="text-xs text-n-slate-11">{{
-            $t('CONTACTS_LAYOUT.DETAILS.CURRENT_SALE')
-          }}</span>
+          <span
+            class="i-lucide-trending-up mt-0.5 size-4 shrink-0 text-n-slate-11"
+          />
+          <span class="min-w-0">
+            <span class="block break-words text-sm font-medium text-n-slate-12"
+              >{{
+                opportunity.title || $t('CONTACTS_LAYOUT.DETAILS.CURRENT_SALE')
+              }}
+              · {{ money(opportunity.amount, opportunity.currency) }}</span
+            >
+            <span
+              v-if="opportunity.title"
+              class="block text-xs text-n-slate-11"
+              >{{ $t('CONTACTS_LAYOUT.DETAILS.CURRENT_SALE') }}</span
+            >
+          </span>
         </button>
         <div class="min-w-0 flex-1">
           <StageStepper
             :stages="stages"
             :stage-id="opportunity.stage.id"
+            brand-progress
             disabled
           />
         </div>

@@ -79,9 +79,11 @@ defineExpose({ openForm });
     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
       <h4 v-if="contactId" class="text-sm font-medium text-n-slate-12">
         {{ $t('CONTACTS_LAYOUT.DETAILS.TASKS') }}
-        <span v-if="!hasError && !isLoading" class="text-xs text-n-slate-11">{{
-          total
-        }}</span>
+        <span
+          v-if="!hasError && !isLoading"
+          class="ms-1 text-xs font-normal text-n-slate-11"
+          >{{ total }}</span
+        >
       </h4>
       <div v-if="!hideCreateButton && (!contactId || conversationId)">
         <Button

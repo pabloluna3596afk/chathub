@@ -115,14 +115,17 @@ const onDelete = () => {
 <template>
   <div
     v-if="compact"
-    class="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-center gap-2 group/attribute"
+    class="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-2 group/attribute [&_[role=button]]:!min-h-5"
   >
-    <span class="text-xs text-n-slate-11 [overflow-wrap:anywhere]">
+    <span class="text-xs text-n-slate-10 [overflow-wrap:anywhere]">
       {{ attribute.attributeDisplayName }}
     </span>
     <div class="flex min-w-0 items-center gap-1">
       <component
         :is="CurrentAttributeComponent"
+        v-bind="
+          CurrentAttributeComponent === DateAttribute ? { short: true } : {}
+        "
         :attribute="attribute"
         :is-editing-view="isEditingView && !isReadOnly"
         :read-only="isReadOnly"

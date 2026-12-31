@@ -6,6 +6,7 @@ const props = defineProps({
   stages: { type: Array, required: true },
   stageId: { type: Number, required: true },
   disabled: { type: Boolean, default: false },
+  brandProgress: { type: Boolean, default: false },
 });
 const emit = defineEmits(['move', 'win']);
 const openStages = computed(() =>
@@ -73,7 +74,13 @@ const navigate = (event, index) => {
     >
       <span
         class="block h-[0.3125rem] w-full rounded-full"
-        :class="index <= currentIndex ? activeColor : 'bg-n-slate-5'"
+        :class="
+          index <= currentIndex
+            ? brandProgress
+              ? 'bg-n-blue-9'
+              : activeColor
+            : 'bg-n-slate-5'
+        "
       />
     </button>
   </div>

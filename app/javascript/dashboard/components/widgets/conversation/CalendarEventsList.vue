@@ -233,7 +233,10 @@ defineExpose({ refresh: loadEvents, openCreate });
         />
       </div>
     </template>
-    <div v-else-if="!hasEvents" class="flex justify-center p-4">
+    <div
+      v-else-if="!hasEvents && !(contactView && !connections.length)"
+      :class="contactView ? 'py-1' : 'flex justify-center p-4'"
+    >
       <p class="text-sm text-n-slate-11">
         {{
           contactView
@@ -254,58 +257,86 @@ defineExpose({ refresh: loadEvents, openCreate });
           v-overlay-scrollbar
           class="max-h-[300px] overflow-y-auto list-none m-0 p-0"
         >
-          <li
-            v-for="event in upcomingEvents"
-            :key="event.id"
-            :class="contactView ? 'py-1' : 'px-4 py-3'"
-          >
-            <button
-              type="button"
-              class="w-full rounded-md p-2 text-start"
-              :class="
-                contactView
-                  ? 'hover:bg-n-alpha-2'
-                  : calendarEventStyle(event).surface
-              "
-              :disabled="contactView && !Object.hasOwn(event, 'read_only')"
-              @click="openEvent(event)"
+          <template v-for="event in upcomingEvents" :key="event.id">
+            <li
+              v-if="contactView"
+              class="border-0 border-b border-solid border-n-weak last:border-b-0"
             >
-              <p class="flex items-center gap-1.5 text-sm text-n-slate-12">
-                <span class="flex-1 truncate">{{ event.summary }}</span>
-                <AppointmentOriginLogo :origin="event.origin" />
-                <AppointmentCreatorAvatar :creator="event.creator" />
-              </p>
-              <p
-                v-if="appointmentStatusKey(event)"
-                class="mt-0.5 text-[10px] font-medium uppercase tracking-wide"
-                :class="calendarEventStyle(event).text"
+              <button
+                type="button"
+                class="flex w-full min-w-0 items-start justify-between gap-2 rounded-md !px-0 py-2 text-start hover:bg-n-alpha-2"
+                :disabled="!Object.hasOwn(event, 'read_only')"
+                @click="openEvent(event)"
               >
-                {{
-                  $t(
-                    `CONVERSATION_SIDEBAR.CALENDAR.STATUS.${appointmentStatusKey(event)}`
-                  )
-                }}
-              </p>
-              <p
-                v-if="invitationStatusKey(event)"
-                class="text-[10px] text-n-slate-11"
-                data-testid="invitation-status"
+                <span class="min-w-0">
+                  <span class="block truncate text-ctl text-n-slate-12">{{
+                    event.summary
+                  }}</span>
+                  <span class="block text-xs text-n-slate-11">{{
+                    formatEventWhen(event.start, locale)
+                  }}</span>
+                </span>
+                <span
+                  v-if="appointmentStatusKey(event)"
+                  class="shrink-0 whitespace-nowrap text-xs"
+                  :class="calendarEventStyle(event).text"
+                >
+                  {{
+                    $t(
+                      `CONVERSATION_SIDEBAR.CALENDAR.STATUS.${appointmentStatusKey(event)}`
+                    )
+                  }}
+                </span>
+              </button>
+            </li>
+            <li v-else class="px-4 py-3">
+              <button
+                type="button"
+                class="w-full rounded-md p-2 text-start"
+                :class="calendarEventStyle(event).surface"
+                :disabled="contactView && !Object.hasOwn(event, 'read_only')"
+                @click="openEvent(event)"
               >
-                {{
-                  $t(
-                    `CONVERSATION_SIDEBAR.CALENDAR.INVITATION.${invitationStatusKey(event)}`
-                  )
-                }}
-              </p>
-              <p class="text-xs text-n-slate-11">
-                {{ formatEventWhen(event.start, locale) }}
-              </p>
-            </button>
-          </li>
+                <p class="flex items-center gap-1.5 text-sm text-n-slate-12">
+                  <span class="flex-1 truncate">{{ event.summary }}</span>
+                  <AppointmentOriginLogo :origin="event.origin" />
+                  <AppointmentCreatorAvatar :creator="event.creator" />
+                </p>
+                <p
+                  v-if="appointmentStatusKey(event)"
+                  class="mt-0.5 text-[10px] font-medium uppercase tracking-wide"
+                  :class="calendarEventStyle(event).text"
+                >
+                  {{
+                    $t(
+                      `CONVERSATION_SIDEBAR.CALENDAR.STATUS.${appointmentStatusKey(event)}`
+                    )
+                  }}
+                </p>
+                <p
+                  v-if="invitationStatusKey(event)"
+                  class="text-[10px] text-n-slate-11"
+                  data-testid="invitation-status"
+                >
+                  {{
+                    $t(
+                      `CONVERSATION_SIDEBAR.CALENDAR.INVITATION.${invitationStatusKey(event)}`
+                    )
+                  }}
+                </p>
+                <p class="text-xs text-n-slate-11">
+                  {{ formatEventWhen(event.start, locale) }}
+                </p>
+              </button>
+            </li>
+          </template>
         </ul>
       </section>
       <section v-if="pastEvents.length">
-        <h5 class="px-4 pt-3 pb-1 m-0 text-xs font-medium text-n-slate-11">
+        <h5
+          class="m-0 text-xs font-medium text-n-slate-11"
+          :class="contactView ? 'pt-3 pb-1' : 'px-4 pt-3 pb-1'"
+        >
           {{ $t('CONVERSATION_SIDEBAR.CALENDAR.PAST') }}
         </h5>
         <ul
@@ -315,8 +346,10 @@ defineExpose({ refresh: loadEvents, openCreate });
           <li
             v-for="event in pastEvents"
             :key="event.id"
-            class="px-4 py-2"
-            :class="{ 'bg-n-ruby-3/40': isCancelledEvent(event) }"
+            :class="[
+              contactView ? 'py-1' : 'px-4 py-2',
+              { 'bg-n-ruby-3/40': isCancelledEvent(event) },
+            ]"
           >
             <button
               type="button"

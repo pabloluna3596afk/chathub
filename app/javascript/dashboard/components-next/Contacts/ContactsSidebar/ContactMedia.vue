@@ -91,10 +91,13 @@ watch(() => route.params.contactId, load, { immediate: true });
     <div v-else-if="isFetching" class="flex justify-center p-3">
       <Spinner class="size-5" />
     </div>
-    <p v-else-if="!hasContent" class="p-3 text-sm text-center text-n-slate-11">
-      {{ t('CONVERSATION_SIDEBAR.SHARED_FILES.EMPTY') }}
+    <p v-else-if="!hasContent" class="text-sm text-n-slate-11">
+      {{ t('CONTACTS_LAYOUT.DETAILS.NO_MEDIA') }}
     </p>
-    <div v-else class="flex flex-col gap-5">
+    <div
+      v-else
+      class="flex flex-col gap-5 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
+    >
       <Media
         :attachments="attachments"
         :peek-limit="MEDIA_PEEK_LIMIT"

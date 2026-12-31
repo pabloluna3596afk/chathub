@@ -82,8 +82,8 @@ watch(
       :active-ordering="sortState.activeOrdering"
       @update:sort="handleSort"
     />
-    <p v-else class="px-4 py-8 text-sm leading-6 text-center text-n-slate-11">
-      {{ t('CONTACTS_LAYOUT.SIDEBAR.HISTORY.EMPTY_STATE') }}
+    <p v-else class="text-sm text-n-slate-11">
+      {{ t('CONTACTS_LAYOUT.DETAILS.NO_CONVERSATIONS') }}
     </p>
   </div>
 </template>

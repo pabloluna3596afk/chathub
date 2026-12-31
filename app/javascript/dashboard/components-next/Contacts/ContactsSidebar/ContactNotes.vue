@@ -196,8 +196,12 @@ useKeyboardEvents(keyboardEvents);
         @observed="loadMoreNotes"
       />
     </div>
-    <p v-else class="px-6 py-6 text-sm leading-6 text-center text-n-slate-11">
-      {{ t('CONTACTS_LAYOUT.SIDEBAR.NOTES.EMPTY_STATE') }}
+    <p v-else class="text-sm text-n-slate-11" :class="{ 'px-6': !compact }">
+      {{
+        compact
+          ? t('CONTACTS_LAYOUT.DETAILS.NO_NOTES')
+          : t('CONTACTS_LAYOUT.SIDEBAR.NOTES.EMPTY_STATE')
+      }}
     </p>
 
     <Dialog
