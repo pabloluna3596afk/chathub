@@ -11,6 +11,7 @@ module Enterprise::MessageTemplates::HookExecutionService
     track_captain_eligibility
     return if conversation.assignee_id.present?
 
+    return captain_plan_lost unless conversation.account.feature_enabled?('captain_integration')
     return captain_unavailable unless inbox.captain_active?
     # Captain only answers the conversations assigned to it: any other reply would be generated and then discarded.
     return unless Captain::Conversation::TurnAuthority.owned?(conversation, inbox.captain_assistant)
@@ -58,6 +59,11 @@ module Enterprise::MessageTemplates::HookExecutionService
     return perform_handoff if conversation.pending?
 
     create_unavailable_note if first_customer_message?
+  end
+
+  # The plan no longer includes Captain: a conversation it was answering would stay pending and mute.
+  def captain_plan_lost
+    Captain::Conversation::PlanLossHandoffJob.hand_off(conversation) if conversation.pending?
   end
 
   def first_customer_message?
