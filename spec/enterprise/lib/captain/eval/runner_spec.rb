@@ -53,8 +53,8 @@ RSpec.describe Captain::Eval::Runner do
     end
 
     it 'reports pending cases without running them' do
-      _result, data = perform(env: { 'IDS' => 'citas-A1,citas-07' })
-      expect(data['cases'].find { |item| item['id'] == 'citas-A1' }).to include('status' => 'pending', 'attempts' => [])
+      _result, data = perform(env: { 'IDS' => 'citas-S5,citas-07' })
+      expect(data['cases'].find { |item| item['id'] == 'citas-S5' }).to include('status' => 'pending', 'attempts' => [])
       expect(data['totals']).to include('pending' => 1, 'executed' => 1)
     end
 

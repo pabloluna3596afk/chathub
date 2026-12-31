@@ -7,9 +7,9 @@ RSpec.describe Captain::Eval::Suite do
   it 'loads the four laboratory businesses with every case' do
     suite = described_class.new
     expect(suite.verticals.pluck('vertical')).to match_array(%w[citas nuevo servicios tienda])
-    expect(suite.cases.size).to eq(81)
-    expect(suite.pending.size).to eq(31)
-    expect(suite.cases.pluck('id').uniq.size).to eq(81)
+    expect(suite.cases.size).to eq(85)
+    expect(suite.pending.size).to eq(2)
+    expect(suite.cases.pluck('id').uniq.size).to eq(85)
   end
 
   it 'keeps the unconfigured business without assistant data' do
@@ -66,5 +66,20 @@ RSpec.describe Captain::Eval::Suite do
         expect { described_class.new(directory: directory) }.to raise_error(described_class::InvalidSuite)
       end
     end
+  end
+
+  it 'accepts waits and attachments as turns and tools with parameters in the simulated answer' do
+    item = data['cases'].find { |candidate| candidate['id'] == 'citas-V1' }
+    expect(item['turns'].first).to include('media' => 'audio')
+    expect(data['cases'].find { |candidate| candidate['id'] == 'citas-S1' }['turns'].last).to eq('wait' => '130m')
+    expect(described_class.new(ids: 'citas-V1,citas-S1').cases.size).to eq(2)
+  end
+
+  it 'rejects a wait without units and an unknown attachment' do
+    item = data['cases'].find { |candidate| candidate['id'] == 'citas-S1' }
+    item['turns'] = ['hola', { 'wait' => 'mucho' }]
+    expect(validation_error(data)).to match(/turns/)
+    item['turns'] = [{ 'media' => 'video' }]
+    expect(validation_error(data)).to match(/turns/)
   end
 end

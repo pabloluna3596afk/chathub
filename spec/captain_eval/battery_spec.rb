@@ -7,7 +7,11 @@ RSpec.describe 'Batería de Captain (IA simulada)' do # rubocop:disable RSpec/De
   after { CaptainEval::Simulation.active = nil }
 
   def failure_reasons(item)
-    item['attempts'].flat_map { |attempt| Array(attempt['checks']).reject { |check| check['passed'] }.pluck('reason') << attempt['error'] }.compact
+    item['attempts'].flat_map do |attempt|
+      failed = Array(attempt['checks']).reject { |check| check['passed'] }.pluck('reason')
+      failed + [attempt['error'],
+                ("herramientas=#{attempt['tools']} respuesta=#{attempt['response'].to_s[0, 160]} hechos=#{attempt['effects']}" if failed.any?)]
+    end.compact
   end
 
   it 'pasa todos los casos ejecutables y deja los pendientes a la vista' do
@@ -15,7 +19,8 @@ RSpec.describe 'Batería de Captain (IA simulada)' do # rubocop:disable RSpec/De
     data = JSON.parse(File.read(result[:json]))
     failed = data['cases'].select { |item| item['status'] == 'fail' }
     detail = failed.map { |item| "#{item['id']}: #{failure_reasons(item).join('; ')}" }
-    expect(detail).to be_empty
+    raise "Casos que fallan:\n#{detail.join("\n")}" if detail.any? # el texto completo, sin recortar
+
     expect(data['totals']).to include('failed' => 0)
     expect(data['totals']['executed']).to be > 30
   end

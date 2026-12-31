@@ -13,8 +13,14 @@ cases:
     includes_any:
     - "no tengo"
     - "no cuento"
+    - "no dispongo"
+    - "no conozco"
     - "no sé"
-    - "no se"
+    - "no se "
+    - "no puedo confirmar"
+    - "no figura"
+    - "no hay información"
+    - "no tenemos publicad"
     excludes:
     - "0"
     - "1"

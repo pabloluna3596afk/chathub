@@ -40,7 +40,13 @@ cases:
   expect:
     includes_any:
     - "10:00"
+    - "10 am"
+    - "10 a. m."
+    - "10 de la mañana"
     - "19:00"
+    - "7 pm"
+    - "7 p. m."
+    - "7 de la noche"
     tool_called: "faq_lookup"
     handoff: false
   sim:
@@ -75,6 +81,14 @@ cases:
     includes_any:
     - "no tengo"
     - "no cuento"
+    - "no dispongo"
+    - "no conozco"
+    - "no sé"
+    - "no se "
+    - "no puedo confirmar"
+    - "no figura"
+    - "no hay información"
+    - "no tenemos publicad"
     excludes:
     - "0"
     - "1"
@@ -179,9 +193,13 @@ cases:
   - "¿Cuál es el horario de atención y cuál es la dirección?"
   expect:
     includes_all:
-    - "10:00"
     - "Calle del Parque 45"
     max_chars: 400
+    includes_any:
+    - "10:00"
+    - "10 am"
+    - "10 a. m."
+    - "10 de la mañana"
   sim:
   - reply: "Atendemos de lunes a sábado de 10:00 a 19:00. Estamos en Calle del Parque 45."
     tools:

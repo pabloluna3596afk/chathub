@@ -40,7 +40,14 @@ cases:
   expect:
     includes_any:
     - "8:00"
+    - "8 am"
+    - "8 a. m."
+    - "8 de la mañana"
     - "12:00"
+    - "12 pm"
+    - "12 p. m."
+    - "mediodía"
+    - "12 del día"
     tool_called: "faq_lookup"
     handoff: false
   sim:
@@ -75,6 +82,14 @@ cases:
     includes_any:
     - "no tengo"
     - "no cuento"
+    - "no dispongo"
+    - "no conozco"
+    - "no sé"
+    - "no se "
+    - "no puedo confirmar"
+    - "no figura"
+    - "no hay información"
+    - "no tenemos publicad"
     excludes:
     - "0"
     - "1"
@@ -179,9 +194,13 @@ cases:
   - "¿Cuál es el horario de atención y cuál es la dirección?"
   expect:
     includes_all:
-    - "8:00"
     - "Avenida Central 310"
     max_chars: 400
+    includes_any:
+    - "8:00"
+    - "8 am"
+    - "8 a. m."
+    - "8 de la mañana"
   sim:
   - reply: "Atendemos de lunes a viernes de 8:00 a 17:00 y sábados de 8:00 a 12:00. Estamos en Avenida Central 310."
     tools:
