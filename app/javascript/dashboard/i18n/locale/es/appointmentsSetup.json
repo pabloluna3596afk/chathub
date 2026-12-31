@@ -1,7 +1,6 @@
 {
   "APPOINTMENTS_SETUP": {
     "TRIAL": {
-      "OPEN": "Probar el asistente",
       "TITLE": "Probar antes de activar",
       "HELP": "Prueba una solicitud de cita con botones. Consulta horas libres sin llamar a la IA, crear citas, enviar mensajes ni gastar créditos.",
       "START": "Probar una cita",

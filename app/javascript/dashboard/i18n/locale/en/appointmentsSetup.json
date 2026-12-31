@@ -1,7 +1,6 @@
 {
   "APPOINTMENTS_SETUP": {
     "TRIAL": {
-      "OPEN": "Try the assistant",
       "TITLE": "Try before activating",
       "HELP": "Test an appointment request with buttons. It checks available times without an AI call, creating appointments, sending messages or using credits.",
       "START": "Try an appointment",
