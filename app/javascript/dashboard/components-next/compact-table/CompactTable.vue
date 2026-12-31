@@ -21,6 +21,7 @@ import { useTableTooltip } from './useTableTooltip';
  * Columns may declare priority (essential/useful/extra), minWidth in rem, and
  * subtitle for identifying data to keep below the name when hidden. The first
  * one is the name of the row: it stays in place when scrolling sideways and opens it.
+ * `grow` makes a column take the leftover width instead of the name column;
  * `numeric` aligns to the end; `tabular` only gives every digit the same width.
  * `srOnlyLabel` hides the header text visually (keeps it for screen readers).
  * `help` adds an explanation to the header, shown in the table's own tooltip.
@@ -218,10 +219,13 @@ const MIN_WIDTH = {
   12: 'min-w-48',
   14: 'min-w-56',
 };
-const columnClass = (column, primaryColumn = false) =>
-  contentSized.value
-    ? [MIN_WIDTH[column.minWidth], primaryColumn ? 'w-full max-w-0' : 'w-px']
-    : column.class;
+// A column may take the leftover width (`grow`) instead of the name column.
+const growing = computed(() => visibleColumns.value.some(c => c.grow));
+const columnClass = (column, primaryColumn = false) => {
+  if (!contentSized.value) return column.class;
+  const absorbs = growing.value ? column.grow : primaryColumn;
+  return [MIN_WIDTH[column.minWidth], absorbs ? 'w-full max-w-0' : 'w-px'];
+};
 watch(
   () =>
     (!isMobile.value || !props.mobileCards) &&

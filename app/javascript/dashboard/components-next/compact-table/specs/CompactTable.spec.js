@@ -265,6 +265,21 @@ describe('CompactTable', () => {
     wrapper.unmount();
   });
 
+  it('also opens an expandable row from the row, but not from its links', async () => {
+    const wrapper = mountTable(
+      { expandable: true, expandLabel: 'Notes' },
+      {
+        'cell-email': ({ row }) =>
+          h('a', { href: '#', class: 'link' }, row.name),
+      }
+    );
+    await wrapper.findAll('tbody tr')[0].trigger('click');
+    expect(wrapper.emitted('toggleExpand')).toHaveLength(1);
+    await wrapper.get('tbody a.link').trigger('click');
+    expect(wrapper.emitted('toggleExpand')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
   it('explains a column from its header with the table tooltip', () => {
     const wrapper = mountTable({
       columns: [{ ...columns[0], help: 'The name' }, columns[1], columns[2]],

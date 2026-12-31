@@ -49,6 +49,15 @@ const columnCount = computed(
     Number(props.expandable) +
     Number(props.hasActions)
 );
+// An expandable row also opens by clicking it; links and controls keep theirs.
+const onRowClick = event => {
+  if (
+    props.expandable &&
+    !event.target.closest('a, button, input, select, textarea, label')
+  )
+    emit('toggleExpand', props.row);
+  emit('rowClick', props.row);
+};
 const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
 </script>
 
@@ -73,11 +82,11 @@ const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
   <template v-else>
     <tr
       class="group group/row"
-      :class="{ 'cursor-pointer': clickable }"
+      :class="{ 'cursor-pointer': clickable || expandable }"
       :data-row-key="row[rowKey]"
       :aria-selected="selectable ? selected : undefined"
       :tabindex="clickable ? 0 : undefined"
-      @click="emit('rowClick', row)"
+      @click="onRowClick"
       @keydown.enter.self="clickable && emit('rowClick', row)"
     >
       <td
@@ -177,7 +186,9 @@ const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
       >
         <div
           :class="
-            contentSized ? ['w-max min-w-full', MAX_WIDTH[column.maxWidth]] : ''
+            contentSized && !column.grow
+              ? ['w-max min-w-full', MAX_WIDTH[column.maxWidth]]
+              : ''
           "
         >
           <TableSlot
