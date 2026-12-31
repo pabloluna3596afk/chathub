@@ -162,20 +162,21 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   end
 
   # What the team reads (and the assistant's history keeps) when a customer taps a button: the button's text and, when
-  # the appointment has a service, its names, e.g. "jue 16/01 · 10:00 · Consulta · Ana". The names are shortened to fit
-  # the 200 characters of a WhatsApp list row, never the time. No code or number is ever shown.
+  # the appointment has a service, its names, e.g. "jue 16/01 · 10:00 · Consulta · Ana". Two options of the same name carry what
+  # tells them apart ("Ana (2)"). The names are shortened to fit the 200 characters of a WhatsApp list row, never the time
+  # nor that part. No code is ever shown.
   def readable_value(head, names = selection_names)
     return head if names.empty?
 
     budget = [200 - head.length - (3 * names.size), names.size * 4].max / names.size
-    [head, *names.map { |name| name.to_s.squish.truncate(budget) }].join(' · ')
+    [head, *names.map { |name| name.respond_to?(:suffix) ? name.to_s(budget) : name.to_s.squish.truncate(budget) }].join(' · ')
   end
 
   def selection_names
     selection = @booking_selection
     return [] unless selection&.service
 
-    [selection.service.name, selection.person&.name, selection.place&.name].compact_blank
+    [selection.service_label, selection.person_label, selection.place_label].compact_blank
   end
 
   # A start comes either as an ISO time or as the text of a button the customer tapped. Returns

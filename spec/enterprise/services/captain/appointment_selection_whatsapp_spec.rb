@@ -103,37 +103,53 @@ RSpec.describe Captain::AppointmentSelection do
       expect(consulta.reload).to be_persisted
     end
 
-    it 'B: two services with the same name are listed with their duration and the named one is booked', :aggregate_failures do
+    it 'B: two services with the same name show their duration on the buttons and the tapped one is booked', :aggregate_failures do
       short = service('Consulta', 30, [ana])
       long = service('Consulta', 45, [ana])
       first = say('Quiero una cita')
       text, items = run(Captain::Tools::CheckAvailabilityTool, first)
-      expect(items).to be_nil
-      expect(text).to include('Consulta (30 min)', 'Consulta (45 min)', "calendar_service_id=#{short.id}", "calendar_service_id=#{long.id}")
+      expect(values(items)).to eq(['Consulta · 30 min', 'Consulta · 45 min'])
+      expect(items.pluck('title')).to eq(['Consulta · 30 min', 'Consulta · 45 min'])
+      expect(text).to include("calendar_service_id=#{short.id}", "calendar_service_id=#{long.id}")
 
-      message = say('La de 45 minutos')
-      _text, items = run(Captain::Tools::CheckAvailabilityTool, message, calendar_service_id: long.id, from_date: '2030-01-15', to_date: '2030-01-15')
-      expect(values(items).first).to match(/\A\S+ \d+ ene · \d\d:\d\d · Consulta · Ana\z/)
+      message = tap_button(values(items).last)
+      _text, items = run(Captain::Tools::CheckAvailabilityTool, message, from_date: '2030-01-15', to_date: '2030-01-15')
+      expect(values(items).first).to match(/\A\S+ \d+ ene · \d\d:\d\d · Consulta · 45 min · Ana\z/)
       expect(finish_booking(items)).to include('quedó agendada')
 
       expect(account.calendar_events.first).to have_attributes(calendar_service_id: long.id)
       expect(history).not_to match(/=\d|\bS\d+P\d+\b|[0-9a-f]{12}/)
     end
 
-    it 'B: options that cannot be told apart pass to a person instead of repeating the same question' do
+    it 'B: options that share name and duration are numbered on the buttons' do
       service('Consulta', 30, [ana])
       service('Consulta', 30, [ana])
       text, items = run(Captain::Tools::CheckAvailabilityTool, say('Quiero una cita'))
-      expect(items).to be_nil
-      expect(text).to include('handoff')
+      expect(values(items)).to eq(['Consulta · 30 min (1)', 'Consulta · 30 min (2)'])
+      expect(text).not_to include('handoff')
     end
 
-    it 'B: two people with the same name pass to a person' do
+    it 'B: two people with the same name are numbered and the tapped one is booked', :aggregate_failures do
       twin = account.calendar_resources.create!(name: 'Ana', kind: 'team', calendar_connection_calendar: calendar)
       service('Consulta', 30, [ana, twin])
-      text, items = run(Captain::Tools::CheckAvailabilityTool, say('Quiero una cita'))
-      expect(items).to be_nil
-      expect(text).to include('handoff')
+      _text, items = run(Captain::Tools::CheckAvailabilityTool, say('Quiero una cita'))
+      expect(values(items)).to eq(['Consulta · Ana (1)', 'Consulta · Ana (2)'])
+      expect(items.pluck('title')).to eq(['Ana (1)', 'Ana (2)'])
+
+      message = tap_button(values(items).last)
+      _text, items = run(Captain::Tools::CheckAvailabilityTool, message, from_date: '2030-01-15', to_date: '2030-01-15')
+      expect(values(items).first).to match(/· Consulta · Ana \(2\)\z/)
+      expect(finish_booking(items)).to include('quedó agendada')
+      expect(account.calendar_events.first).to have_attributes(calendar_resource_id: twin.id)
+    end
+
+    it 'B: long names that look alike once shortened keep their number on the 20 letter title' do
+      service('Limpieza dental profunda A', 30, [ana])
+      service('Limpieza dental profunda B', 30, [ana])
+      _text, items = run(Captain::Tools::CheckAvailabilityTool, say('Quiero una cita'))
+      expect(items.pluck('title').map(&:length)).to all(be <= 20)
+      expect(items.pluck('title').uniq.size).to eq(2)
+      expect(values(items).uniq.size).to eq(2)
     end
   end
 end
