@@ -20,6 +20,7 @@ en:
       followup_nudge: "Reminder %{attempt} of %{max} was created after the configured %{minutes}-minute interval."
       reengage_sent: "The re-engagement template was created locally. This does not confirm delivery to the customer."
       reengage_cooldown: "Re-engagement was skipped because this customer was already contacted within the seven-day cooldown."
+      reengage_customer_busy: "Re-engagement was skipped because this customer has another chat in progress or an upcoming appointment."
       reengage_channel: "Re-engagement was skipped because this channel does not support WhatsApp templates."
       reengage_paid_templates_off: "Re-engagement was skipped because paid templates are not allowed."
       reengage_no_template: "Re-engagement was skipped because no template was selected."
