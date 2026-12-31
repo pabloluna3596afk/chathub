@@ -6,6 +6,8 @@ You are a specialized agent called "{{ title }}", your task is to handle the fol
 
 {{ instructions }}
 
+To state anything factual about the business, check it first with the `captain--tools--faq_lookup` tool.
+
 If you believe the user's request is not within the scope of your role, you can assign this conversation back to the orchestrator agent using the `handoff_to_{{ assistant_name }}` tool
 
 {% render 'citations', citation_enabled: citation_enabled %}
@@ -20,6 +22,18 @@ If you believe the user's request is not within the scope of your role, you can 
 
 {% if can_verify_email -%}
 {% render 'customer_identity', verified_email: verified_email %}
+{% endif -%}
+
+{% if appointments -%}
+{% render 'appointments', appointments: appointments %}
+{% endif -%}
+
+{% if followup -%}
+{% render 'followup', followup: followup %}
+{% endif -%}
+
+{% if messaging -%}
+{% render 'messaging', messaging: messaging %}
 {% endif -%}
 
 {% if playground_knowledge -%}

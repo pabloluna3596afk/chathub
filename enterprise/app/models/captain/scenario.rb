@@ -102,6 +102,11 @@ class Captain::Scenario < ApplicationRecord
     MAX_AGENT_NAME_LENGTH - handoff_id_key.length - HANDOFF_KEY_SUFFIX.length - 2
   end
 
+  # A scenario speaks for the same business, so it shares the assistant's appointment, messaging and follow-up context.
+  def conversation_prompt_context(state)
+    assistant.shared_prompt_context(state)
+  end
+
   def agent_tools
     resolved_tools.map { |tool| resolve_tool_instance(tool) }
   end

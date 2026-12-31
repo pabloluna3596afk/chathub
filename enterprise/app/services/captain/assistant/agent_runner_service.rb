@@ -1,7 +1,7 @@
 require 'agents'
 require 'agents/instrumentation'
 
-class Captain::Assistant::AgentRunnerService
+class Captain::Assistant::AgentRunnerService # rubocop:disable Metrics/ClassLength
   include Captain::Assistant::RunnerCallbacksHelper
   include Captain::Assistant::RunnerHandoffHelper
   include Captain::Assistant::AgentRunResponse
@@ -146,10 +146,9 @@ class Captain::Assistant::AgentRunnerService
     assistant_agent = configure_custom_tools(@assistant.agent(runtime_configuration: @runtime_configuration))
     assistant_agent = with_messaging_tools(with_appointment_tools(assistant_agent))
     scenario_agents = @runtime_configuration.scenarios.map do |scenario|
-      configure_custom_tools(scenario.agent(
-                               runtime_configuration: @runtime_configuration,
-                               runtime_agent_name: @runtime_configuration.agent_name_for(scenario)
-                             ))
+      scenario_agent = scenario.agent(runtime_configuration: @runtime_configuration,
+                                      runtime_agent_name: @runtime_configuration.agent_name_for(scenario))
+      with_assistant_abilities(configure_custom_tools(scenario_agent))
     end
 
     wire_agents(assistant_agent, scenario_agents)
@@ -157,7 +156,7 @@ class Captain::Assistant::AgentRunnerService
 
   def default_agent_graph
     assistant_agent = with_messaging_tools(with_appointment_tools(configure_custom_tools(@assistant.agent)))
-    scenario_agents = @assistant.scenarios.enabled.map { |scenario| configure_custom_tools(scenario.agent) }
+    scenario_agents = @assistant.scenarios.enabled.map { |scenario| with_assistant_abilities(configure_custom_tools(scenario.agent)) }
 
     wire_agents(assistant_agent, scenario_agents)
   end
@@ -186,18 +185,31 @@ class Captain::Assistant::AgentRunnerService
     [assistant_agent] + scenario_agents
   end
 
+  # A scenario is the same business talking: besides its own tools it keeps the FAQ lookup and the appointment and
+  # messaging tools of the assistant, under the same conditions. A tool the scenario already has is not added twice.
+  def with_assistant_abilities(agent)
+    faq = [@assistant.class.resolve_tool_class('faq_lookup').new(@assistant)]
+    agent = agent.clone(tools: unique_tools(agent.tools + faq))
+    agent = with_appointment_tools(agent)
+    with_messaging_tools(agent)
+  end
+
+  def unique_tools(tools)
+    tools.uniq(&:name)
+  end
+
   # The appointment tools exist only in a conversation whose inbox has appointments active.
   def with_appointment_tools(agent)
     return agent unless @conversation && @assistant.appointments_active_in?(@conversation.inbox)
 
-    agent.clone(tools: agent.tools + @assistant.appointment_tools)
+    agent.clone(tools: unique_tools(agent.tools + @assistant.appointment_tools))
   end
 
   # The Flow and template tools exist only in a real conversation of an inbox where the owner allowed them.
   def with_messaging_tools(agent)
     return agent unless @conversation && @responding_to_message_id && @assistant.messaging_active_in?(@conversation.inbox)
 
-    agent.clone(tools: agent.tools + @assistant.messaging_tools)
+    agent.clone(tools: unique_tools(agent.tools + @assistant.messaging_tools))
   end
 
   def reply_suggestion_agent
