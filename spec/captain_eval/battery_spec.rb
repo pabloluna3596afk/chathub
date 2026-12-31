@@ -4,7 +4,7 @@ require_relative 'support'
 # Batería de Captain con IA simulada: los mensajes entran por el webhook de WhatsApp, pasan por el trabajo de entrada
 # normal y Captain responde con su código real; solo el modelo es un guion. Meta, Google, Shopify y el correo van con WebMock.
 RSpec.describe 'Batería de Captain (IA simulada)' do # rubocop:disable RSpec/DescribeClass
-  after { CaptainEval::Simulation.active = nil }
+  after { CaptainEval::Support.reset! }
 
   def failure_reasons(item)
     item['attempts'].flat_map do |attempt|

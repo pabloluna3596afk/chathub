@@ -6,6 +6,13 @@ require_relative 'simulation'
 
 # Arma el entorno de una corrida: Meta y demás servicios simulados con WebMock; en modo simulado, también la IA.
 module CaptainEval::Support
+  # Deja el proceso como estaba: sin esto, la simulación seguiría activa en las pruebas que corren después.
+  def self.reset!
+    CaptainEval::Simulation.active = nil
+    CaptainEval::Externals.current = nil
+    Llm::Config.reset!
+  end
+
   def self.simulated_runner(env: {}, suite: nil, mode: :simulated, tokens: nil)
     simulation = (tokens ? CaptainEval::Simulation.new(tokens: tokens) : CaptainEval::Simulation.new).activate
     externals = CaptainEval::Externals.new(simulation: simulation).install

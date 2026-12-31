@@ -1,5 +1,17 @@
 module CaptainEval; end
 
+# La transcripción de audio queda fuera de la batería, igual en modo simulado y real: un texto fijo por caso.
+# Solo actúa mientras hay una corrida en curso; sin ella, el servicio funciona como siempre.
+module CaptainEval::TranscriptionHook
+  def perform
+    externals = CaptainEval::Externals.current
+    return super unless externals
+
+    text = externals.transcription
+    text.present? ? { success: true, transcriptions: text } : { error: 'laboratorio: sin transcripcion' }
+  end
+end
+
 # Servicios externos simulados con WebMock para la batería de Captain. Con la red bloqueada, cualquier llamada que no
 # esté aquí falla en voz alta. Meta cuenta las llamadas; Google, Shopify y el correo contestan vacío y correcto.
 class CaptainEval::Externals
@@ -152,15 +164,10 @@ class CaptainEval::Externals
   MEDIA_FILES = { 'image' => -> { File.binread(Rails.root.join('spec/fixtures/captain_eval/diente-demo.png')) },
                   'audio' => -> { File.binread(Rails.root.join('spec/assets/sample.mp3')) } }.freeze
 
-  # La transcripción de audio queda fuera de la batería, igual en modo simulado y real: un texto fijo por caso.
   def install_transcription
-    externals = self
-    Messages::AudioTranscriptionService.prepend(Module.new do
-      define_method(:perform) do
-        text = externals.transcription
-        text.present? ? { success: true, transcriptions: text } : { error: 'laboratorio: sin transcripcion' }
-      end
-    end)
+    return if Messages::AudioTranscriptionService <= CaptainEval::TranscriptionHook
+
+    Messages::AudioTranscriptionService.prepend(CaptainEval::TranscriptionHook)
   end
 
   def stub_other_services

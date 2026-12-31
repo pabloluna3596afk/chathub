@@ -4,7 +4,7 @@ require_relative 'support'
 # Una batería que siempre pasa no sirve. Cada ejemplo cambia la respuesta simulada de UN caso real por una mala
 # y comprueba que el caso falla por la razón correcta, pasando por la misma entrada de WhatsApp.
 RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeClass
-  after { CaptainEval::Simulation.active = nil }
+  after { CaptainEval::Support.reset! }
 
   def run_defect(id, sim, &change)
     suite = CaptainEval::Support.suite_for(id) do |item|

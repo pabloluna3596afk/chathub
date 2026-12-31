@@ -2,7 +2,7 @@ require 'rails_helper'
 require_relative '../../../../captain_eval/support'
 
 RSpec.describe Captain::Eval::Runner do
-  after { CaptainEval::Simulation.active = nil }
+  after { CaptainEval::Support.reset! }
 
   def perform(env: {}, **)
     result = CaptainEval::Support.simulated_runner(env: env, **).perform
@@ -11,6 +11,17 @@ RSpec.describe Captain::Eval::Runner do
 
   def real_env(extra = {})
     { 'CAPTAIN_EVAL_REAL' => '1', 'CAPTAIN_EVAL_API_KEY' => 'clave-falsa-de-prueba' }.merge(extra)
+  end
+
+  it 'leaves the audio transcription service untouched once the run is over' do
+    CaptainEval::Support.simulated_runner
+    account = create(:account, audio_transcriptions: false)
+    message = create(:message, account: account, conversation: create(:conversation, account: account))
+    service = Messages::AudioTranscriptionService.new(message.attachments.create!(account: account, file_type: :audio))
+
+    expect(service.perform[:error]).to start_with('laboratorio')
+    CaptainEval::Support.reset!
+    expect(service.perform[:error]).not_to start_with('laboratorio')
   end
 
   describe 'guards' do

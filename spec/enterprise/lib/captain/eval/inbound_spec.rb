@@ -2,7 +2,7 @@ require 'rails_helper'
 require_relative '../../../../captain_eval/support'
 
 RSpec.describe Captain::Eval::Inbound do
-  after { CaptainEval::Simulation.active = nil }
+  after { CaptainEval::Support.reset! }
 
   let(:laboratory) { Captain::Eval::Laboratory.new }
   let(:business) { laboratory.business_for(Captain::Eval::Suite.new(names: 'citas').verticals.sole) }

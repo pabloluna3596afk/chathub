@@ -5,7 +5,7 @@ require_relative 'support'
 RSpec.describe 'Modo real (con dobles, sin red)' do # rubocop:disable RSpec/DescribeClass
   after do
     WebMock.disable_net_connect!(allow_localhost: true)
-    CaptainEval::Simulation.active = nil
+    CaptainEval::Support.reset!
   end
 
   it 'only lets api.openai.com out and keeps everything else blocked' do
