@@ -66,14 +66,18 @@ class CaptainEval::Simulation
       name, params = entry.is_a?(Hash) ? entry.first : [entry, nil]
       execute(service, available, wrapper, name, params ? resolve(service, params) : params_for(name, text, step))
     end
-    discard_if_newer_message(service)
-    service.instance_variable_set(:@response_discarded, true) if step['discard']
-    record_usage(service)
-    add_extra_reply(service, step['extra_reply'])
+    finish_step(service, step)
     Result.new({ 'response' => step['reply'].to_s }, context, nil)
   end
 
   private
+
+  def finish_step(service, step)
+    discard_if_newer_message(service)
+    service.instance_variable_set(:@response_discarded, true) if step['discard']
+    record_usage(service)
+    add_extra_reply(service, step['extra_reply'])
+  end
 
   def failed_generation(context) = Result.new(nil, context, ArgumentError.new('laboratorio: fallo de generación simulado'))
 
