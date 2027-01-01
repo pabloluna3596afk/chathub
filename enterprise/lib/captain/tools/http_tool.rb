@@ -1,6 +1,10 @@
 require 'agents'
 
 class Captain::Tools::HttpTool < Captain::Tools::BasePublicTool
+  UNAVAILABLE = 'This tool is unavailable right now. Do not call it again in this conversation.'.freeze
+
+  class NoLongerAvailable < StandardError; end
+
   def initialize(assistant, custom_tool)
     @custom_tool = custom_tool
     super(assistant)
@@ -38,13 +42,21 @@ class Captain::Tools::HttpTool < Captain::Tools::BasePublicTool
 
     response_body = execute_http_request(url, body, tool_context)
     @custom_tool.format_response(response_body, drops: drops)
+  rescue NoLongerAvailable
+    failure_result(UNAVAILABLE, tool_context.state)
   rescue Captain::Tools::HttpAction::PendingActionError => e
     failure_result(e.message, tool_context.state)
   rescue Variables::DeliveryRenderer::Error => e
     failure_result(I18n.t('variables.tool_render_failed', locale: @assistant.account.locale, path: e.path, status: e.status), tool_context.state)
   rescue StandardError => e
-    Rails.logger.error("HttpTool execution error for #{@custom_tool.slug}: #{e.class} - #{e.message}")
+    Rails.logger.error("HttpTool execution error for #{@custom_tool.slug}: #{e.class}#{error_code(e)}")
     failure_result('An error occurred while executing the request', tool_context.state)
+  end
+
+  # The message of an error can carry text from the other service, so only the class and the status are logged.
+  def error_code(error)
+    code = error.message[/\A\d{3}\b/] if error.is_a?(SafeFetch::HttpError)
+    code ? " (#{code})" : ''
   end
 
   def arguments_for(tool_context, params)
@@ -74,11 +86,19 @@ class Captain::Tools::HttpTool < Captain::Tools::BasePublicTool
   # Route through SafeFetch so custom tool requests share the app's centralized HTTP
   # fetching (resolution, timeouts, response size limits, and redirect handling).
   def execute_http_request(url, body, tool_context)
+    raise NoLongerAvailable unless still_available?
+
     return fetch_response(url, body, tool_context) if read_only?
 
     action = Captain::Tools::HttpAction.new(@assistant, @custom_tool, tool_context,
                                             conversation: find_conversation(tool_context.state), request: { url: url, body: body })
     action.perform { |action_id| fetch_response(url, body, tool_context, action_id: action_id) }
+  end
+
+  # The turn may have loaded this tool before an admin disabled, removed or moved it, so the record is read again right
+  # before the request goes out.
+  def still_available?
+    Captain::CustomTool.exists?(id: @custom_tool.id, assistant_id: @custom_tool.assistant_id, enabled: true)
   end
 
   def fetch_response(url, body, tool_context, action_id: nil)
