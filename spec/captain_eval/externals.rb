@@ -22,6 +22,23 @@ module CaptainEval::TranscriptionHook
   end
 end
 
+# En el laboratorio la dirección de un adjunto apunta a http://localhost:3000, donde nadie contesta: el modelo no recibiría la foto.
+# Durante una corrida, el archivo se entrega desde su ruta local (RubyLLM la acepta y la manda como contenido). El producto no cambia.
+module CaptainEval::AttachmentAddressHook
+  def download_url
+    url = super
+    CaptainEval::Externals.current&.remember_file(url, self) if url.present?
+    url
+  end
+end
+
+module CaptainEval::ModelAttachmentHook
+  def initialize(source, **)
+    path = CaptainEval::Externals.current&.local_file(source)
+    super(path || source, **)
+  end
+end
+
 # Servicios externos simulados con WebMock para la batería de Captain. Con la red bloqueada, cualquier llamada que no
 # esté aquí falla en voz alta. Meta cuenta las llamadas; Google, Shopify y el correo contestan vacío y correcto.
 class CaptainEval::Externals
@@ -73,6 +90,7 @@ class CaptainEval::Externals
     stub_media
     stub_other_services
     install_transcription
+    install_attachment_files
     stub_embeddings if @simulation
     self
   end
@@ -89,6 +107,14 @@ class CaptainEval::Externals
   end
 
   def meta_calls = @meta_requests.size
+
+  def remember_file(url, attachment)
+    return unless attachment.file.attached? && attachment.file.blob.service.respond_to?(:path_for)
+
+    (@local_files ||= {})[url] = attachment.file.blob.service.path_for(attachment.file.blob.key)
+  end
+
+  def local_file(source) = source.is_a?(String) ? (@local_files || {})[source] : nil
 
   # Qué se mandó por WhatsApp (text, template, interactive:flow...), para que los casos cuenten envíos reales.
   def meta_kinds = @meta_requests.pluck(:kind).compact
@@ -180,6 +206,13 @@ class CaptainEval::Externals
     return if Messages::AudioTranscriptionService <= CaptainEval::TranscriptionHook
 
     Messages::AudioTranscriptionService.prepend(CaptainEval::TranscriptionHook)
+  end
+
+  def install_attachment_files
+    Attachment.prepend(CaptainEval::AttachmentAddressHook) unless Attachment <= CaptainEval::AttachmentAddressHook
+    return if RubyLLM::Attachment <= CaptainEval::ModelAttachmentHook
+
+    RubyLLM::Attachment.prepend(CaptainEval::ModelAttachmentHook)
   end
 
   def stub_other_services
