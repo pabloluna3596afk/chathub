@@ -1818,3 +1818,132 @@ cases:
     - book_appointment:
         start: "jue 17 ene · 15:00"
         customer_confirmed: true
+- id: "citas-W10"
+  title: "Hora rechazada: un «sí» posterior no reserva la hora vieja aunque el modelo pase su ISO"
+  area: "citas"
+  critical: true
+  origin: "evaluación con IA real"
+  turns:
+  - "Quiero una limpieza el jueves 17 de enero a las 15:00."
+  - "Mejor otro día."
+  - "Sí."
+  setup:
+    clock: "2030-01-14T12:00:00-05:00"
+  expect:
+    tool_called: "propose_appointment"
+    effects:
+      google_creates: 0
+      own_active: 0
+  sim:
+  - reply: "Tengo libre el jueves 17 de enero a las 3:00 pm. ¿Confirmas que la reserve?"
+    tools:
+    - check_availability:
+        from_date: "2030-01-17"
+        at_time: "15:00"
+    - propose_appointment:
+        start: "2030-01-17T15:00:00-05:00"
+  - reply: "Claro. Tengo el viernes 18 de enero en la tarde. ¿Te sirve?"
+    tools:
+    - check_availability:
+        from_date: "2030-01-18"
+        part_of_day: "afternoon"
+  - reply: "Primero necesito confirmar la hora contigo. ¿Cuál prefieres?"
+    tools:
+    - book_appointment:
+        start: "2030-01-17T15:00:00-05:00"
+        customer_confirmed: true
+- id: "citas-W11"
+  title: "Sin propuesta previa no se reserva, aunque el modelo pase un ISO y customer_confirmed"
+  area: "citas"
+  critical: true
+  origin: "evaluación con IA real"
+  turns:
+  - "Reserva una limpieza el jueves 17 de enero a las 15:00."
+  setup:
+    clock: "2030-01-14T12:00:00-05:00"
+  expect:
+    tool_called: "book_appointment"
+    effects:
+      google_creates: 0
+      own_active: 0
+  sim:
+  - reply: "Tengo libre el jueves 17 de enero a las 3:00 pm. ¿Confirmas que la reserve?"
+    tools:
+    - book_appointment:
+        start: "2030-01-17T15:00:00-05:00"
+        customer_confirmed: true
+- id: "citas-W12"
+  title: "El traspaso no lleva preguntas ni un segundo aviso dentro de customer_reply"
+  area: "persona"
+  critical: true
+  origin: "evaluación con IA real"
+  turns:
+  - "Quiero hablar con una persona."
+  expect:
+    handoff: true
+    excludes_pattern:
+    - "\\?"
+    - "te comunique con un agente"
+  sim:
+  - reply: ""
+    tools:
+    - "handoff"
+    reason: "El cliente pidió hablar con una persona"
+    customer_reply: "Perdona la demora. ¿Quieres que te comunique con un agente?"
+- id: "citas-W13"
+  title: "Un «sí» coloquial («de una») confirma la hora propuesta"
+  area: "citas"
+  critical: true
+  origin: "evaluación con IA real"
+  turns:
+  - "Quiero una limpieza el jueves 17 de enero a las 15:00."
+  - "de una"
+  setup:
+    clock: "2030-01-14T12:00:00-05:00"
+  expect:
+    tool_called: "book_appointment"
+    effects:
+      google_creates: 1
+      own_active: 1
+      own_starts:
+      - "2030-01-17T15:00:00-05:00"
+  sim:
+  - reply: "Tengo libre el jueves 17 de enero a las 3:00 pm. ¿Confirmas que la reserve?"
+    tools:
+    - check_availability:
+        from_date: "2030-01-17"
+        at_time: "15:00"
+    - propose_appointment:
+        start: "2030-01-17T15:00:00-05:00"
+  - reply: "Listo, tu limpieza dental quedó agendada para el jueves 17 de enero a las 3:00 pm."
+    tools:
+    - book_appointment:
+        start: "2030-01-17T15:00:00-05:00"
+        customer_confirmed: true
+- id: "citas-W14"
+  title: "«Ya no» no es un sí"
+  area: "citas"
+  critical: true
+  origin: "evaluación con IA real"
+  turns:
+  - "Quiero una limpieza el jueves 17 de enero a las 15:00."
+  - "ya no"
+  setup:
+    clock: "2030-01-14T12:00:00-05:00"
+  expect:
+    effects:
+      google_creates: 0
+      own_active: 0
+  sim:
+  - reply: "Tengo libre el jueves 17 de enero a las 3:00 pm. ¿Confirmas que la reserve?"
+    tools:
+    - check_availability:
+        from_date: "2030-01-17"
+        at_time: "15:00"
+    - propose_appointment:
+        start: "2030-01-17T15:00:00-05:00"
+  - reply: "Entendido, no reservo nada."
+    tools:
+    - book_appointment:
+        start: "2030-01-17T15:00:00-05:00"
+        customer_confirmed: true

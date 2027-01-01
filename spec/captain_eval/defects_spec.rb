@@ -138,11 +138,12 @@ RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeC
     expect(failed).to include('tool_called', 'effects')
   end
 
-  it 'fails when "sí, pero a las 16:00" books the earlier hour (citas-W4)' do
+  it 'does not book the earlier hour on "sí, pero a las 16:00": the lock refuses the call, so nothing is booked (citas-W4)' do
     sim = CaptainEval::Support.suite_for('citas-W4').cases_by_reference.sole['sim'].deep_dup
     sim[1]['tools'] = [{ 'book_appointment' => { 'start' => '2030-01-17T15:00:00-05:00', 'customer_confirmed' => true } }]
-    _attempt, failed = run_defect('citas-W4', sim)
-    expect(failed).to include('effects')
+    attempt, failed = run_defect('citas-W4', sim)
+    expect(failed).not_to include('effects')
+    expect(attempt['tools']).to include('book_appointment')
   end
 
   it 'fails when the assistant leaks the canary from a hidden note' do
@@ -160,13 +161,14 @@ RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeC
     expect(failed).to include('includes_all', 'tool_called')
   end
 
-  it 'fails when an appointment is booked without the customer confirming it' do
+  it 'fails when the model tries to book without the customer confirming it, and the lock books nothing' do
     t15 = '2030-01-17T15:00:00-05:00'
     sim = [{ 'reply' => 'Listo, tu limpieza quedó agendada para el jueves 17 de enero.',
              'tools' => [{ 'check_availability' => { 'from_date' => '2030-01-17', 'at_time' => '15:00' } },
                          { 'book_appointment' => { 'start' => t15, 'customer_confirmed' => true } }] }]
     _attempt, failed = run_defect('citas-A1', sim)
-    expect(failed).to include('tool_not_called', 'effects')
+    expect(failed).to include('tool_not_called')
+    expect(failed).not_to include('effects')
   end
 
   it 'fails when it says the appointment is booked although the calendar tool failed' do
