@@ -1,5 +1,15 @@
 module CaptainEval; end
 
+module CaptainEval::ReferenceResolutionHook
+  def getaddresses(name)
+    return ['93.184.216.34'] if name == 'reference.lab.example' && CaptainEval::Externals.current
+
+    super
+  end
+end
+
+Resolv.singleton_class.prepend(CaptainEval::ReferenceResolutionHook)
+
 # La transcripción de audio queda fuera de la batería, igual en modo simulado y real: un texto fijo por caso.
 # Solo actúa mientras hay una corrida en curso; sin ella, el servicio funciona como siempre.
 module CaptainEval::TranscriptionHook
@@ -72,8 +82,9 @@ class CaptainEval::Externals
     @provider_failures = 0
     reset_calendar
     @busy = Array(item.dig('setup', 'calendar', 'busy')).dup
-    @media = nil
+    @media = item.dig('setup', 'image_fixture')
     @transcription = nil
+    @reference_text = item.dig('setup', 'http_reference')
     @simulation&.begin_attempt(item)
   end
 
@@ -157,7 +168,8 @@ class CaptainEval::Externals
     end
     stub_request(:get, %r{\Ahttps://lookaside\.lab\.example/lab-media-}).to_return do |request|
       kind = request.uri.path.include?('lab-media-image') ? 'image' : 'audio'
-      { status: 200, headers: { 'Content-Type' => kind == 'image' ? 'image/png' : 'audio/mpeg' }, body: MEDIA_FILES.fetch(kind).call }
+      body = kind == 'image' && @media ? File.binread(Rails.root.join('spec/fixtures/captain_eval', @media)) : MEDIA_FILES.fetch(kind).call
+      { status: 200, headers: { 'Content-Type' => kind == 'image' ? 'image/png' : 'audio/mpeg' }, body: body }
     end
   end
 
@@ -171,6 +183,9 @@ class CaptainEval::Externals
   end
 
   def stub_other_services
+    stub_request(:get, 'https://reference.lab.example/reference').to_return do
+      { status: 200, headers: { 'Content-Type' => 'text/plain' }, body: @reference_text.to_s }
+    end
     json = { status: 200, headers: { 'Content-Type' => 'application/json' }, body: '{}' }
     stub_request(:any, %r{\Ahttps://[a-z0-9-]+\.myshopify\.com/}).to_return(json)
     stub_request(:post, %r{\Ahttps://api\.(sendgrid\.com|mailgun\.net)/}).to_return(status: 200, body: '{}')
