@@ -23,6 +23,7 @@ class Captain::Eval::Laboratory
     assistant = business.assistant
     guidelines = assistant.response_guidelines.to_a.dup
     before = Captain::AssistantResponse.where(assistant_id: assistant.id).pluck(:id)
+    restore_appointments = switch_appointments_off(business) if setup['appointments'] == 'off'
     load_knowledge(assistant, setup.fetch('extra_knowledge', []))
     assistant.update!(response_guidelines: guidelines + setup.fetch('extra_guidelines', []))
     yield
@@ -30,10 +31,19 @@ class Captain::Eval::Laboratory
     if setup.present?
       Captain::AssistantResponse.where(assistant_id: assistant.id).where.not(id: before).delete_all
       assistant.update!(response_guidelines: guidelines)
+      restore_appointments&.call
     end
   end
 
   private
+
+  # Un caso «sin agenda»: la bandeja no tiene las citas activas mientras dura el intento. Devuelve cómo dejarla como estaba.
+  def switch_appointments_off(business)
+    captain_inbox = CaptainInbox.find_by(captain_assistant_id: business.assistant.id, inbox_id: business.inbox.id)
+    was_on = captain_inbox&.appointments_enabled
+    captain_inbox&.update!(appointments_enabled: false)
+    -> { captain_inbox&.update!(appointments_enabled: was_on) }
+  end
 
   def build(vertical, number)
     account = create_account(vertical, number)

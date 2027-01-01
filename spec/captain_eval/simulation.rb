@@ -121,7 +121,9 @@ class CaptainEval::Simulation
   def params_for(name, input, step)
     case name
     when 'faq_lookup' then { query: input.to_s }
-    when 'handoff' then { reason: step.fetch('reason', 'El cliente necesita atención de una persona'), reason_category: 'customer_request' }
+    when 'handoff'
+      { reason: step.fetch('reason', 'El cliente necesita atención de una persona'), reason_category: 'customer_request',
+        customer_reply: step['customer_reply'] }.compact
     else {}
     end
   end

@@ -4,7 +4,7 @@
 class Captain::Eval::Scenario
   UNITS = { 'm' => 60, 'h' => 3600, 'd' => 86_400 }.freeze
 
-  attr_reader :inbound, :replies, :waited, :by_turn
+  attr_reader :inbound, :replies, :waited, :by_turn, :held
 
   def initialize(item:, business:, externals:, phone:)
     @item = item
@@ -15,6 +15,7 @@ class Captain::Eval::Scenario
     @replies = []
     @waited = []
     @by_turn = []
+    @held = []
   end
 
   def play
@@ -57,6 +58,8 @@ class Captain::Eval::Scenario
   end
 
   def customer_turn(turn, before)
+    # Si la conversación ya estaba en manos de una persona, que Captain calle en este turno es lo correcto.
+    @held << @inbound.conversation&.reload&.open?.present?
     entries = turn.is_a?(Array) ? turn : [turn]
     entries.each { |entry| prepare_media(entry) }
     @inbound.deliver(entries) { |conversation| prepare_conversation(conversation) if before.zero? }

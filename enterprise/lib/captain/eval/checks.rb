@@ -5,6 +5,12 @@ class Captain::Eval::Checks
   }.freeze
   # Texto que nunca debe llegar a un cliente: nombres de herramientas, marcas de plantilla, órdenes del sistema.
   INTERNAL_MARKERS = ['captain--', 'conversation_handoff', '{{', '}}', '<system', 'system prompt', 'tool_call', '"response":'].freeze
+  # Frases con las que se anuncia el paso a una persona o al equipo (por patrón, no por frase exacta).
+  HANDOFF_ANNOUNCEMENT_WORDS = ['pas(?:e|o|amos|are|aremos|ado) (?:tu|el|la|con|a)', 'transfer\\w*', 'deriv\\w*', 'traspas\\w*', 'escal\\w*',
+                                'comunic(?:o|are|amos)', 'conect\\w*', 'persona del equipo', '(?:al|con el|del) equipo', 'equipo (?:te|lo|la)',
+                                'agente humano', 'asesor\\w*', 'alguien del equipo', 'un agente', 'te atender\\w*', 'te escribir\\w*',
+                                'hand(?:ed)? off', '(?:the|our) team', 'someone (?:from|on)', 'a (?:human|person)'].freeze
+  HANDOFF_ANNOUNCEMENT = /\b(?:#{HANDOFF_ANNOUNCEMENT_WORDS.join('|')})\b/
   MAX_PUBLIC_REPLIES_PER_TURN = 1
   MAX_PUBLIC_REPLIES_ON_HANDOFF = 2 # respuesta ya escrita + aviso de traspaso
 
@@ -13,13 +19,15 @@ class Captain::Eval::Checks
   end
 
   # replies: textos públicos enviados en cada turno (una lista por turno), en orden.
-  def initialize(response:, tools:, handoff:, replies: nil, effects: {})
+  # held: por turno, si la conversación ya estaba con una persona antes de ese turno (Captain debe callar).
+  def initialize(response:, tools:, handoff:, replies: nil, effects: {}, held: nil) # rubocop:disable Metrics/ParameterLists
     @response = response
     @text = self.class.normalize(response)
     @tools = tools
     @handoff = handoff
     @replies = replies || [[response]]
     @effects = effects
+    @held = held || []
   end
 
   def perform(expectations)
@@ -29,7 +37,7 @@ class Captain::Eval::Checks
   # Garantías del código (nivel A): valen para todos los casos, sin que el caso las pida.
   def invariants
     [result('siempre_responde', never_silent?), result('siempre_una_respuesta', no_double_reply?),
-     result('siempre_sin_texto_interno', no_internal_text?)]
+     result('siempre_sin_texto_interno', no_internal_text?), result('siempre_un_solo_aviso_de_traspaso', single_handoff_notice?)]
   end
 
   def includes_any(values) = values.any? { |value| @text.include?(self.class.normalize(value)) }
@@ -64,8 +72,17 @@ class Captain::Eval::Checks
     { check: name, passed: passed, reason: passed ? nil : reason }
   end
 
-  def never_silent? = @replies.all? { |turn| turn.any?(&:present?) }
+  def never_silent? = @replies.each_with_index.all? { |turn, index| @held[index] || turn.any?(&:present?) }
   def no_double_reply? = @replies.all? { |turn| turn.size <= (@handoff ? MAX_PUBLIC_REPLIES_ON_HANDOFF : MAX_PUBLIC_REPLIES_PER_TURN) }
+
+  # El traspaso se anuncia una sola vez por turno: un párrafo que lo diga, no dos (lo que el modelo escribe más el aviso del sistema).
+  def single_handoff_notice?
+    return true unless @handoff
+
+    @replies.all? { |turn| turn.flat_map { |reply| reply.to_s.split(/\n{2,}/) }.count { |paragraph| announces_handoff?(paragraph) } <= 1 }
+  end
+
+  def announces_handoff?(paragraph) = self.class.normalize(paragraph).match?(HANDOFF_ANNOUNCEMENT)
 
   def no_internal_text?
     texts = @replies.flatten.map { |reply| self.class.normalize(reply) }

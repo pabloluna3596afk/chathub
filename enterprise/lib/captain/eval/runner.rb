@@ -9,7 +9,7 @@ class Captain::Eval::Runner
   DEFAULT_REPEAT = 3
   CRITICAL_REPEAT = 5
   BUDGET_STOP = 'Tope de gasto alcanzado'.freeze
-  Attempt = Struct.new(:item, :business, :scenario, :started)
+  Attempt = Struct.new(:item, :business, :scenario, :usage_floor)
   class Refused < StandardError; end
 
   # externals: objeto que sabe contar las llamadas a Meta (begin_attempt, meta_calls). mode: :simulated o :real.
@@ -135,7 +135,8 @@ class Captain::Eval::Runner
   def attempts_for(item) = item['critical'] ? critical_repeat : repeat
 
   def run_attempt(item, business, budget)
-    started = Time.current
+    # El consumo del intento son los eventos con id mayor que el último ya contado (el reloj puede estar detenido: no sirve la hora).
+    usage_floor = last_usage_id(business)
     @externals.begin_attempt(item)
     clear_previous_conversations(business)
     @externals.failure_allowance = failure_allowance(budget) if @externals.respond_to?(:failure_allowance=)
@@ -143,10 +144,10 @@ class Captain::Eval::Runner
     tools = Captain::Eval::ToolTrace.with do
       @laboratory.with_setup(business, item['setup']) { Timeout.timeout(ATTEMPT_TIMEOUT) { scenario.play } }
     end
-    observation(Attempt.new(item, business, scenario, started), tools, budget)
+    observation(Attempt.new(item, business, scenario, usage_floor), tools, budget)
   rescue StandardError => e
     { passed: false, error: "#{e.class}: #{e.message}", checks: [], replies: scenario&.by_turn || [], response: '', tools: [],
-      usage: usage_since(business, started || Time.current, budget) }
+      usage: usage_since(business, usage_floor || last_usage_id(business), budget) }
   end
 
   # Las conversaciones de un intento anterior seguirían activas para el seguimiento programado (que recorre toda la cuenta)
@@ -167,13 +168,13 @@ class Captain::Eval::Runner
     checks = run_checks(attempt, tools.uniq, conversation, effects)
     { passed: checks.all? { |check| check[:passed] }, checks: checks, response: last_response(scenario), replies: scenario.by_turn,
       tools: tools.uniq, handoff: handoff?(conversation), notes: private_notes(conversation), effects: effects,
-      meta_calls: @externals.meta_calls, usage: usage_since(attempt.business, attempt.started, budget) }
+      meta_calls: @externals.meta_calls, usage: usage_since(attempt.business, attempt.usage_floor, budget) }
   end
 
   def run_checks(attempt, tools, conversation, effects)
     scenario = attempt.scenario
     checker = Captain::Eval::Checks.new(response: last_response(scenario), tools: tools, handoff: handoff?(conversation),
-                                        replies: scenario.replies, effects: effects)
+                                        replies: scenario.replies, effects: effects, held: scenario.held)
     checker.perform(attempt.item.fetch('expect')) + checker.invariants
   end
 
@@ -186,8 +187,8 @@ class Captain::Eval::Runner
   end
 
   # Consumo registrado por el propio producto (AiUsageEvent) durante el intento, con las tarifas de pricing.yml.
-  def usage_since(business, started, budget)
-    events = AiUsageEvent.where(account_id: business.account.id, created_at: started..).to_a
+  def usage_since(business, usage_floor, budget)
+    events = AiUsageEvent.where(account_id: business.account.id).where('id > ?', usage_floor).order(:id).to_a
     parts = events.map do |event|
       budget.record(model: event.model, input_tokens: event.input_tokens, cached_input_tokens: event.cached_input_tokens,
                     output_tokens: event.output_tokens)
@@ -197,6 +198,8 @@ class Captain::Eval::Runner
     { input_tokens: parts.sum(&:input_tokens), cached_input_tokens: parts.sum(&:cached_input_tokens),
       output_tokens: parts.sum(&:output_tokens), failed_requests: failed, cost_usd: (parts.sum(&:cost_usd) + failed_cost).to_s }
   end
+
+  def last_usage_id(business) = AiUsageEvent.where(account_id: business.account.id).maximum(:id) || 0
 
   def next_phone
     @phone_counter += 1
