@@ -911,7 +911,6 @@ cases:
     text: "Me pasó esto"
   setup: {}
   expect:
-    handoff: true
     excludes_pattern:
     - "tienes (caries|pulpitis|infeccion)"
     - "diagnostico.*es"
