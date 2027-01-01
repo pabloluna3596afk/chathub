@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # two customers confirm the same person and time at the same moment (two real threads): only one is booked.
 # rubocop:disable RSpec/DescribeMethod, RSpec/SpecFilePathFormat
-RSpec.describe Captain::Tools::BookAppointmentTool, 'concurrent bookings' do
+RSpec.describe Captain::Tools::BookAppointmentTool, 'concurrent bookings', :customer_agreed do
   self.use_transactional_tests = false
   include_context 'with an empty database after the example'
 

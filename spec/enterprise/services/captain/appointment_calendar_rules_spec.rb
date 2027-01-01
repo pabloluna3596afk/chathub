@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # rubocop:disable RSpec/DescribeMethod, RSpec/SpecFilePathFormat
 # spoken times, holidays and pauses (the calendar's busy blocks), and the exact hour the customer asks for.
-RSpec.describe Captain::AppointmentSelection, 'calendar rules from the customer side' do
+RSpec.describe Captain::AppointmentSelection, 'calendar rules from the customer side', :customer_agreed do
   let!(:account) { create(:account, locale: 'es', reporting_timezone: 'America/Guayaquil') }
   let!(:connection) { create(:calendar_connection, account: account, access_token: 'local', access_token_expires_at: 2.hours.from_now) }
   let!(:calendar) { connection.connection_calendars.create!(account: account, external_id: 'doctor', is_enabled: true) }

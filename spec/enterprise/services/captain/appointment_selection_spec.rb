@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe Captain::AppointmentSelection do
+RSpec.describe Captain::AppointmentSelection, :customer_agreed do
   let!(:account) { create(:account, locale: 'es', reporting_timezone: 'America/Guayaquil') }
   let!(:connection) { create(:calendar_connection, account: account, access_token: 'local', access_token_expires_at: 2.hours.from_now) }
   let!(:calendar) { connection.connection_calendars.create!(account: account, external_id: 'doctor', is_enabled: true) }
