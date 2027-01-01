@@ -4,9 +4,16 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
   REASON_CATEGORIES = %w[customer_request missing_knowledge unsupported_request policy_restriction tool_failure].freeze
 
   description 'Hand off the conversation to a human agent when unable to assist further'
+  # Sentences that announce the transfer (es/en): the system already says it, so they never go into customer_reply.
+  ANNOUNCEMENT_WORDS = [
+    'comunic\\w*', 'transfer\\w*', 'deriv\\w*', 'traspas\\w*', 'escal\\w*', 'conect\\w*', 'agente', 'asesor', 'humano', 'persona del',
+    'pas(?:o|are|amos|aremos|ado) (?:tu|el|la|con|a)', 'con (?:el|nuestro) equipo', 'con alguien', 'con una persona', 'an? person',
+    'connect\\w*', 'hand(?:ing|ed)? (?:off|over)', 'human', 'team member', 'representative', 'agent', 'someone from'
+  ].freeze
+  ANNOUNCES_HANDOFF = /\b(?:#{ANNOUNCEMENT_WORDS.join('|')})\b/
   CUSTOMER_REPLY_DESCRIPTION = 'Only what the customer still needs to hear besides the handoff notice: the answer to a question they ' \
-                               'asked that is still pending, or a short apology. Leave it empty when there is nothing. Never mention ' \
-                               'the team, a person, the handoff or any waiting: the system adds that notice itself.'.freeze
+                               'asked that is still pending, or a short apology. Leave it empty when there is nothing. Never ask a question ' \
+                               'and never mention the team, a person, the handoff or any waiting: the system adds that notice itself.'.freeze
   MAX_CUSTOMER_REPLY_LENGTH = 1_000
 
   parameters do
@@ -96,7 +103,14 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
     return if text.blank? || text.casecmp?('conversation_handoff') || text.include?('to=functions.') || text.include?('captain--')
     return if text.start_with?('{', '[')
 
-    text.truncate(MAX_CUSTOMER_REPLY_LENGTH)
+    text = without_questions_and_notices(text)
+    text.truncate(MAX_CUSTOMER_REPLY_LENGTH).presence
+  end
+
+  # The system adds the handoff notice, and the customer cannot answer a question now: keep the apology and the answer only.
+  def without_questions_and_notices(text)
+    sentences = text.split(/(?<=[.!?])\s+|\n+/).map(&:strip).compact_blank
+    sentences.reject { |sentence| sentence.match?(/[?¿]/) || I18n.transliterate(sentence.downcase).match?(ANNOUNCES_HANDOFF) }.join(' ')
   end
 
   def trigger_handoff(tool_context, conversation, reason, reason_category, **signals)

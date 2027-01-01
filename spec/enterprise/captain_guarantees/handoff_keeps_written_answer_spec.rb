@@ -14,7 +14,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, 'handoff with a writte
     run_queued_jobs
 
     expect(gx_conversation).to be_open
-    expect(meta_sends.pluck(:text)).to eq(["El corte cuesta 15 dólares. Te paso con una persona para la cita.\n\n#{handoff_text}"])
+    expect(meta_sends.pluck(:text)).to eq(["El corte cuesta 15 dólares.\n\n#{handoff_text}"])
   end
 
   it 'does not repeat the handoff: the text the model writes after the call is never sent' do
@@ -31,6 +31,24 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, 'handoff with a writte
     run_queued_jobs
 
     expect(meta_sends.pluck(:text)).to eq(["Perdona la demora.\n\n#{handoff_text}"])
+  end
+
+  it 'takes the questions and the transfer announcements out of the customer_reply, keeping the apology and the answer' do
+    use_fake_model do |_history, _call|
+      model_hands_off('Perdona la demora. El corte cuesta 15 dólares. ¿Quieres que te comunique con un agente? Te paso con el equipo.')
+    end
+    customer_writes('Quiero hablar con alguien')
+    run_queued_jobs
+
+    expect(meta_sends.pluck(:text)).to eq(["Perdona la demora. El corte cuesta 15 dólares.\n\n#{handoff_text}"])
+  end
+
+  it 'sends only the notice when the customer_reply was nothing but a question or an announcement' do
+    use_fake_model { |_history, _call| model_hands_off('¿Quieres que te comunique con un agente? I will connect you with a human.') }
+    customer_writes('Quiero hablar con alguien')
+    run_queued_jobs
+
+    expect(meta_sends.pluck(:text)).to eq([handoff_text])
   end
 
   it 'drops the customer_reply when the customer wrote again before it was delivered' do
