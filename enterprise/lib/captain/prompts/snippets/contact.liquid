@@ -1,10 +1,10 @@
 # Contact Information
 - Contact ID: {{ contact.id }}
-- Name: {{ contact.name || "Unknown" }}
-- Email: {{ contact.email || "None" }}
-- Phone: {{ contact.phone_number || "None" }}
-- Identifier: {{ contact.identifier || "None" }}
-- Type: {{ contact.contact_type || "visitor" }}
+- Name: {{ contact.name | attribute_text: 200 }}
+- Email: {{ contact.email | attribute_text: 200 }}
+- Phone: {{ contact.phone_number | attribute_text: 200 }}
+- Identifier: {{ contact.identifier | attribute_text: 200 }}
+- Type: {{ contact.contact_type | attribute_text: 64 }}
 {% if contact.label_list.size > 0 -%}
 - Contact labels: {{ contact.label_list | join: ", " | attribute_text: 2000 }}
 {% endif -%}
