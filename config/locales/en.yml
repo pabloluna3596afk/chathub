@@ -216,6 +216,7 @@ en:
         model: :super_admin.ai_usage.model
         input_per_million: 'Input price per million tokens (USD)'
         cached_input_per_million: 'Cached input price per million tokens (USD)'
+        cache_write_input_per_million: 'Cache write price per million tokens (USD; empty = normal input price)'
         output_per_million: 'Output price per million tokens (USD)'
         effective_from: 'Effective from'
         active: :super_admin.account_features.active
@@ -291,6 +292,7 @@ en:
         model: :activerecord.attributes.ai_model_price.model
         input_per_million: :activerecord.attributes.ai_model_price.input_per_million
         cached_input_per_million: :activerecord.attributes.ai_model_price.cached_input_per_million
+        cache_write_input_per_million: :activerecord.attributes.ai_model_price.cache_write_input_per_million
         output_per_million: :activerecord.attributes.ai_model_price.output_per_million
         effective_from: :activerecord.attributes.ai_model_price.effective_from
         active: :activerecord.attributes.ai_model_price.active
@@ -1681,6 +1683,7 @@ en:
         ai_model_price:
           input_per_million: Input / 1M
           cached_input_per_million: Cache / 1M
+          cache_write_input_per_million: Cache write / 1M
           output_per_million: Output / 1M
           effective_from: Effective
         plan:
@@ -1870,6 +1873,8 @@ en:
       charged_messages: 'Charged messages'
       calls_per_message: 'Calls per message · average / p95'
       input_tokens: 'Input tokens'
+      cached_input_tokens: 'Cached input tokens'
+      cache_write_input_tokens: 'Cache write tokens'
       output_tokens: 'Output tokens'
       average_cost_message: 'Average cost per message'
       cost_plan: 'Cost / plan price'

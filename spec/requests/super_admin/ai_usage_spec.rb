@@ -66,6 +66,38 @@ RSpec.describe 'Super Admin AI usage', type: :request do
     expect(response.body).to include('gpt-6.1-sol used', 'No active price is configured for gpt-6.1-sol')
   end
 
+  it 'does not flag a model priced only per audio minute as unpriced' do
+    AiModelPrice.create!(model: 'gpt-transcribe', input_per_million: 0, cached_input_per_million: 0,
+                         output_per_million: 0, audio_per_minute: '0.0045', effective_from: Time.zone.local(2026, 1, 1))
+    AiUsageEvent.create!(
+      account: account, bucket: 'internal', feature: 'audio_transcription',
+      model: 'gpt-transcribe', provider: 'openai', usage_group_id: SecureRandom.uuid,
+      created_at: Time.zone.local(2026, 10, 10)
+    )
+    sign_in(super_admin, scope: :super_admin)
+
+    get '/super_admin/ai_usage', params: { month: '2026-10', account_id: account.id }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include('No active price is configured for gpt-transcribe')
+  end
+
+  it 'shows cached and cache write tokens in the message detail' do
+    group_id = SecureRandom.uuid
+    AiUsageEvent.create!(
+      account: account, bucket: 'captain_responses', feature: 'captain_reply', model: 'gpt-6-luna',
+      provider: 'openai', input_tokens: 4_892_680, cached_input_tokens: 3_171_252,
+      cache_write_input_tokens: 1_718_566, output_tokens: 50_546,
+      usage_group_id: group_id, created_at: Time.zone.local(2026, 10, 10)
+    )
+    sign_in(super_admin, scope: :super_admin)
+
+    get "/super_admin/ai_usage/messages/#{group_id}"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('Cache write tokens', '1718566')
+  end
+
   it 'exports the selected month as CSV' do
     AiUsageEvent.create!(
       account: account, bucket: 'copilot', feature: 'copilot_reply', model: 'gpt-6-luna',

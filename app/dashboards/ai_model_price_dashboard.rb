@@ -6,6 +6,7 @@ class AiModelPriceDashboard < Administrate::BaseDashboard
     model: Field::String,
     input_per_million: Field::Number,
     cached_input_per_million: Field::Number,
+    cache_write_input_per_million: Field::Number,
     output_per_million: Field::Number,
     effective_from: Field::DateTime,
     active: Field::Boolean,
@@ -13,9 +14,11 @@ class AiModelPriceDashboard < Administrate::BaseDashboard
     updated_at: Field::DateTime
   }.freeze
 
-  COLLECTION_ATTRIBUTES = %i[model input_per_million cached_input_per_million output_per_million effective_from active].freeze
+  COLLECTION_ATTRIBUTES = %i[
+    model input_per_million cached_input_per_million cache_write_input_per_million output_per_million effective_from active
+  ].freeze
   SHOW_PAGE_ATTRIBUTES = COLLECTION_ATTRIBUTES
-  FORM_ATTRIBUTES = %i[model input_per_million cached_input_per_million output_per_million effective_from active].freeze
+  FORM_ATTRIBUTES = COLLECTION_ATTRIBUTES
 
   def display_resource(price)
     "#{price.model} · #{price.effective_from.strftime('%Y-%m-%d')}"
