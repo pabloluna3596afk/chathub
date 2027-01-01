@@ -216,6 +216,7 @@ en:
         model: :super_admin.ai_usage.model
         input_per_million: 'Input price per million tokens (USD)'
         cached_input_per_million: 'Cached input price per million tokens (USD)'
+        cache_write_input_per_million: 'Cache write price per million tokens (USD; empty = normal input price)'
         output_per_million: 'Output price per million tokens (USD)'
         effective_from: 'Effective from'
         active: :super_admin.account_features.active
@@ -291,6 +292,7 @@ en:
         model: :activerecord.attributes.ai_model_price.model
         input_per_million: :activerecord.attributes.ai_model_price.input_per_million
         cached_input_per_million: :activerecord.attributes.ai_model_price.cached_input_per_million
+        cache_write_input_per_million: :activerecord.attributes.ai_model_price.cache_write_input_per_million
         output_per_million: :activerecord.attributes.ai_model_price.output_per_million
         effective_from: :activerecord.attributes.ai_model_price.effective_from
         active: :activerecord.attributes.ai_model_price.active
@@ -1387,6 +1389,8 @@ en:
       closest_header: 'Closest free times:'
       slots_none: 'There are no free times in that period. Try another period or offer to connect the customer with the team.'
       slots_header: 'Free times (timezone %{timezone}):'
+      slots_sample: 'These times are only a sample: there are more free times. If the customer asks for an exact time (for example 15:00), call check_availability again with at_time before saying it is not available.'
+      propose_first: 'Nothing was booked or moved: the customer has not accepted THAT time. First propose the time with propose_appointment and wait for their yes to that proposal, then call again.'
       confirm_required: 'Not booked yet. Propose the time to the customer, wait for an explicit yes, then call again with customer_confirmed true.'
       missing_details: 'Not booked yet. Ask the customer only for these details: %{fields}. Then call again with them.'
       invalid_contact: 'These details could not be saved: %{fields}. Ask the customer to confirm them (phone with country code).'
@@ -1396,7 +1400,7 @@ en:
       slot_busy: 'That time is no longer available. Check availability again and offer another time.'
       outside_hours: 'That time is outside the calendar hours or days. Check availability again and offer another time.'
       busy_try_again: 'The appointment is being edited right now. Try again in a moment.'
-      calendar_unavailable: 'The calendar could not be reached. Apologize, offer another time later, or offer to connect the customer with the team.'
+      calendar_unavailable: 'The calendar could not be reached. Do not offer or confirm any time. Apologize, offer another time later, or offer to connect the customer with the team.'
       default_title: 'Appointment with %{name}'
       booked: 'Booked: %{time}.'
       booked_with_invite: 'Booked: %{time}. The customer will receive a calendar invitation at %{email}.'
@@ -1423,10 +1427,10 @@ en:
       confirmation_text_hint: 'Write the confirmation for the customer in ONE message with the details of the booking.'
       confirmed: 'Confirmed: %{time}. Tell the customer in one short sentence that the appointment is confirmed.'
       slots_numbered_hint: 'This channel has no buttons. Write the options as a numbered list (1., 2., ...) in your reply and ask the customer to answer with the number. When they answer, call check_availability again if you need the exact start value.'
-      propose_buttons: 'Ask the customer: "Shall I book %{time}?". Confirmation buttons ("%{yes}" and "%{other}") are attached to your reply automatically, so do not write options. A reply that starts with "%{yes} ·" is the explicit yes: call book_appointment with that exact reply text as start and customer_confirmed true. The reply "%{other}" means they want another time.'
-      propose_text: 'Ask the customer: "Shall I book %{time}?" and tell them to answer yes or ask for another time. Only an explicit yes counts as confirmation.'
-      propose_reschedule_buttons: 'Ask the customer: "Shall I move your appointment to %{time}?". Confirmation buttons ("%{yes}" and "%{other}") are attached to your reply automatically, so do not write options. A reply that starts with "%{yes} ·" is the explicit yes: call reschedule_appointment with that exact reply text as new_start and customer_confirmed true. The reply "%{other}" means they want another time.'
-      propose_reschedule_text: 'Ask the customer: "Shall I move your appointment to %{time}?" and tell them to answer yes or ask for another time. Only an explicit yes counts as confirmation.'
+      propose_buttons: 'Ask the customer: "Shall I book %{time}?". Confirmation buttons ("%{yes}" and "%{other}") are attached to your reply automatically, so do not write options. A reply that starts with "%{yes} ·" is the explicit yes: call book_appointment with that exact reply text as start and customer_confirmed true. A plain typed yes ("yes", "sure") counts the same: call it with the exact start you proposed (it is in your instructions as the pending confirmation). The reply "%{other}" means they want another time.'
+      propose_text: 'Ask the customer: "Shall I book %{time}?" and tell them to answer yes or ask for another time. Only an explicit yes counts as confirmation. When they answer with a plain yes, call book_appointment with the exact start you proposed and customer_confirmed true.'
+      propose_reschedule_buttons: 'Ask the customer: "Shall I move your appointment to %{time}?". Confirmation buttons ("%{yes}" and "%{other}") are attached to your reply automatically, so do not write options. A reply that starts with "%{yes} ·" is the explicit yes: call reschedule_appointment with that exact reply text as new_start and customer_confirmed true. A plain typed yes counts the same: call it with the exact start you proposed (pending confirmation in your instructions). The reply "%{other}" means they want another time.'
+      propose_reschedule_text: 'Ask the customer: "Shall I move your appointment to %{time}?" and tell them to answer yes or ask for another time. Only an explicit yes counts as confirmation. When they answer with a plain yes, call reschedule_appointment with the exact start you proposed and customer_confirmed true.'
       moving_header: 'The customer is moving their appointment of %{time}. The times below move THAT appointment.'
       tap_cancel: 'The customer tapped the cancel button: that is an explicit request. Call cancel_appointment with event_id set to "%{text}" unchanged and customer_confirmed true, then tell them in one short sentence.'
       tap_keep: 'The customer wants to keep the appointment as it is. Confirm it in one short sentence and offer nothing else.'
@@ -1681,6 +1685,7 @@ en:
         ai_model_price:
           input_per_million: Input / 1M
           cached_input_per_million: Cache / 1M
+          cache_write_input_per_million: Cache write / 1M
           output_per_million: Output / 1M
           effective_from: Effective
         plan:
@@ -1870,6 +1875,8 @@ en:
       charged_messages: 'Charged messages'
       calls_per_message: 'Calls per message · average / p95'
       input_tokens: 'Input tokens'
+      cached_input_tokens: 'Cached input tokens'
+      cache_write_input_tokens: 'Cache write tokens'
       output_tokens: 'Output tokens'
       average_cost_message: 'Average cost per message'
       cost_plan: 'Cost / plan price'

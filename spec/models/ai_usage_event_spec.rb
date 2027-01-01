@@ -40,6 +40,42 @@ RSpec.describe AiUsageEvent do
       expect(cost).to eq(BigDecimal('0.134'))
     end
 
+    it 'charges cache writes at their own price instead of the normal input price' do
+      AiModelPrice.create!(model: 'gpt-6-luna', input_per_million: 0.10, cached_input_per_million: 0.01,
+                           cache_write_input_per_million: 0.125, output_per_million: 0.50, effective_from: 1.day.ago)
+
+      cost = described_class.calculate_cost(
+        model: 'gpt-6-luna', input_tokens: 4_892_680, cached_input_tokens: 3_171_252,
+        cache_write_input_tokens: 1_718_566, output_tokens: 50_546
+      )
+
+      expect(cost).to be_within(BigDecimal('0.001')).of(BigDecimal('0.272'))
+      expect(cost).to eq(BigDecimal('272092.47') / 1_000_000)
+    end
+
+    it 'charges cache writes as normal input when the price has no write rate' do
+      AiModelPrice.create!(model: 'gpt-5.1', input_per_million: 1.25, cached_input_per_million: 0.125,
+                           output_per_million: 10, effective_from: 1.day.ago)
+
+      cost = described_class.calculate_cost(
+        model: 'gpt-5.1', input_tokens: 1_000_000, cached_input_tokens: 400_000,
+        cache_write_input_tokens: 100_000, output_tokens: 0
+      )
+
+      expect(cost).to eq(BigDecimal('0.8'))
+    end
+
+    it 'never charges more tokens than were sent when cache counts exceed the input total' do
+      AiModelPrice.create!(model: 'gpt-6-luna', input_per_million: 0.10, cached_input_per_million: 0.01,
+                           cache_write_input_per_million: 0.125, output_per_million: 0, effective_from: 1.day.ago)
+
+      cost = described_class.calculate_cost(
+        model: 'gpt-6-luna', input_tokens: 100, cached_input_tokens: 80, cache_write_input_tokens: 500, output_tokens: 0
+      )
+
+      expect(cost).to eq(((80 * BigDecimal('0.01')) + (20 * BigDecimal('0.125'))) / 1_000_000)
+    end
+
     it 'calculates audio cost at the active per-minute price' do
       AiModelPrice.create!(model: 'fake-audio-model', input_per_million: 0, cached_input_per_million: 0,
                            output_per_million: 0, audio_per_minute: '0.12345678', effective_from: 1.day.ago)
@@ -272,6 +308,42 @@ RSpec.describe AiUsageEvent do
       event = described_class.find_by!(usage_group_id: group_id)
       expect(event).to have_attributes(input_tokens: 105, cached_input_tokens: 25, output_tokens: 10, reasoning_tokens: 4)
       expect(event.cost_usd).to eq(BigDecimal('0.00001325'))
+    end
+
+    it 'stores cache write tokens and prices them with the write rate' do
+      account = create(:account)
+      AiModelPrice.create!(model: 'gpt-6-luna', input_per_million: 0.10, cached_input_per_million: 0.01,
+                           cache_write_input_per_million: 0.125, output_per_million: 0.50, effective_from: 1.day.ago)
+      response = Struct.new(:tokens).new(
+        RubyLLM::Tokens.new(input: 2_862, output: 50_546, cache_read: 3_171_252, cache_write: 1_718_566)
+      )
+      group_id = SecureRandom.uuid
+
+      Llm::UsageContext.with(account: account, bucket: :captain_responses, feature: 'captain_reply',
+                             usage_group_id: group_id) do
+        Llm::UsageContext.record_operation(model: 'gpt-6-luna', provider: 'openai', response: response, status: 'ok')
+      end
+
+      event = described_class.find_by!(usage_group_id: group_id)
+      expect(event).to have_attributes(
+        input_tokens: 4_892_680, cached_input_tokens: 3_171_252, cache_write_input_tokens: 1_718_566,
+        output_tokens: 50_546
+      )
+      expect(event.cost_usd).to be_within(BigDecimal('0.001')).of(BigDecimal('0.272'))
+    end
+
+    it 'records zero cache writes when the response does not report them' do
+      account = create(:account)
+      tokens = Struct.new(:input, :output, :cached_input, :reasoning).new(250, 10, 100, 0)
+      group_id = SecureRandom.uuid
+
+      Llm::UsageContext.with(account: account, bucket: :internal, feature: 'embedding', usage_group_id: group_id) do
+        Llm::UsageContext.record_operation(model: 'gpt-6-luna', provider: 'openai', response: Struct.new(:tokens).new(tokens),
+                                           status: 'ok')
+      end
+
+      expect(described_class.find_by!(usage_group_id: group_id))
+        .to have_attributes(input_tokens: 250, cached_input_tokens: 100, cache_write_input_tokens: 0)
     end
 
     it 'stores audio duration and per-minute cost on the usage event' do

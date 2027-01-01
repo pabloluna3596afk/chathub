@@ -55,7 +55,7 @@ class Captain::Mcp::Connection
   rescue *ERRORS
     raise
   rescue StandardError => e
-    Rails.logger.warn("Captain MCP server #{@server.id} sent a tool list Captain could not read: #{e.class} - #{e.message}")
+    Rails.logger.warn("Captain MCP server #{@server.id} sent a tool list Captain could not read: #{e.class}")
     raise InvalidResponse, "The server sent a tool list Captain could not read (#{e.class})"
   end
 

@@ -58,7 +58,7 @@ class Captain::Tools::McpTool < Captain::Tools::BasePublicTool
 
     call_server(tool_context, arguments)
   rescue *Captain::Mcp::Connection::ERRORS => e
-    Rails.logger.error("McpTool error for #{name}: #{e.class} - #{e.message}")
+    Rails.logger.error("McpTool error for #{name}: #{e.class}")
     failure_result('An error occurred while calling the tool', tool_context.state)
   end
 
@@ -72,7 +72,7 @@ class Captain::Tools::McpTool < Captain::Tools::BasePublicTool
   rescue *UNREAD_ANSWER_ERRORS => e
     raise if read_only?
 
-    Rails.logger.error("McpTool #{name} may have run without an answer: #{e.class} - #{e.message}")
+    Rails.logger.error("McpTool #{name} may have run without an answer: #{e.class}")
     (tool_context.state[:uncertain_mcp_tool_ids] ||= []) << @mcp_tool.id
     failure_result(OUTCOME_UNKNOWN, tool_context.state)
   end

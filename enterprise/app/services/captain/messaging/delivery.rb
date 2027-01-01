@@ -9,7 +9,9 @@ class Captain::Messaging::Delivery
   def send_flow
     params = { 'whatsapp_flow_id' => @request.resource }
     params['body'] = @request.intro_text if @request.intro_text.present?
-    message = Whatsapp::Flows::SendFlowService.new(conversation: @conversation, sender: @assistant, params: params).perform
+    service = Whatsapp::Flows::SendFlowService.new(conversation: @conversation, sender: @assistant, params: params,
+                                                   literal_body: @request.intro_text.present?)
+    message = service.perform
     message.update!(additional_attributes: message.additional_attributes.merge(Captain::Messaging::Limits::KEY => @audit))
     message
   end

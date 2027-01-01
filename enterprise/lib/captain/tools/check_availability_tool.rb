@@ -29,6 +29,8 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
     conversation, error = conversation_for(tool_context, maintenance: event_id.present?)
     return error if error
 
+    Captain::AppointmentProposal.clear(conversation)
+
     @moving, missing = moved_appointment(conversation, event_id)
     return missing if missing
 
@@ -50,11 +52,12 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
     return translate('invalid_date') if range.nil?
     return translate('slots_none') if range.last <= range.first
 
-    options = pick_options(in_part_of_day(available_slots(*range), part_of_day), single_day: from_date.present? && to_date.blank?)
+    free = in_part_of_day(available_slots(*range), part_of_day)
+    options = pick_options(free, single_day: from_date.present? && to_date.blank?)
     return translate('slots_none') if options.empty?
 
     log_tool_usage('check_availability', assistant_id: @assistant.id, options: options.size)
-    slots_message(conversation, tool_context, options)
+    slots_message(conversation, tool_context, options, sample: free.size > options.size)
   end
 
   # [the customer's appointment being moved, nil] / [nil, message for the model] / [nil, nil] when none is moved.
@@ -112,17 +115,23 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
 
   # One button (or list row) per slot, titled and valued with its readable label ("jue 16/01 · 10:00"),
   # which resolves back to the exact start. Channels without buttons get a numbered list the model writes itself.
-  def slots_message(conversation, tool_context, options)
+  def slots_message(conversation, tool_context, options, sample: false)
+    buttons = offer_slot_buttons(conversation, tool_context, options)
+    lines = options.each_with_index.map { |slot, index| option_line(slot, buttons ? nil : index + 1) }
+    [moving_line, translate('slots_header', timezone: zone.tzinfo.name), *lines, sample_hint(sample),
+     translate(buttons ? 'slots_buttons_hint' : 'slots_numbered_hint')].compact.join("\n")
+  end
+
+  def offer_slot_buttons(conversation, tool_context, options)
     rows = options.map do |slot|
       label = slot_label(Time.iso8601(slot[:start]))
       [label, readable_value(label), slot_choice(slot)]
     end
     items = rows.map { |title, value, _choice| Captain::QuickReplies.item(title, value) }
-    buttons = offer_buttons(conversation, tool_context, items, rows.to_h { |_title, value, choice| [value, choice] })
-    lines = options.each_with_index.map { |slot, index| option_line(slot, buttons ? nil : index + 1) }
-    [moving_line, translate('slots_header', timezone: zone.tzinfo.name), *lines,
-     translate(buttons ? 'slots_buttons_hint' : 'slots_numbered_hint')].compact.join("\n")
+    offer_buttons(conversation, tool_context, items, rows.to_h { |_title, value, choice| [value, choice] })
   end
+
+  def sample_hint(sample) = (translate('slots_sample') if sample)
 
   # The button of a time carries the appointment being moved, so choosing it leads to "move it to ...".
   def slot_choice(slot)

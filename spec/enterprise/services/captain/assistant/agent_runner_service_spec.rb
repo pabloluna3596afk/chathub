@@ -1314,4 +1314,34 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
       )
     end
   end
+
+  describe 'a photo that cannot be read' do
+    subject(:service) { described_class.new(assistant: assistant, conversation: conversation) }
+
+    let(:history) do
+      [{ role: 'user', content: [{ type: 'text', text: 'Mira esto' }, { type: 'image_url', image_url: { url: 'https://example.com/a.png' } }] }]
+    end
+
+    it 'answers the text without the image when the image cannot be downloaded' do
+      inputs = []
+      allow(mock_runner).to receive(:run) do |input, **|
+        inputs << input
+        raise Faraday::ConnectionFailed, 'no route' if inputs.size == 1
+
+        mock_result
+      end
+
+      service.generate_response(message_history: history)
+
+      expect(inputs.last).to eq([{ type: 'text', text: 'Mira esto' }, { type: 'text', text: '[The image could not be opened.]' }])
+    end
+
+    it 'does not run again when there was no image' do
+      allow(mock_runner).to receive(:run).and_raise(Faraday::ConnectionFailed, 'no route')
+
+      service.generate_response(message_history: [{ role: 'user', content: 'Hola' }])
+
+      expect(mock_runner).to have_received(:run).once
+    end
+  end
 end

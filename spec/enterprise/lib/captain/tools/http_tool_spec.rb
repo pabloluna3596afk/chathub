@@ -310,11 +310,11 @@ RSpec.describe Captain::Tools::HttpTool, type: :model do
         expect(result).to eq('An error occurred while executing the request')
       end
 
-      it 'logs error details' do
+      it 'logs the error class without its message' do
         custom_tool.update!(endpoint_url: 'https://example.com/data')
         stub_request(:get, 'https://example.com/data').to_raise(StandardError.new('Test error'))
 
-        expect(Rails.logger).to receive(:error).with(/HttpTool execution error.*Test error/)
+        expect(Rails.logger).to receive(:error).with(/HttpTool execution error.*StandardError\z/)
 
         tool.perform(tool_context)
       end

@@ -30,7 +30,8 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
         'properties' => {
           'reason' => { 'type' => 'string', 'description' => 'The reason why handoff is needed (optional)' },
           'reason_category' => { 'type' => 'string', 'enum' => described_class::REASON_CATEGORIES,
-                                 'description' => 'Reporting category for why the handoff is needed' }
+                                 'description' => 'Reporting category for why the handoff is needed' },
+          'customer_reply' => { 'type' => 'string', 'description' => described_class::CUSTOMER_REPLY_DESCRIPTION }
         },
         'required' => ['reason_category'], 'additionalProperties' => false
       )
@@ -68,7 +69,7 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
     end
 
     it 'exposes its declared parameters after initialization' do
-      expect(tool.parameters_schema['properties'].keys).to contain_exactly('reason', 'reason_category')
+      expect(tool.parameters_schema['properties'].keys).to contain_exactly('reason', 'reason_category', 'customer_reply')
     end
   end
 
@@ -327,7 +328,7 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
           reason = 'Customer needs help'
           expect(tool).to receive(:log_tool_usage).with(
             'tool_handoff',
-            { conversation_id: conversation.id, reason: reason }
+            { conversation_id: conversation.id, reason_length: reason.length }
           )
 
           tool.perform(tool_context, reason: reason)
@@ -356,7 +357,7 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
         it 'logs tool usage with default reason' do
           expect(tool).to receive(:log_tool_usage).with(
             'tool_handoff',
-            { conversation_id: conversation.id, reason: 'Agent requested handoff' }
+            { conversation_id: conversation.id, reason_length: 0 }
           )
 
           tool.perform(tool_context)

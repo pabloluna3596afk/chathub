@@ -127,4 +127,14 @@ RSpec.describe Whatsapp::Flows::SendFlowService do
     expect(message.content).to eq('{{ contact.email }}')
     expect(message.additional_attributes.dig('whatsapp_flow', 'body')).to eq(message.content)
   end
+
+  it 'sends a generated body as written while the header and button text are still resolved' do
+    conversation.contact.update!(name: 'ANA maria', email: 'customer@example.com')
+    params = { 'whatsapp_flow_id' => flow.id, 'header' => '{{ account.name }}', 'body' => 'Tu dato {{ contact.email }}' }
+    message = described_class.new(conversation: conversation, sender: agent, params: params, literal_body: true).perform
+
+    expect(message.content).to eq('Tu dato {{ contact.email }}')
+    expect(message.additional_attributes.dig('whatsapp_flow', 'body')).to eq(message.content)
+    expect(message.additional_attributes.dig('whatsapp_flow', 'header')).to eq(account.name)
+  end
 end

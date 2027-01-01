@@ -5,7 +5,8 @@ class Captain::Eval::Budget
   FIRST_ATTEMPT_ESTIMATE_USD = '0.02'.to_d
   # Una llamada que el proveedor rechazó puede haberse cobrado igual: cada una cuenta contra el tope con esta estimación.
   FAILED_REQUEST_ESTIMATE_USD = '0.01'.to_d
-  Usage = Struct.new(:input_tokens, :cached_input_tokens, :output_tokens, :cost_usd)
+  TOKEN_KINDS = %i[input_tokens cached_input_tokens cache_write_input_tokens output_tokens].freeze
+  Usage = Struct.new(*TOKEN_KINDS, :cost_usd)
 
   attr_reader :limit_usd, :spent_usd, :tokens, :failed_requests
 
@@ -16,7 +17,7 @@ class Captain::Eval::Budget
     @pricing = pricing
     @spent_usd = 0.to_d
     @largest_attempt = 0.to_d
-    @tokens = { input_tokens: 0, cached_input_tokens: 0, output_tokens: 0 }
+    @tokens = TOKEN_KINDS.index_with(0)
     @failed_requests = 0
   end
 
@@ -39,13 +40,13 @@ class Captain::Eval::Budget
   end
 
   # Suma el consumo real de un intento y devuelve su detalle.
-  def record(model:, input_tokens:, cached_input_tokens:, output_tokens:)
-    cost = @pricing.cost(model: model, input_tokens: input_tokens, cached_input_tokens: cached_input_tokens, output_tokens: output_tokens)
+  # tokens: input_tokens, cached_input_tokens, output_tokens y, si se conoce, cache_write_input_tokens.
+  def record(model:, **tokens)
+    tokens = { cache_write_input_tokens: 0 }.merge(tokens)
+    cost = @pricing.cost(model: model, **tokens)
     @spent_usd += cost
     @largest_attempt = [@largest_attempt, cost].max
-    @tokens[:input_tokens] += input_tokens
-    @tokens[:cached_input_tokens] += cached_input_tokens
-    @tokens[:output_tokens] += output_tokens
-    Usage.new(input_tokens, cached_input_tokens, output_tokens, cost)
+    tokens.each { |kind, amount| @tokens[kind] += amount }
+    Usage.new(*tokens.values_at(*TOKEN_KINDS), cost)
   end
 end

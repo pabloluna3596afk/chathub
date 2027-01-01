@@ -75,6 +75,27 @@ RSpec.describe Llm::FeatureRouter do
       )
     end
 
+    it 'uses the feature default when a retired model is still stored' do
+      allow(ChatwootApp).to receive(:self_hosted_paid?).and_return(true)
+      account.update_column(:settings, account.settings.merge('captain_models' => { 'label_suggestion' => 'gpt-5-mini' })) # rubocop:disable Rails/SkipsModelValidations
+      InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_MODEL').update!(value: 'gpt-5-nano')
+
+      expect(described_class.resolve(feature: 'label_suggestion', account: account.reload))
+        .to include(model: 'gpt-6-luna', source: :default)
+      expect(described_class.resolve(feature: 'conversation_completion', account: account))
+        .to include(model: 'gpt-6-luna', source: :default)
+      expect(account.reload.captain_label_suggestion_model).to eq('gpt-6-luna')
+    end
+
+    it 'keeps a retired model name on a custom endpoint' do
+      allow(ChatwootApp).to receive(:self_hosted_paid?).and_return(true)
+      InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT').update!(value: 'https://custom.example/v1')
+      InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_MODEL').update!(value: 'gpt-5-mini')
+
+      expect(described_class.resolve(feature: 'conversation_completion', account: account))
+        .to include(model: 'gpt-5-mini', source: :installation_override)
+    end
+
     it 'keeps the OpenAI provider for a custom installation model' do
       allow(ChatwootApp).to receive(:self_hosted_paid?).and_return(true)
       InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_MODEL').update!(value: 'custom-openai-model')

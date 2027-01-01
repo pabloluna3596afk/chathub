@@ -82,6 +82,7 @@ module Captain::Conversation::MessageBuilder
     additional_attrs[:agent_name] = agent_name if agent_name.present?
     additional_attrs[Captain::Assistant::ResponseParts::MESSAGE_ATTRIBUTE_KEY] = response_parts unless response_parts.nil?
 
+    # The text comes from the model, so it is stored and sent as written.
     @conversation.messages.create!(
       message_type: :outgoing,
       account_id: account.id,
@@ -90,7 +91,8 @@ module Captain::Conversation::MessageBuilder
       content: message_content,
       additional_attributes: additional_attrs,
       preserve_waiting_since: preserve_waiting_since,
-      **quick_reply_attributes(quick_replies)
+      **quick_reply_attributes(quick_replies),
+      &:variables_resolved!
     )
   end
 

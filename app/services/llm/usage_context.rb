@@ -11,13 +11,15 @@ module Llm::UsageTokenAttributes
     tokens ||= response['usage'] || response[:usage] if response.is_a?(Hash)
     input_tokens = total_input_tokens(tokens)
     cached_tokens = token_value(tokens, :cached_input)
+    cache_write_tokens = token_value(tokens, :cache_write)
     output_tokens = token_value(tokens, :output)
     {
       input_tokens: input_tokens, cached_input_tokens: cached_tokens,
-      output_tokens: output_tokens, reasoning_tokens: token_value(tokens, :reasoning),
+      cache_write_input_tokens: cache_write_tokens, output_tokens: output_tokens,
+      reasoning_tokens: token_value(tokens, :reasoning),
       cost_usd: AiUsageEvent.calculate_cost(
         model: model, input_tokens: input_tokens, cached_input_tokens: cached_tokens,
-        output_tokens: output_tokens
+        cache_write_input_tokens: cache_write_tokens, output_tokens: output_tokens
       ) + AiUsageEvent.calculate_audio_cost(model: model, duration_seconds: audio_duration_seconds),
       audio_duration_seconds: audio_duration_seconds
     }

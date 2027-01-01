@@ -3,6 +3,7 @@ module CaptainEval; end
 
 require_relative 'externals'
 require_relative 'simulation'
+require_relative 'privacy_setup'
 
 # Arma el entorno de una corrida: Meta y demás servicios simulados con WebMock; en modo simulado, también la IA.
 module CaptainEval::Support

@@ -555,4 +555,38 @@ RSpec.describe Captain::OpenAiMessageBuilderService do
       end
     end
   end
+
+  describe 'image addresses' do
+    let(:message) { create(:message, content: nil) }
+
+    def image_urls(external_url)
+      message.attachments.create!(account_id: message.account_id, file_type: :image, external_url: external_url)
+      service.generate_content
+    end
+
+    it 'passes an https address' do
+      expect(image_urls('https://example.com/photo.jpg')).to eq([{ type: 'image_url', image_url: { url: 'https://example.com/photo.jpg' } }])
+    end
+
+    it 'passes an http address' do
+      expect(image_urls('http://example.com/photo.jpg')).to eq([{ type: 'image_url', image_url: { url: 'http://example.com/photo.jpg' } }])
+    end
+
+    ['/etc/hostname', 'file:///etc/hostname', 'ftp://example.com/photo.jpg', 'photo.jpg', "https://example.com/a\nb", '../secret.png',
+     'data:image/png;base64,AAAA'].each do |address|
+      it "leaves out an image whose address is #{address.inspect}" do
+        expect(image_urls(address)).to eq('[Message without text]')
+      end
+    end
+
+    it 'keeps the attached file when the external address is not a web address' do
+      attachment = message.attachments.create!(account_id: message.account_id, file_type: :image, external_url: '/etc/hostname')
+      attachment.file.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'photo.png', content_type: 'image/png')
+
+      urls = service.generate_content.pluck(:image_url).pluck(:url)
+
+      expect(urls.size).to eq(1)
+      expect(urls.first).to start_with('http')
+    end
+  end
 end

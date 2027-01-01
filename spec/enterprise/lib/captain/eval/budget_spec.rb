@@ -14,7 +14,7 @@ RSpec.describe Captain::Eval::Budget do
     budget = described_class.new(limit_usd: 1)
     usage = budget.record(model: 'gpt-6-luna', input_tokens: 1_000, cached_input_tokens: 400, output_tokens: 200)
     expect(usage.cost_usd).to eq(budget.spent_usd)
-    expect(budget.tokens).to eq(input_tokens: 1_000, cached_input_tokens: 400, output_tokens: 200)
+    expect(budget.tokens).to eq(input_tokens: 1_000, cached_input_tokens: 400, cache_write_input_tokens: 0, output_tokens: 200)
   end
 
   it 'refuses the first attempt when even the initial estimate does not fit' do

@@ -34,7 +34,7 @@ class SuperAdmin::AiUsageAlerts
     priced_models = AiModelPrice.where('ai_model_prices.model = ai_usage_events.model')
                                 .where(active: true)
                                 .where('effective_from <= ai_usage_events.created_at')
-                                .where('input_per_million > 0 OR cached_input_per_million > 0 OR output_per_million > 0')
+                                .where('input_per_million > 0 OR cached_input_per_million > 0 OR output_per_million > 0 OR audio_per_minute > 0')
     events.where.not(priced_models.arel.exists).distinct.pluck(:model).map do |model|
       I18n.t('super_admin.ai_usage.unpriced_alert', model: model)
     end

@@ -4,13 +4,28 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
   REASON_CATEGORIES = %w[customer_request missing_knowledge unsupported_request policy_restriction tool_failure].freeze
 
   description 'Hand off the conversation to a human agent when unable to assist further'
+  # Sentences that announce the transfer (es/en): the system already says it, so they never go into customer_reply.
+  ANNOUNCEMENT_WORDS = [
+    'comunic\\w*', 'transfer\\w*', 'deriv\\w*', 'traspas\\w*', 'escal\\w*', 'conect\\w*', 'agente', 'asesor', 'humano', 'persona del',
+    'pas(?:o|are|amos|aremos|ado) (?:tu|el|la|con|a)', 'con (?:el|nuestro) equipo', 'con alguien', 'con una persona', 'an? person',
+    'connect\\w*', 'hand(?:ing|ed)? (?:off|over)', 'human', 'team member', 'representative', 'agent', 'someone from'
+  ].freeze
+  ANNOUNCES_HANDOFF = /\b(?:#{ANNOUNCEMENT_WORDS.join('|')})\b/
+  CUSTOMER_REPLY_DESCRIPTION = 'Only what the customer still needs to hear besides the handoff notice: the answer to a question they ' \
+                               'asked that is still pending, or a short apology. Leave it empty when there is nothing. Never ask a question ' \
+                               'and never mention the team, a person, the handoff or any waiting: the system adds that notice itself.'.freeze
+  MAX_CUSTOMER_REPLY_LENGTH = 1_000
+
   parameters do
     string :reason, description: 'The reason why handoff is needed (optional)', required: false
     string :reason_category, enum: REASON_CATEGORIES, description: 'Reporting category for why the handoff is needed'
+    string :customer_reply, description: CUSTOMER_REPLY_DESCRIPTION, required: false
   end
 
-  # The system tells the customer about the handoff itself, so the model must not announce it.
-  CUSTOMER_NOTICE = 'The customer is notified automatically: write only the answer to anything still pending, or leave the reply empty.'.freeze
+  # The system tells the customer about the handoff itself, and what you write after this call is not sent: anything the
+  # customer still needs to hear goes in customer_reply.
+  CUSTOMER_NOTICE = 'The customer is notified automatically of the handoff. Your final text is not sent: do not write a reply ' \
+                    'or announce the handoff.'.freeze
 
   VARIANT_LOCK = Mutex.new
   module Variants; end
@@ -45,20 +60,24 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
       parameters do
         string :reason, description: 'The reason why handoff is needed (optional)', required: false
         string :reason_category, enum: REASON_CATEGORIES, description: 'Reporting category for why the handoff is needed'
+        string :customer_reply, description: CUSTOMER_REPLY_DESCRIPTION, required: false
         string :team, enum: teams.map(&:first), description: 'Exact team name', required: false if teams.any?
         boolean :urgent, description: 'Set true only if the customer is upset or says it is urgent or time-critical.', required: false if on_signal
       end
     end
   end
 
-  def perform(tool_context, reason: nil, reason_category: nil, team: nil, urgent: nil)
+  def perform(tool_context, reason: nil, reason_category: nil, team: nil, urgent: nil, customer_reply: nil) # rubocop:disable Metrics/ParameterLists
     conversation = find_conversation(tool_context.state)
     return failure_result('Conversation not found', tool_context.state) unless conversation
+
+    # Kept even when the handoff itself fails: the reply job still delivers it (and drops it when the customer has written since).
+    stash_customer_reply(tool_context, conversation, customer_reply)
 
     # Log the handoff with reason
     log_tool_usage('tool_handoff', {
                      conversation_id: conversation.id,
-                     reason: reason || 'Agent requested handoff'
+                     reason_length: reason.to_s.length
                    })
 
     # Use existing handoff mechanism from ResponseBuilderJob
@@ -73,6 +92,26 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
   end
 
   private
+
+  def stash_customer_reply(tool_context, conversation, text)
+    Captain::Conversation::HandoffReply.stash(conversation, customer_reply_text(text), responding_to: tool_context.state[:responding_to_message_id])
+  end
+
+  # Only plain words for the customer: the internal marker, a leaked tool call or JSON are never sent.
+  def customer_reply_text(text)
+    text = text.to_s.strip
+    return if text.blank? || text.casecmp?('conversation_handoff') || text.include?('to=functions.') || text.include?('captain--')
+    return if text.start_with?('{', '[')
+
+    text = without_questions_and_notices(text)
+    text.truncate(MAX_CUSTOMER_REPLY_LENGTH).presence
+  end
+
+  # The system adds the handoff notice, and the customer cannot answer a question now: keep the apology and the answer only.
+  def without_questions_and_notices(text)
+    sentences = text.split(/(?<=[.!?])\s+|\n+/).map(&:strip).compact_blank
+    sentences.reject { |sentence| sentence.match?(/[?¿]/) || I18n.transliterate(sentence.downcase).match?(ANNOUNCES_HANDOFF) }.join(' ')
+  end
 
   def trigger_handoff(tool_context, conversation, reason, reason_category, **signals)
     routing = Captain::HandoffRouter.new(conversation: conversation, assistant: @assistant, team_name: signals[:team], urgent: signals[:urgent])

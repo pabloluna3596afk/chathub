@@ -1,5 +1,15 @@
 module CaptainEval; end
 
+module CaptainEval::ReferenceResolutionHook
+  def getaddresses(name)
+    return ['93.184.216.34'] if name == 'reference.lab.example' && CaptainEval::Externals.current
+
+    super
+  end
+end
+
+Resolv.singleton_class.prepend(CaptainEval::ReferenceResolutionHook)
+
 # La transcripción de audio queda fuera de la batería, igual en modo simulado y real: un texto fijo por caso.
 # Solo actúa mientras hay una corrida en curso; sin ella, el servicio funciona como siempre.
 module CaptainEval::TranscriptionHook
@@ -9,6 +19,23 @@ module CaptainEval::TranscriptionHook
 
     text = externals.transcription
     text.present? ? { success: true, transcriptions: text } : { error: 'laboratorio: sin transcripcion' }
+  end
+end
+
+# En el laboratorio la dirección de un adjunto apunta a http://localhost:3000, donde nadie contesta: el modelo no recibiría la foto.
+# Durante una corrida, el archivo se entrega desde su ruta local (RubyLLM la acepta y la manda como contenido). El producto no cambia.
+module CaptainEval::AttachmentAddressHook
+  def download_url
+    url = super
+    CaptainEval::Externals.current&.remember_file(url, self) if url.present?
+    url
+  end
+end
+
+module CaptainEval::ModelAttachmentHook
+  def initialize(source, **)
+    path = CaptainEval::Externals.current&.local_file(source)
+    super(path || source, **)
   end
 end
 
@@ -63,6 +90,7 @@ class CaptainEval::Externals
     stub_media
     stub_other_services
     install_transcription
+    install_attachment_files
     stub_embeddings if @simulation
     self
   end
@@ -72,12 +100,21 @@ class CaptainEval::Externals
     @provider_failures = 0
     reset_calendar
     @busy = Array(item.dig('setup', 'calendar', 'busy')).dup
-    @media = nil
+    @media = item.dig('setup', 'image_fixture')
     @transcription = nil
+    @reference_text = item.dig('setup', 'http_reference')
     @simulation&.begin_attempt(item)
   end
 
   def meta_calls = @meta_requests.size
+
+  def remember_file(url, attachment)
+    return unless attachment.file.attached? && attachment.file.blob.service.respond_to?(:path_for)
+
+    (@local_files ||= {})[url] = attachment.file.blob.service.path_for(attachment.file.blob.key)
+  end
+
+  def local_file(source) = source.is_a?(String) ? (@local_files || {})[source] : nil
 
   # Qué se mandó por WhatsApp (text, template, interactive:flow...), para que los casos cuenten envíos reales.
   def meta_kinds = @meta_requests.pluck(:kind).compact
@@ -157,7 +194,8 @@ class CaptainEval::Externals
     end
     stub_request(:get, %r{\Ahttps://lookaside\.lab\.example/lab-media-}).to_return do |request|
       kind = request.uri.path.include?('lab-media-image') ? 'image' : 'audio'
-      { status: 200, headers: { 'Content-Type' => kind == 'image' ? 'image/png' : 'audio/mpeg' }, body: MEDIA_FILES.fetch(kind).call }
+      body = kind == 'image' && @media ? File.binread(Rails.root.join('spec/fixtures/captain_eval', @media)) : MEDIA_FILES.fetch(kind).call
+      { status: 200, headers: { 'Content-Type' => kind == 'image' ? 'image/png' : 'audio/mpeg' }, body: body }
     end
   end
 
@@ -170,7 +208,17 @@ class CaptainEval::Externals
     Messages::AudioTranscriptionService.prepend(CaptainEval::TranscriptionHook)
   end
 
+  def install_attachment_files
+    Attachment.prepend(CaptainEval::AttachmentAddressHook) unless Attachment <= CaptainEval::AttachmentAddressHook
+    return if RubyLLM::Attachment <= CaptainEval::ModelAttachmentHook
+
+    RubyLLM::Attachment.prepend(CaptainEval::ModelAttachmentHook)
+  end
+
   def stub_other_services
+    stub_request(:get, 'https://reference.lab.example/reference').to_return do
+      { status: 200, headers: { 'Content-Type' => 'text/plain' }, body: @reference_text.to_s }
+    end
     json = { status: 200, headers: { 'Content-Type' => 'application/json' }, body: '{}' }
     stub_request(:any, %r{\Ahttps://[a-z0-9-]+\.myshopify\.com/}).to_return(json)
     stub_request(:post, %r{\Ahttps://api\.(sendgrid\.com|mailgun\.net)/}).to_return(status: 200, body: '{}')

@@ -39,10 +39,24 @@ class Variables::Resolver
   def encode_outputs(template)
     return unless @output_encoding
 
+    intermediate = intermediate_variables(template)
     Liquid::ParseTreeVisitor.for(template.root).add_callback_for(Liquid::Variable) do |node|
+      next if intermediate.key?(node)
+
       node.extend(Variables::EncodedOutput)
       node.output_encoding = @output_encoding
     end.visit
+  end
+
+  # A value stored by assign or capture is encoded once, where it is printed, not when it is stored.
+  def intermediate_variables(template)
+    found = {}.compare_by_identity
+    Liquid::ParseTreeVisitor.for(template.root)
+                            .add_callback_for(Liquid::Assign) { |node| found[node.from] = true }
+                            .add_callback_for(Liquid::Capture) do |node|
+      Liquid::ParseTreeVisitor.for(node).add_callback_for(Liquid::Variable) { |variable| found[variable] = true }.visit
+    end.visit
+    found
   end
 
   # Delivery keeps reporting a name that was never stored as missing; only unreadable ones are optional.

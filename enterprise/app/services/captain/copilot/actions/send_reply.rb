@@ -42,7 +42,7 @@ class Captain::Copilot::Actions::SendReply < Captain::Copilot::Actions::BaseActi
             "The channel's reply window has closed, so the reply was not sent"
     end
 
-    Messages::MessageBuilder.new(@user, conversation, { content: @arguments['content'], private: false }).perform
+    Messages::MessageBuilder.new(@user, conversation, { content: @arguments['content'], private: false }).perform(variables_resolved: true)
     :applied
   end
 

@@ -124,7 +124,7 @@ class Captain::Eval::Suite
             when 'excludes_pattern' then strings?(value) && value.present? && value.all? { |pattern| valid_pattern?(pattern) }
             when 'max_chars' then value.is_a?(Integer) && value.positive?
             when 'tool_called', 'tool_not_called' then (value.is_a?(String) && value.present?) || (strings?(value) && value.present?)
-            when 'handoff' then [true, false].include?(value)
+            when 'handoff', 'generation_failure' then [true, false].include?(value)
             when 'effects' then value.is_a?(Hash) && value.present?
             when 'language' then %w[es en].include?(value)
             else false

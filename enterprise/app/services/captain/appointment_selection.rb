@@ -50,10 +50,19 @@ class Captain::AppointmentSelection
     label_for(place, places) if place
   end
 
+  # The agenda could not be read (Google down, calendar off): that is not "no free times", and no time may be offered as free.
+  class AgendaUnavailable < StandardError; end
+
+  # Free times of the service. When there are none and some calendar could not be read, the answer is that the agenda cannot be
+  # consulted (AgendaUnavailable), not that there is no room. Times from calendars that did answer are still free times.
   def available_slots(from:, to:, user:)
-    Calendar::ServiceAvailability.new(account: @account, user: user).perform(
+    result = Calendar::ServiceAvailability.new(account: @account, user: user).perform(
       service_id: service.id, person_id: person&.id, place_id: place&.id, from: from.iso8601, to: to.iso8601
-    ).fetch(:payload).uniq { |slot| slot[:start] }
+    )
+    slots = result.fetch(:payload).uniq { |slot| slot[:start] }
+    raise AgendaUnavailable, 'calendars could not be read' if slots.empty? && result[:unavailable_calendar_ids].present?
+
+    slots
   end
 
   private

@@ -442,10 +442,18 @@ class Captain::Assistant < ApplicationRecord
     context = {}
     if appointments_active_in?(inbox)
       context[:appointments] = appointments.to_h.merge('buttons' => I18n.t('captain.appointments.buttons', locale: account.locale).stringify_keys)
+                                           .merge(pending_confirmation_context(state))
     end
     context[:messaging] = { 'paid_templates' => allow_paid_templates? } if messaging_active_in?(inbox)
     context[:followup] = followup_prompt_context if followup.inactivity_enabled? && followup.max_nudges.positive?
     context
+  end
+
+  # The time Captain just asked the customer to confirm, when their message is the answer to it.
+  def pending_confirmation_context(state)
+    conversation = account.conversations.find_by(id: state.dig(:conversation, :id))
+    pending = conversation && Captain::AppointmentProposal.prompt_context(conversation, state[:responding_to_message_id], account)
+    pending ? { 'pending' => pending } : {}
   end
 
   # The texts of the two buttons of the "¿Sigues ahí?" message, so the model recognizes the customer's reply.

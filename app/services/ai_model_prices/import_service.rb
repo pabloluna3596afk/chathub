@@ -4,6 +4,8 @@ class AiModelPrices::ImportService
   REQUIRED_HEADERS = %w[
     model effective_from active input_per_million cached_input_per_million output_per_million audio_per_minute
   ].freeze
+  # Older files without this column stay valid and leave the stored value untouched.
+  OPTIONAL_HEADERS = %w[cache_write_input_per_million].freeze
 
   def initialize(file:)
     @file = file
@@ -40,13 +42,15 @@ class AiModelPrices::ImportService
   end
 
   def price_attributes(row)
-    {
+    attributes = {
       active: parse_boolean(row.fetch('active')),
       input_per_million: parse_price(row.fetch('input_per_million')),
       cached_input_per_million: parse_price(row.fetch('cached_input_per_million')),
       output_per_million: parse_price(row.fetch('output_per_million')),
       audio_per_minute: parse_price(row.fetch('audio_per_minute'))
     }
+    OPTIONAL_HEADERS.each { |key| attributes[key.to_sym] = parse_price(row[key]) if row.headers.include?(key) }
+    attributes
   end
 
   def parse_boolean(value)

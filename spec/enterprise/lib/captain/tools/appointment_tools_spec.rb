@@ -34,6 +34,9 @@ RSpec.shared_context 'with an appointments conversation' do
     )
   end
 
+  before { CustomerAgreedToTheTime.enabled = true }
+  after { CustomerAgreedToTheTime.enabled = false }
+
   # Monday 2030-01-14 12:00 in Guayaquil (UTC-5, the fallback account timezone).
   around { |example| travel_to(Time.zone.parse('2030-01-14T12:00:00-05:00')) { example.run } }
 
@@ -1139,12 +1142,13 @@ RSpec.describe Captain::Tools::BookAppointmentTool, 'button replies' do
     expect(client).not_to have_received(:create_event)
   end
 
-  it 'books from the readable text of a time button too' do
+  it 'does not book from the readable text of a time button: choosing a time from the list is not the final yes' do
     Captain::Tools::CheckAvailabilityTool.new(assistant).perform(tool_context, from_date: '2030-01-15', to_date: '2030-01-15')
 
     result = tool.perform(tool_context, start: 'mar 15 ene · 14:00', customer_confirmed: true)
 
-    expect(result).to start_with('Agendada: martes 15 de enero, 14:00')
+    expect(result).to include('propose_appointment')
+    expect(CalendarEvent.count).to eq(0)
   end
 
   it 'still accepts the exact ISO start' do

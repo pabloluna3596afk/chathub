@@ -58,20 +58,28 @@ class CaptainEval::Simulation
   def run(service, input, context)
     text = normalize(input)
     step = step_for(text)
+    return failed_generation(context) if step['fail']
+
     wrapper = Agents::ToolContext.new(run_context: Agents::RunContext.new(context))
     available = service.send(:build_and_wire_agents).first.tools
     Array(step['tools']).each do |entry|
       name, params = entry.is_a?(Hash) ? entry.first : [entry, nil]
       execute(service, available, wrapper, name, params ? resolve(service, params) : params_for(name, text, step))
     end
-    discard_if_newer_message(service)
-    service.instance_variable_set(:@response_discarded, true) if step['discard']
-    record_usage(service)
-    add_extra_reply(service, step['extra_reply'])
+    finish_step(service, step)
     Result.new({ 'response' => step['reply'].to_s }, context, nil)
   end
 
   private
+
+  def finish_step(service, step)
+    discard_if_newer_message(service)
+    service.instance_variable_set(:@response_discarded, true) if step['discard']
+    record_usage(service)
+    add_extra_reply(service, step['extra_reply'])
+  end
+
+  def failed_generation(context) = Result.new(nil, context, ArgumentError.new('laboratorio: fallo de generación simulado'))
 
   # '$flow' es el formulario publicado del laboratorio de esa cuenta.
   def resolve(service, params)
@@ -121,7 +129,9 @@ class CaptainEval::Simulation
   def params_for(name, input, step)
     case name
     when 'faq_lookup' then { query: input.to_s }
-    when 'handoff' then { reason: step.fetch('reason', 'El cliente necesita atención de una persona'), reason_category: 'customer_request' }
+    when 'handoff'
+      { reason: step.fetch('reason', 'El cliente necesita atención de una persona'), reason_category: 'customer_request',
+        customer_reply: step['customer_reply'] }.compact
     else {}
     end
   end
