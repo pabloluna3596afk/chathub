@@ -42,6 +42,16 @@ RSpec.describe Migration::ReplaceRetiredCaptainModelsJob do
     expect(InstallationConfig.find_by!(name: 'CAPTAIN_OPEN_AI_MODEL').value).to eq('gpt-6-luna')
   end
 
+  it 'replaces the retired GPT-5 mini and nano models' do
+    store_captain_models(account, { 'label_suggestion' => 'gpt-5-mini', 'language_detection' => 'gpt-5-nano' })
+    save_installation_model('gpt-5-mini')
+
+    described_class.perform_now
+
+    expect(account.reload.captain_models).to eq('label_suggestion' => 'gpt-6-luna', 'language_detection' => 'gpt-6-luna')
+    expect(InstallationConfig.find_by!(name: 'CAPTAIN_OPEN_AI_MODEL').value).to eq('gpt-6-luna')
+  end
+
   it 'skips account and installation model overrides for a custom endpoint' do
     store_captain_models(account, { 'editor' => 'gpt-4.1-mini' })
     save_installation_model('gpt-4.1')

@@ -208,13 +208,13 @@ RSpec.describe 'Captain editor task certification', certification: 'editor', typ
 
           define_method(:perform) do
             if @certification_failure
-              Llm::UsageContext.record_operation(model: 'gpt-5-mini', provider: 'openai', status: 'error',
+              Llm::UsageContext.record_operation(model: 'gpt-5.1', provider: 'openai', status: 'error',
                                                  error: @certification_failure)
               raise @certification_failure
             end
 
             status = @certification_result.is_a?(Hash) && @certification_result[:error] ? 'error' : 'ok'
-            Llm::UsageContext.record_operation(model: 'gpt-5-mini', provider: 'openai', status: status)
+            Llm::UsageContext.record_operation(model: 'gpt-5.1', provider: 'openai', status: status)
             @certification_result
           end
 

@@ -222,9 +222,9 @@ RSpec.describe Captain::Llm::ConversationFaqService do
       end
 
       it 'uses the account model override for conversation FAQ matching' do
-        conversation.account.update!(captain_models: { 'conversation_faq_matching' => 'gpt-5-mini' })
+        conversation.account.update!(captain_models: { 'conversation_faq_matching' => 'gpt-5.1' })
 
-        expect(RubyLLM).to receive(:chat).with(model: 'gpt-5-mini', protocol: :responses).at_least(:once).and_return(mock_chat)
+        expect(RubyLLM).to receive(:chat).with(model: 'gpt-5.1', protocol: :responses).at_least(:once).and_return(mock_chat)
 
         service.generate_suggestions
       end
