@@ -7,9 +7,9 @@ RSpec.describe Captain::Eval::Suite do
   it 'loads the four laboratory businesses with every case' do
     suite = described_class.new
     expect(suite.verticals.pluck('vertical')).to match_array(%w[citas nuevo servicios tienda])
-    expect(suite.cases.size).to eq(85)
+    expect(suite.cases.size).to eq(94)
     expect(suite.pending.size).to eq(2)
-    expect(suite.cases.pluck('id').uniq.size).to eq(85)
+    expect(suite.cases.pluck('id').uniq.size).to eq(94)
   end
 
   it 'keeps the unconfigured business without assistant data' do

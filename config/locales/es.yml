@@ -1171,7 +1171,7 @@ es:
       slot_busy: 'Ese horario ya no está disponible. Consulta la disponibilidad de nuevo y ofrece otro horario.'
       outside_hours: 'Ese horario está fuera de los días u horas del calendario. Consulta la disponibilidad de nuevo y ofrece otro horario.'
       busy_try_again: 'La cita se está editando en este momento. Inténtalo de nuevo en un momento.'
-      calendar_unavailable: 'No se puede consultar la agenda en este momento. No ofrezcas ni confirmes ninguna hora. Ofrece una disculpa, pide al cliente que lo intente de nuevo en unos minutos u ofrece comunicarlo con el equipo.'
+      calendar_unavailable: 'No se pudo acceder al calendario. No ofrezcas ni confirmes ninguna hora. Ofrece una disculpa, propón otro momento más tarde u ofrece comunicar al cliente con el equipo.'
       default_title: 'Cita con %{name}'
       booked: 'Agendada: %{time}.'
       booked_with_invite: 'Agendada: %{time}. El cliente recibirá una invitación de calendario en %{email}.'

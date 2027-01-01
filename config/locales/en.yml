@@ -1397,7 +1397,7 @@ en:
       slot_busy: 'That time is no longer available. Check availability again and offer another time.'
       outside_hours: 'That time is outside the calendar hours or days. Check availability again and offer another time.'
       busy_try_again: 'The appointment is being edited right now. Try again in a moment.'
-      calendar_unavailable: 'The calendar cannot be checked right now. Do not offer or confirm any time. Apologize, ask the customer to try again in a few minutes, or offer to connect them with the team.'
+      calendar_unavailable: 'The calendar could not be reached. Do not offer or confirm any time. Apologize, offer another time later, or offer to connect the customer with the team.'
       default_title: 'Appointment with %{name}'
       booked: 'Booked: %{time}.'
       booked_with_invite: 'Booked: %{time}. The customer will receive a calendar invitation at %{email}.'

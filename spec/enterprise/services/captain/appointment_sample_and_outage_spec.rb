@@ -51,7 +51,7 @@ RSpec.describe Captain::Tools::CheckAvailabilityTool, 'samples, outages and shor
 
     it 'says the agenda cannot be consulted, for a list and for an exact time, and offers no time' do
       [availability, availability(at_time: '15:00'), availability(part_of_day: 'afternoon')].each do |answer|
-        expect(answer).to include('No se puede consultar la agenda')
+        expect(answer).to include('No se pudo acceder al calendario')
         expect(answer).not_to include('start=')
         expect(answer).not_to include('No hay horarios libres')
       end
@@ -61,7 +61,7 @@ RSpec.describe Captain::Tools::CheckAvailabilityTool, 'samples, outages and shor
       answer = Captain::Tools::ProposeAppointmentTool.new(assistant).perform(context, start: '2030-01-15T10:00:00-05:00',
                                                                                       calendar_service_id: consulta.id)
 
-      expect(answer).to include('No se puede consultar la agenda')
+      expect(answer).to include('No se pudo acceder al calendario')
       expect(Captain::QuickReplies.take(conversation)).to be_nil
     end
   end
