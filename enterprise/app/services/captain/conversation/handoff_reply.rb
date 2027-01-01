@@ -44,7 +44,7 @@ class Captain::Conversation::HandoffReply
     started_at = Time.current
     inbox = @conversation.inbox
     if @conversation.campaign.blank? && inbox.out_of_office? && inbox.out_of_office_message.present?
-      content = rendered_out_of_office_content(with_answer(inbox.out_of_office_message))
+      content = with_answer(inbox.out_of_office_message, resolved(inbox.out_of_office_message))
       ::MessageTemplates::Template::OutOfOffice.perform_if_applicable(@conversation, prefix: answer_for(inbox.out_of_office_message))
       @message = @conversation.messages.template.where(content: content, created_at: started_at..).last
       return :out_of_office if @message
@@ -65,13 +65,14 @@ class Captain::Conversation::HandoffReply
     @answer
   end
 
-  def with_answer(text)
+  # Only the written message is a template: the answer leads the text as it was generated.
+  def with_answer(text, resolved_text = text)
     answer = answer_for(text)
-    answer ? "#{answer}\n\n#{text}" : text
+    answer ? "#{answer}\n\n#{resolved_text}" : resolved_text
   end
 
-  # Message's Liquidable callback resolves variables before persistence, so compare the same rendered content.
-  def rendered_out_of_office_content(content)
+  # The same rendering Message's Liquidable callback applies to a written message.
+  def resolved(content)
     template = Message.new(conversation: @conversation, message_type: :template, content: content,
                            account_id: @conversation.account_id, inbox_id: @conversation.inbox_id)
     Variables::Resolver.new(drops: Variables::ContextFactory.for_message(template)).render(content, protect_code: true)
@@ -81,12 +82,13 @@ class Captain::Conversation::HandoffReply
 
   def send_handoff_message
     handoff_text = @assistant.config['handoff_message'].presence || @fallback
-    content = handoff_text.present? ? with_answer(handoff_text) : @answer
+    content = handoff_text.present? ? with_answer(handoff_text, resolved(handoff_text)) : @answer
     return if content.blank?
 
     @message = @conversation.messages.create!(
       message_type: :outgoing, account_id: @conversation.account_id, inbox_id: @conversation.inbox_id,
-      sender: @assistant, content: content, preserve_waiting_since: !@conversation.pending?
+      sender: @assistant, content: content, preserve_waiting_since: !@conversation.pending?,
+      &:variables_resolved!
     )
     :handoff_message
   end

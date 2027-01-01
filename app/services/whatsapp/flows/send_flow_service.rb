@@ -16,10 +16,12 @@ class Whatsapp::Flows::SendFlowService
          .includes(:whatsapp_flow_publications).order(:name)
   end
 
-  def initialize(conversation:, sender:, params: {})
+  # literal_body: the body was generated, so it is sent as written instead of being resolved as a template.
+  def initialize(conversation:, sender:, params: {}, literal_body: false)
     @conversation = conversation
     @sender = sender
     @params = params
+    @literal_body = literal_body
   end
 
   def eligible_flows
@@ -70,7 +72,9 @@ class Whatsapp::Flows::SendFlowService
     drops = Variables::ContextFactory.new(account: @conversation.account,
                                           records: { conversation: @conversation,
                                                      agent: @sender }).build(surface: 'flow')
-    Variables::DeliveryRenderer.new(drops: drops).render(texts)
+    renderable = @literal_body ? texts.except('body') : texts
+    rendered = Variables::DeliveryRenderer.new(drops: drops).render(renderable)
+    @literal_body ? rendered.merge('body' => texts['body']) : rendered
   rescue Variables::DeliveryRenderer::Error => e
     raise Error, e.message
   end

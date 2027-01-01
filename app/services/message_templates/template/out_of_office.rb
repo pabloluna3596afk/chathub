@@ -11,7 +11,8 @@ class MessageTemplates::Template::OutOfOffice
 
   def perform
     ActiveRecord::Base.transaction do
-      conversation.messages.create!(out_of_office_message_params)
+      # A prefix is generated text: only the written message is resolved, and it was resolved above.
+      conversation.messages.create!(out_of_office_message_params) { |message| message.variables_resolved! if prefix.present? }
     end
   rescue StandardError => e
     ChatwootExceptionTracker.new(e, account: conversation.account).capture_exception
@@ -30,7 +31,15 @@ class MessageTemplates::Template::OutOfOffice
       account_id: @conversation.account_id,
       inbox_id: @conversation.inbox_id,
       message_type: :template,
-      content: prefix.present? ? "#{prefix}\n\n#{content}" : content
+      content: prefix.present? ? "#{prefix}\n\n#{resolved(content)}" : content
     }
+  end
+
+  def resolved(content)
+    template = Message.new(conversation: conversation, message_type: :template, content: content,
+                           account_id: conversation.account_id, inbox_id: conversation.inbox_id)
+    Variables::Resolver.new(drops: Variables::ContextFactory.for_message(template)).render(content, protect_code: true)
+  rescue Liquid::Error
+    content
   end
 end
