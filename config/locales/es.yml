@@ -202,7 +202,7 @@ es:
         model: :super_admin.ai_usage.model
         input_per_million: 'Precio de entrada por millón de tokens (USD)'
         cached_input_per_million: 'Precio de entrada en caché por millón de tokens (USD)'
-        cache_write_input_per_million: 'Precio de escritura en caché por millón de tokens (USD)'
+        cache_write_input_per_million: 'Precio de escritura en caché por millón de tokens (USD; vacío = precio de entrada normal)'
         output_per_million: 'Precio de salida por millón de tokens (USD)'
         effective_from: 'Vigente desde'
         active: :super_admin.account_features.active
