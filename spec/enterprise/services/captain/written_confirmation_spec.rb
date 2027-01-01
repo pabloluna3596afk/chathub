@@ -35,6 +35,25 @@ RSpec.describe Captain::WrittenConfirmation do
     end
   end
 
+  describe '.fits?' do
+    def fits?(text) = described_class.fits?(text, time: time, today: today, locale: 'es')
+
+    it 'lets the customer agree in their own words when the exact time was already read' do
+      ['Perfecto, nos vemos', 'Ahí estaré', 'Sí, ¿dónde queda?', 'Sim, pode ser', 'Me queda bien', 'sí, mi cédula es 0912345678',
+       'gracias, hasta el jueves',
+       'sí, somos 2 personas', '👍'].each do |text|
+        expect(fits?(text)).to be(true), text
+      end
+    end
+
+    it 'refuses a rejection, another time, a condition or only a question' do
+      ['No', 'Mejor otro día', 'Sí, pero a las 16:00', 'sí, a las cuatro', 'sí, el viernes', 'sí, la próxima semana', '¿Cuánto cuesta?', 'espera',
+       'ya no', 'sí pero más tarde', 'cancela', ''].each do |text|
+        expect(fits?(text)).to be(false), text
+      end
+    end
+  end
+
   it 'reads tomorrow and the part of the day against the proposed time' do
     tomorrow = Time.find_zone('America/Guayaquil').local(2030, 1, 15, 9, 0)
 

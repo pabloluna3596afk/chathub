@@ -9,7 +9,6 @@ class Captain::Tools::AppointmentListTool < Captain::Tools::BaseAppointmentTool
     conversation, error = conversation_for(tool_context, maintenance: true)
     return error if error
 
-
     tapped = tapped_button(conversation, tool_context)
     return answer_tap(tool_context, *tapped) if tapped
 

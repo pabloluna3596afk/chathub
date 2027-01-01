@@ -15,7 +15,7 @@ module Captain::Tools::WrittenYesSupport
     resolved = resolve_start(conversation, value)
     return resolved if resolved && tapped_confirmation?(conversation, message_id, value, kind)
 
-    proposal = agreed_proposal(conversation, message_id, kind)
+    proposal = agreed_proposal(conversation, message_id, kind, resolved)
     return proposed_start(proposal, resolved, conversation, given) if proposal
 
     resolved ? { error: translate('propose_first') } : nil
@@ -39,9 +39,11 @@ module Captain::Tools::WrittenYesSupport
     (message_id ? messages.find_by(id: message_id) : messages.order(:id).last)&.content.to_s.strip
   end
 
-  # (b) the plain yes that answers the pending proposal, or (c) the proposal accepted earlier.
-  def agreed_proposal(conversation, message_id, kind)
-    Captain::AppointmentProposal.confirmed_by_text(conversation, message_id, kind: kind.to_s, accepts: ->(start, text) { plain_yes?(start, text) }) ||
+  # (b) the answer to the pending proposal, or (c) the proposal accepted earlier. When the model passes the customer's words, they
+  # must be a plain yes; when it passes the exact proposed time, it read the yes itself and the words only must not contradict it.
+  def agreed_proposal(conversation, message_id, kind, resolved)
+    accepts = ->(start, text) { resolved ? agreed_words?(:fits?, start, text) : agreed_words?(:plain_yes?, start, text) }
+    Captain::AppointmentProposal.confirmed_by_text(conversation, message_id, kind: kind.to_s, accepts: accepts) ||
       Captain::AppointmentProposal.accepted(conversation, kind.to_s)
   end
 
@@ -70,10 +72,10 @@ module Captain::Tools::WrittenYesSupport
     end
   end
 
-  def plain_yes?(start, text)
+  def agreed_words?(reading, start, text)
     start_at = parse_time(start)
-    start_at && Captain::WrittenConfirmation.plain_yes?(text, time: start_at, today: Time.current.in_time_zone(zone).to_date,
-                                                              locale: @assistant.account.locale)
+    start_at && Captain::WrittenConfirmation.public_send(reading, text, time: start_at, today: Time.current.in_time_zone(zone).to_date,
+                                                                        locale: @assistant.account.locale)
   end
 
   # The time was agreed but a contact detail is missing: remember it so the customer's next message can be just that detail.

@@ -26,6 +26,7 @@ class Captain::WrittenConfirmation
   TURNS_DOWN_WORDS = ['no', 'nope', 'mejor', 'otro', 'otra', 'otros', 'otras', 'en vez', 'en lugar', 'prefiero', 'cambia', 'cambiar', 'cancela',
                       'cancelar', 'olvidalo', 'deja', 'instead', 'rather', 'other', 'another', 'cancel', 'never mind', 'forget'].freeze
   TURNS_DOWN = /\b(?:#{TURNS_DOWN_WORDS.join('|')})\b/
+  CONDITION = /\b(?:pero|but|aunque|espera|esperame|wait|hold on|mas tarde|mas temprano|later|earlier)\b/
   HARMLESS_NO = /\bno (?:hay )?(?:problema|importa|pasa nada)\b|\bno problem\b|\bno worries\b/
 
   NUMBER_WORDS = { 'una' => 1, 'un' => 1, 'dos' => 2, 'tres' => 3, 'cuatro' => 4, 'cinco' => 5, 'seis' => 6, 'siete' => 7, 'ocho' => 8,
@@ -42,6 +43,12 @@ class Captain::WrittenConfirmation
   # `time` is the proposed start in the business timezone, `today` the business date now.
   def self.plain_yes?(text, time:, today:, locale: 'es')
     new(text, time: time, today: today, locale: locale).plain_yes?
+  end
+
+  # Looser reading for when the model already passed the exact proposed time: the customer's words only have to fit it. They may
+  # say it in any way ("nos vemos", "sí, ¿dónde queda?") as long as they do not turn it down, name another day or hour, or only ask.
+  def self.fits?(text, time:, today:, locale: 'es')
+    new(text, time: time, today: today, locale: locale).fits?
   end
 
   # Whether the text turns down or changes the time that was agreed (so an agreed time no longer stands).
@@ -65,6 +72,17 @@ class Captain::WrittenConfirmation
     names_only_the_proposal?(text)
   end
 
+  def fits?
+    return false if @raw.blank? || self.class.turns_down?(@raw)
+
+    text = normalize(@raw.gsub(EMOJI_YES, ' emojiyes ')).gsub(HARMLESS_NO, ' ')
+    return false if @raw.match?(/[?¿]/) && !text.match?(YES)
+    return false if text.match?(CONDITION)
+
+    mentions = without_proposed_time(text)
+    mentions.present? && !mentions.match?(RELATIVE_OTHER)
+  end
+
   private
 
   def normalize(value)
@@ -73,14 +91,18 @@ class Captain::WrittenConfirmation
 
   # Takes every mention of a time or date out of the text; false when one of them is not the proposed one or when digits are left over.
   def names_only_the_proposal?(text)
+    work = without_proposed_time(text)
+    work.present? && !work.match?(RELATIVE_OTHER) && !work.match?(/\d/)
+  end
+
+  # The text (always padded, so never empty) without the mentions of the proposed time; nil when one of them is another time.
+  def without_proposed_time(text)
     work = " #{text} "
     [:relative_days, :weekdays, :dates, :clock_times, :hour_words, :day_and_month, :parts_of_day].each do |kind|
       work = send(kind, work)
-      return false if work.nil?
+      return nil if work.nil?
     end
-    return false if work.match?(RELATIVE_OTHER)
-
-    !work.match?(/\d/)
+    work
   end
 
   # Each method returns the text without the mentions it understood, or nil when one is not the proposed time.
