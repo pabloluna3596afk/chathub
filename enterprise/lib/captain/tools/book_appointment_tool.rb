@@ -3,8 +3,10 @@ class Captain::Tools::BookAppointmentTool < Captain::Tools::BaseAppointmentTool
               'time that check_availability returned; then pass customer_confirmed true and that exact start value. If contact ' \
               'details are missing the tool says which to ask for.'
   parameter :start, type: 'string',
-                    description: 'The start of the time the customer confirmed: the exact value from check_availability, or the customer\'s button ' \
-                                 'reply text unchanged (e.g. "Sí, reservar · jue 1 oct · 11:30")'
+                    description: 'The start of the time the customer confirmed: the exact value from check_availability or from the pending ' \
+                                 'confirmation in your instructions, or the customer\'s button reply text unchanged ' \
+                                 '(e.g. "Sí, reservar · jue 1 oct · 11:30"). A typed yes ("Sí", "dale") stands for the time you just proposed: ' \
+                                 'pass that exact start'
   parameter :customer_confirmed, type: 'boolean', description: 'true only if the customer explicitly confirmed this exact time', required: false
   parameter :name, type: 'string', description: "The customer's full name, only if the tool asked for it", required: false
   parameter :phone, type: 'string', description: "The customer's phone with country code, only if the tool asked for it", required: false
@@ -19,7 +21,7 @@ class Captain::Tools::BookAppointmentTool < Captain::Tools::BaseAppointmentTool
     return error if error
     return translate('confirm_required') unless customer_confirmed?(customer_confirmed)
 
-    resolved = resolve_start(conversation, start)
+    resolved = resolve_confirmed_start(conversation, tool_context, start, kind: :book)
     return start_error(start) unless resolved
 
     selection = attributes.slice(*Captain::AppointmentSelection::KEYS).compact.merge(resolved[:selection])
@@ -30,17 +32,14 @@ class Captain::Tools::BookAppointmentTool < Captain::Tools::BaseAppointmentTool
     contact_error = complete_appointment_contact(contact, attributes, 'missing_details')
     return contact_error if contact_error
 
-    book(conversation, tool_context, contact, start, attributes[:reason])
+    book(conversation, tool_context, contact, resolved, attributes[:reason])
   rescue StandardError => e
     calendar_error_message(e)
   end
 
   private
 
-  def book(conversation, tool_context, contact, start, reason)
-    resolved = resolve_start(conversation, start)
-    return start_error(start) if resolved.nil?
-
+  def book(conversation, tool_context, contact, resolved, reason)
     start_at = resolved[:start_at]
     return translate('outside_window', days: booking_policy.booking_window_days) unless within_booking_limits?(start_at)
 

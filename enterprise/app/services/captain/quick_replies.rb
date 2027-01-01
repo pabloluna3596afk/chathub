@@ -34,6 +34,8 @@ class Captain::QuickReplies
     # what their values stand for: { 'value' => { 'start' => iso, 'event_id' => id } }.
     def stash(conversation, items, responding_to: nil, choices: {})
       payload = { 'responding_to' => responding_to, 'items' => items.first(MAX_ITEMS) }
+      # New buttons mean Captain asked something else: the time it last asked the customer to confirm no longer stands.
+      Captain::AppointmentProposal.clear(conversation)
       Redis::Alfred.setex(key(conversation), payload.to_json, BUTTONS_TTL)
       remember(conversation, choices) if choices.present?
     end
@@ -53,7 +55,7 @@ class Captain::QuickReplies
     def choice(conversation, value)
       return if value.blank?
 
-      found = choices(conversation)[value.to_s.strip]
+      found = choice_for(choices(conversation), value.to_s.strip)
       return if found.nil?
       # A confirmation button is the yes of one customer: it stops counting when the conversation changes customer.
       return if found.key?('contact_id') && found['contact_id'] != conversation.contact_id
@@ -71,11 +73,21 @@ class Captain::QuickReplies
 
     # After a booking, a change or a cancellation, the old confirmation buttons (the ones that carry the customer) stop counting.
     def forget_confirmations(conversation)
+      Captain::AppointmentProposal.clear(conversation)
       kept = choices(conversation).reject { |_value, found| found.key?('contact_id') }
       Redis::Alfred.setex(choices_key(conversation), kept.to_json, CHOICES_TTL)
     end
 
     private
+
+    # The exact button value, or its short label ("jue 17 ene · 15:00") when the stored value carries more after it ("… · Limpieza dental")
+    # and only ONE option of the conversation starts with that label. With two (two services or people at the same time) nothing is guessed.
+    def choice_for(all, text)
+      return all[text] if all.key?(text)
+
+      matches = all.select { |stored, _found| stored.start_with?("#{text} · ") }.values.uniq
+      matches.first if matches.one?
+    end
 
     def choices(conversation)
       raw = Redis::Alfred.get(choices_key(conversation))

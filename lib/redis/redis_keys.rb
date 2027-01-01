@@ -141,6 +141,10 @@ module Redis::RedisKeys
   CAPTAIN_QUICK_REPLIES = 'CAPTAIN_QUICK_REPLIES::%<conversation_id>d'.freeze
   # What each readable button id of a conversation stands for (start / event id), so replies can be resolved
   CAPTAIN_QUICK_REPLY_CHOICES = 'CAPTAIN_QUICK_REPLY_CHOICES::%<conversation_id>d'.freeze
+  # What the customer still needs to hear beside the handoff notice, as written by the model in its handoff call
+  CAPTAIN_HANDOFF_REPLY = 'CAPTAIN_HANDOFF_REPLY::%<conversation_id>d'.freeze
+  # The appointment time (or change) Captain last asked the customer to confirm, so a written yes can stand for it
+  CAPTAIN_APPOINTMENT_PROPOSAL = 'CAPTAIN_APPOINTMENT_PROPOSAL::%<conversation_id>d'.freeze
   # The Flow or template a Captain tool prepared for the reply being written (see Captain::Messaging::Intent)
   CAPTAIN_MESSAGING_INTENT = 'CAPTAIN_MESSAGING_INTENT::%<conversation_id>d'.freeze
 end

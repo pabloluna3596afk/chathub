@@ -114,6 +114,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     when Integrations::GoogleCalendar::EventService::OutsideHours then translate('outside_hours')
     when Integrations::GoogleCalendar::EventService::InvalidRange then translate('invalid_start')
     when Integrations::GoogleCalendar::EventService::EventLocked then translate('busy_try_again')
+    when Captain::AppointmentSelection::AgendaUnavailable then translate('calendar_unavailable')
     else
       Rails.logger.error("#{self.class.name}: #{error.class} #{error.message}")
       translate('calendar_unavailable')
@@ -283,3 +284,4 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
 end
 
 Captain::Tools::BaseAppointmentTool.prepend(Captain::Tools::ServiceAppointmentSupport)
+Captain::Tools::BaseAppointmentTool.include(Captain::Tools::WrittenYesSupport)

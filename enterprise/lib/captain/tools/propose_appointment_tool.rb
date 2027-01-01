@@ -20,6 +20,8 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
     conversation, error = conversation_for(tool_context, maintenance: true)
     return error if error
 
+    Captain::AppointmentProposal.clear(conversation)
+
     resolved = resolve_start(conversation, start)
     return start_error(start) if resolved.nil?
 
@@ -71,6 +73,7 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
     choice = { 'start' => start_at.iso8601, 'contact_id' => conversation.contact_id }.merge(event ? { 'event_id' => event[:id] } : {})
     choice.merge!(@booking_selection.attributes.stringify_keys) if @booking_selection
     buttons = offer_buttons(conversation, tool_context, items, { yes_value => choice })
+    Captain::AppointmentProposal.record(conversation, choice, value: yes_value, responding_to: tool_context.state[:responding_to_message_id])
     log_tool_usage('propose_appointment', conversation_id: conversation.id, start: start_at.iso8601)
     translate("#{event ? 'propose_reschedule' : 'propose'}_#{buttons ? 'buttons' : 'text'}",
               time: proposed_subject(start_at), yes: translate("buttons.#{yes_button}"), other: translate('buttons.other_time'))
