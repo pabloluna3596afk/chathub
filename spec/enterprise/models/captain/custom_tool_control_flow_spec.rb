@@ -42,4 +42,40 @@ RSpec.describe Captain::CustomTool do
 
     expect(tool.build_request_url({ items: ['blue shirt', 'small size'] })).to eq('https://example.com/items/blue%20shirt/small%20size')
   end
+
+  it 'preserves a captured JSON value' do
+    tool.request_template = '{% capture saved %}{{ value }}{% endcapture %}{"note":"{{ saved }}"}'
+
+    expect(JSON.parse(tool.build_request_body({ value: value }))).to eq('note' => value)
+  end
+
+  it 'preserves a captured JSON value printed outside a string' do
+    tool.request_template = '{% capture saved %}{{ value }}{% endcapture %}{"note":{{ saved }}}'
+
+    expect(JSON.parse(tool.build_request_body({ value: value }))).to eq('note' => value)
+  end
+
+  it 'encodes a captured address value once' do
+    tool.endpoint_url = 'https://example.com/items/{% capture saved %}{{ value }}{% endcapture %}{{ saved }}'
+
+    expect(tool.build_request_url({ value: 'blue shirt' })).to eq('https://example.com/items/blue%20shirt')
+  end
+
+  it 'encodes an assigned address value once' do
+    tool.endpoint_url = 'https://example.com/items/{% assign saved = value %}{{ saved }}'
+
+    expect(tool.build_request_url({ value: 'blue shirt' })).to eq('https://example.com/items/blue%20shirt')
+  end
+
+  it 'encodes an assigned address value with a filter once' do
+    tool.endpoint_url = 'https://example.com/items/{% assign saved = value | upcase %}{{ saved }}'
+
+    expect(tool.build_request_url({ value: 'blue shirt' })).to eq('https://example.com/items/BLUE%20SHIRT')
+  end
+
+  it 'keeps a url_encode filter from encoding twice' do
+    tool.endpoint_url = 'https://example.com/items/{{ value | url_encode }}'
+
+    expect(tool.build_request_url({ value: 'blue shirt' })).to eq('https://example.com/items/blue+shirt')
+  end
 end
