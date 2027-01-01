@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Captain::InboxPendingConversationsResolutionJob, type: :job do
-  let(:account) { create(:account) }
+  let(:account) { create(:account).tap { |record| record.enable_features!(:captain_integration) } }
   let(:inbox) { create(:inbox, account: account) }
   let(:mode) { 'evaluated' }
   let(:send_goodbye) { true }

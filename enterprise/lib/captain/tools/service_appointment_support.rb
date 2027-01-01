@@ -66,7 +66,7 @@ module Captain::Tools::ServiceAppointmentSupport
     return translate('no_calendar') if options.empty?
 
     values = selection_values(options)
-    return repeated_names_question(options) if values.uniq.size < options.size
+    return translate('selection_indistinguishable') if values.uniq.size < options.size
 
     offer_selection_buttons(conversation, tool_context, options, values)
     translate('selection_question', question: translate("selection_#{@booking_selection.question}"), options: selection_list(options))

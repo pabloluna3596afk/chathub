@@ -20,6 +20,7 @@ es:
       followup_nudge: "Se creó el recordatorio %{attempt} de %{max} tras el intervalo configurado de %{minutes} minutos."
       reengage_sent: "La plantilla de reenganche se creó localmente. Esto no confirma su entrega al cliente."
       reengage_cooldown: "Se omitió el reenganche porque ya se contactó al cliente dentro del período de espera de siete días."
+      reengage_customer_busy: "Se omitió el reenganche porque el cliente tiene otro chat en curso o una cita próxima."
       reengage_channel: "Se omitió el reenganche porque este canal no admite plantillas de WhatsApp."
       reengage_paid_templates_off: "Se omitió el reenganche porque no se permiten plantillas de pago."
       reengage_no_template: "Se omitió el reenganche porque no hay una plantilla seleccionada."

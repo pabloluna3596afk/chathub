@@ -131,6 +131,11 @@ en:
           heading: "Daily limit reached"
           body: "An automation was paused after reaching its daily sending limit."
           action: "Review automation"
+        captain_failures_repeated:
+          subject: "Your AI agent is failing to answer"
+          heading: "Repeated AI agent failures"
+          body: "Your AI agent could not answer several conversations in the last hour, so they were passed to your team."
+          action: "Review AI agent"
         captain_template_cap_reached:
           subject: "Assistant template limit reached"
           heading: "Daily template limit reached"
@@ -204,3 +209,4 @@ en:
       copilot: "Copilot suggestions"
       internal: "internal AI actions"
     cap_reached_message: "Your AI agent sent %{cap} templates today, the account's daily maximum. Review sending settings by inbox."
+    failures_repeated_message: "%{count} conversations went to your team in the last hour because the AI agent could not answer. Review the chats waiting for your team. If it keeps happening, contact support."

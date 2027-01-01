@@ -1,4 +1,8 @@
 module Enterprise::Account # rubocop:disable Metrics/ModuleLength
+  def self.prepended(base)
+    base.after_update_commit :hand_off_captain_chats, if: :captain_feature_lost?
+  end
+
   class << self
     def captain_document_sync_intervals
       parse_captain_document_sync_intervals(InstallationConfig.find_by(name: 'CAPTAIN_DOCUMENT_AUTO_SYNC_INTERVALS')&.value)
@@ -16,6 +20,14 @@ module Enterprise::Account # rubocop:disable Metrics/ModuleLength
     rescue JSON::ParserError
       {}
     end
+  end
+
+  def captain_feature_lost?
+    saved_changes.keys.intersect?(Featurable::FEATURE_FLAG_COLUMNS) && !feature_enabled?('captain_integration')
+  end
+
+  def hand_off_captain_chats
+    Captain::Conversation::PlanLossHandoffJob.perform_later(id)
   end
 
   # TODO: Remove this when we upgrade administrate gem to the latest version

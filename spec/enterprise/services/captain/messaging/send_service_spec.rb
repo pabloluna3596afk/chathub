@@ -1,7 +1,9 @@
 require 'rails_helper'
 
 RSpec.describe Captain::Messaging::SendService do
-  let(:account) { create(:account, locale: 'es', reporting_timezone: 'America/Guayaquil') }
+  let(:account) do
+    create(:account, locale: 'es', reporting_timezone: 'America/Guayaquil').tap { |record| record.enable_features!(:captain_integration) }
+  end
   let(:templates) do
     [{ 'name' => 'cita_confirmada', 'language' => 'es', 'status' => 'APPROVED', 'category' => 'UTILITY', 'namespace' => 'ns',
        'components' => [{ 'type' => 'BODY', 'text' => 'Hola {{nombre}}, soy {{asistente}}.' }] },

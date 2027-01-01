@@ -77,8 +77,17 @@ class Captain::Followup::Reengager
            .exists?(["#{STATE_PATH} -> 'reengagement' ->> 'at' >= ?", (now - COOLDOWN).utc.iso8601])
   end
 
+  # Another chat is open or pending (or snoozed with a person on it), or an appointment is still ahead: a paid
+  # template would only interrupt it.
+  def customer_busy?
+    others = contact.conversations.where.not(id: conversation.id)
+    others.where(status: [:open, :pending]).or(others.where(status: :snoozed).where.not(assignee_id: nil)).exists? ||
+      CalendarEvent.kept.where(account_id: account.id, contact_id: contact.id).exists?(['start_at > ?', now])
+  end
+
   def send_template(entry)
     return unless Calendar::CustomerReminders::Schedule.sending_hours?(account, now)
+    return skip('customer_busy') if customer_busy?
 
     cap = Captain::TemplateDailyCap.new(account, now: now)
     return skip_with_note('reengagement_template_cap_reached', 'captain_template_cap_reached') unless cap.reserve!

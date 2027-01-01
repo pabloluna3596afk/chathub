@@ -106,6 +106,19 @@ class AdministratorNotifications::AccountNotificationMailer < AdministratorNotif
     Current.account = previous_account
   end
 
+  def captain_failures_repeated(account, count)
+    previous_account = Current.account
+    Current.account = account
+    I18n.with_locale(account.locale) do
+      subject = I18n.t('mailer_notifications.administrator_notifications.account_notification_mailer.captain_failures_repeated.subject')
+      message = I18n.t('mailer_notifications.failures_repeated_message', count: count)
+      action_url = "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/captain"
+      send_notification(subject, action_url: action_url, meta: { 'message' => message })
+    end
+  ensure
+    Current.account = previous_account
+  end
+
   private
 
   def format_deletion_date(deletion_date_str)

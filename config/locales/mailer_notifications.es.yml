@@ -131,6 +131,11 @@ es:
           heading: "Se alcanzó el límite diario"
           body: "Se pausó una automatización al alcanzar su límite diario de envíos."
           action: "Revisar automatización"
+        captain_failures_repeated:
+          subject: "Tu agente de IA está fallando al responder"
+          heading: "Fallos repetidos del agente de IA"
+          body: "Tu agente de IA no pudo responder varias conversaciones en la última hora, así que pasaron a tu equipo."
+          action: "Revisar agente de IA"
         captain_template_cap_reached:
           subject: "Se alcanzó el límite de plantillas del asistente"
           heading: "Límite diario de plantillas alcanzado"
@@ -204,5 +209,6 @@ es:
       copilot: "sugerencias del copiloto"
       internal: "acciones internas de IA"
     cap_reached_message: "Tu agente de IA envió %{cap} plantillas hoy, el máximo diario de la cuenta. Revisa la configuración de Envíos por bandeja."
+    failures_repeated_message: "%{count} conversaciones pasaron a tu equipo en la última hora porque el agente de IA no pudo responder. Revisa los chats que esperan a tu equipo. Si continúa, escribe a soporte."
     readable_date: "%{day} de %{month} de %{year}"
     month_names: [enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre]
