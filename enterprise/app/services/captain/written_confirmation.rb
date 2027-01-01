@@ -11,7 +11,9 @@ class Captain::WrittenConfirmation
   YES_WORDS = ['si', 'sii+', 'dale', 'ok', 'okay', 'okey', 'vale', 'listo', 'confirmo', 'confirmado', 'confirmada', 'confirmar', 'claro',
                'perfecto', 'correcto', 'exacto', 'adelante', 'genial', 'bueno', 'de acuerdo', 'por favor', 'reserv(?:a|ala|alo|ame|amela)',
                'agend(?:a|ala|alo|ame|amela)', 'cambiala', 'mueve(?:la)?', 'anotala', 'anotalo', 'yes', 'yep', 'yeah', 'sure', 'confirm',
-               'go ahead', 'book it', 'move it', 'sounds good', 'that works', 'works for me', 'fine'].freeze
+               'go ahead', 'book it', 'move it', 'sounds good', 'that works', 'works for me', 'fine',
+               'de una', 'ya', 'hagale', 'sip', 'simon', 'esta bien', 'bien', 'pongame', 'ponga', 'va', 'sale', 'obvio', 'yup', 'yes please',
+               'emojiyes'].freeze
   YES = /\b(?:#{YES_WORDS.join('|')})\b/
   # Words that turn a yes into something else: a negation, a change of mind, a condition or a question.
   NOT_A_PLAIN_YES_WORDS = ['no', 'nope', 'pero', 'mejor', 'en vez', 'en lugar', 'otro', 'otra', 'otros', 'otras', 'aunque', 'sin embargo',
@@ -19,7 +21,11 @@ class Captain::WrittenConfirmation
                            'cuesta', 'precio', 'cual', 'cuando', 'donde', 'como', 'por que', 'but', 'instead', 'rather', 'other', 'another',
                            'later', 'earlier', 'actually', 'however', 'wait', 'hold on', 'how much', 'what', 'which', 'when', 'where',
                            'why'].freeze
+  EMOJI_YES = /[\u{1F44D}\u{1F44C}\u2705\u2714\u{1F919}\u{1F64C}]\uFE0F?/
   NOT_A_PLAIN_YES = /\b(?:#{NOT_A_PLAIN_YES_WORDS.join('|')})\b/
+  TURNS_DOWN_WORDS = ['no', 'nope', 'mejor', 'otro', 'otra', 'otros', 'otras', 'en vez', 'en lugar', 'prefiero', 'cambia', 'cambiar', 'cancela',
+                      'cancelar', 'olvidalo', 'deja', 'instead', 'rather', 'other', 'another', 'cancel', 'never mind', 'forget'].freeze
+  TURNS_DOWN = /\b(?:#{TURNS_DOWN_WORDS.join('|')})\b/
   HARMLESS_NO = /\bno (?:hay )?(?:problema|importa|pasa nada)\b|\bno problem\b|\bno worries\b/
 
   NUMBER_WORDS = { 'una' => 1, 'un' => 1, 'dos' => 2, 'tres' => 3, 'cuatro' => 4, 'cinco' => 5, 'seis' => 6, 'siete' => 7, 'ocho' => 8,
@@ -38,6 +44,11 @@ class Captain::WrittenConfirmation
     new(text, time: time, today: today, locale: locale).plain_yes?
   end
 
+  # Whether the text turns down or changes the time that was agreed (so an agreed time no longer stands).
+  def self.turns_down?(text)
+    I18n.transliterate(text.to_s.downcase).gsub(HARMLESS_NO, ' ').match?(TURNS_DOWN)
+  end
+
   def initialize(text, time:, today:, locale: 'es')
     @raw = text.to_s
     @time = time
@@ -48,7 +59,7 @@ class Captain::WrittenConfirmation
   def plain_yes?
     return false if @raw.blank? || @raw.length > MAX_LENGTH || @raw.match?(/[?¿]/)
 
-    text = normalize(@raw).gsub(HARMLESS_NO, ' ')
+    text = normalize(@raw.gsub(EMOJI_YES, ' emojiyes ')).gsub(HARMLESS_NO, ' ')
     return false if text.match?(NOT_A_PLAIN_YES) || !text.match?(YES)
 
     names_only_the_proposal?(text)

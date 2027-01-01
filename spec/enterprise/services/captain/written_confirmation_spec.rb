@@ -21,6 +21,20 @@ RSpec.describe Captain::WrittenConfirmation do
     end
   end
 
+  it 'accepts the colloquial ways of saying yes' do
+    ['de una', 'ya', 'hágale', 'sip', 'simón', 'está bien', 'bien', 'sí porfa', 'póngame', '👍', '✅', '👌', 'va', 'sale', 'obvio', 'yes please',
+     'yup', 'Sí 👍', 'dale, de una'].each do |text|
+      expect(yes?(text)).to be(true), text
+    end
+  end
+
+  it 'keeps refusing negations and changes next to the colloquial words' do
+    ['ya no', 'no, ya', 'bien, pero a las 16:00', 'va, mejor el viernes', 'sale pero otro día', 'obvio no', 'no, sip', '👍 pero a las 4',
+     'ya, ¿cuánto cuesta?', 'no va', 'sale, a las 16:00', 'bien otro día'].each do |text|
+      expect(yes?(text)).to be(false), text
+    end
+  end
+
   it 'reads tomorrow and the part of the day against the proposed time' do
     tomorrow = Time.find_zone('America/Guayaquil').local(2030, 1, 15, 9, 0)
 
