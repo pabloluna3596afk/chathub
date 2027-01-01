@@ -3,7 +3,7 @@ class Captain::Tools::FaqLookupTool < Captain::Tools::BasePublicTool
   parameter :query, type: 'string', description: 'The question or topic to search for in the FAQ database'
 
   def perform(tool_context, query:)
-    log_tool_usage('searching', { query: query })
+    log_tool_usage('searching', { query_length: query.to_s.length })
 
     # Use existing vector search on approved responses
     responses = @assistant.responses.approved.search(query, account_id: @assistant.account_id).includes(:documentable).to_a
@@ -14,10 +14,10 @@ class Captain::Tools::FaqLookupTool < Captain::Tools::BasePublicTool
     record_retrieved_sources(tool_context, responses)
 
     if responses.empty?
-      log_tool_usage('no_results', { query: query })
+      log_tool_usage('no_results', { query_length: query.to_s.length })
       "No relevant FAQs found for: #{query}"
     else
-      log_tool_usage('found_results', { query: query, count: responses.size })
+      log_tool_usage('found_results', { query_length: query.to_s.length, count: responses.size })
       format_responses(tool_context, responses)
     end
   end

@@ -245,8 +245,8 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
       end
 
       it 'logs tool usage for search' do
-        expect(tool).to receive(:log_tool_usage).with('searching', { query: 'password reset' })
-        expect(tool).to receive(:log_tool_usage).with('found_results', { query: 'password reset', count: 2 })
+        expect(tool).to receive(:log_tool_usage).with('searching', { query_length: 14 })
+        expect(tool).to receive(:log_tool_usage).with('found_results', { query_length: 14, count: 2 })
 
         tool.perform(tool_context, query: 'password reset')
       end
@@ -287,8 +287,8 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
       end
 
       it 'logs tool usage for no results' do
-        expect(tool).to receive(:log_tool_usage).with('searching', { query: 'nonexistent topic' })
-        expect(tool).to receive(:log_tool_usage).with('no_results', { query: 'nonexistent topic' })
+        expect(tool).to receive(:log_tool_usage).with('searching', { query_length: 17 })
+        expect(tool).to receive(:log_tool_usage).with('no_results', { query_length: 17 })
 
         tool.perform(tool_context, query: 'nonexistent topic')
       end

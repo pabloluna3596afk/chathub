@@ -77,7 +77,7 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
     # Log the handoff with reason
     log_tool_usage('tool_handoff', {
                      conversation_id: conversation.id,
-                     reason: reason || 'Agent requested handoff'
+                     reason_length: reason.to_s.length
                    })
 
     # Use existing handoff mechanism from ResponseBuilderJob

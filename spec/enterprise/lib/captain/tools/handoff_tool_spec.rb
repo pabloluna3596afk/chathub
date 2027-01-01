@@ -328,7 +328,7 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
           reason = 'Customer needs help'
           expect(tool).to receive(:log_tool_usage).with(
             'tool_handoff',
-            { conversation_id: conversation.id, reason: reason }
+            { conversation_id: conversation.id, reason_length: reason.length }
           )
 
           tool.perform(tool_context, reason: reason)
@@ -357,7 +357,7 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
         it 'logs tool usage with default reason' do
           expect(tool).to receive(:log_tool_usage).with(
             'tool_handoff',
-            { conversation_id: conversation.id, reason: 'Agent requested handoff' }
+            { conversation_id: conversation.id, reason_length: 0 }
           )
 
           tool.perform(tool_context)

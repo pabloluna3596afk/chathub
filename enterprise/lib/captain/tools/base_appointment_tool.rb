@@ -116,7 +116,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     when Integrations::GoogleCalendar::EventService::EventLocked then translate('busy_try_again')
     when Captain::AppointmentSelection::AgendaUnavailable then translate('calendar_unavailable')
     else
-      Rails.logger.error("#{self.class.name}: #{error.class} #{error.message}")
+      Rails.logger.error("#{self.class.name}: #{error.class}")
       translate('calendar_unavailable')
     end
   end
@@ -256,7 +256,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   # What went wrong AFTER the event exists is not a calendar failure: the booking stands. It is reported (so it gets
   # looked at) and the reply carries on.
   def report_side_failure(error)
-    Rails.logger.error("#{self.class.name}: #{error.class} #{error.message}")
+    Rails.logger.error("#{self.class.name}: #{error.class}")
     ChatwootExceptionTracker.new(error, account: @assistant.account).capture_exception
     nil
   end

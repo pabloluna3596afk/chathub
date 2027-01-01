@@ -8,7 +8,7 @@ class Captain::Tools::ResolveConversationTool < Captain::Tools::BasePublicTool
     return failure_result("Conversation ##{conversation.display_id} is already resolved", tool_context.state) if conversation.resolved?
     return failure_result('Auto-resolve is disabled for this assistant', tool_context.state) if @assistant.inactive_conversation_resolution_disabled?
 
-    log_tool_usage('resolve_conversation', { conversation_id: conversation.id, reason: reason })
+    log_resolution(conversation, reason)
 
     decision_key = "resolve:tool:#{conversation.id}:#{conversation.messages.maximum(:id)}"
     closed = conversation.with_captain_activity_context(reason: reason, reason_type: :tool, decision_key: decision_key) do
@@ -28,6 +28,10 @@ class Captain::Tools::ResolveConversationTool < Captain::Tools::BasePublicTool
   end
 
   private
+
+  def log_resolution(conversation, reason)
+    log_tool_usage('resolve_conversation', { conversation_id: conversation.id, reason_length: reason.to_s.length })
+  end
 
   def dispatch_committed_resolution(conversation)
     ActiveRecord.after_all_transactions_commit do
