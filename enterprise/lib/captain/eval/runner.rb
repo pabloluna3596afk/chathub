@@ -190,13 +190,12 @@ class Captain::Eval::Runner
   def usage_since(business, usage_floor, budget)
     events = AiUsageEvent.where(account_id: business.account.id).where('id > ?', usage_floor).order(:id).to_a
     parts = events.map do |event|
-      budget.record(model: event.model, input_tokens: event.input_tokens, cached_input_tokens: event.cached_input_tokens,
-                    output_tokens: event.output_tokens)
+      budget.record(model: event.model, **event.slice(*Captain::Eval::Budget::TOKEN_KINDS).symbolize_keys)
     end
     failed = @externals.respond_to?(:provider_failures) ? @externals.provider_failures : 0
     failed_cost = budget.record_failed(failed)
-    { input_tokens: parts.sum(&:input_tokens), cached_input_tokens: parts.sum(&:cached_input_tokens),
-      output_tokens: parts.sum(&:output_tokens), failed_requests: failed, cost_usd: (parts.sum(&:cost_usd) + failed_cost).to_s }
+    tokens = Captain::Eval::Budget::TOKEN_KINDS.index_with { |kind| parts.sum(&kind) }
+    tokens.merge(failed_requests: failed, cost_usd: (parts.sum(&:cost_usd) + failed_cost).to_s)
   end
 
   def last_usage_id(business) = AiUsageEvent.where(account_id: business.account.id).maximum(:id) || 0

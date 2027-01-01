@@ -9,11 +9,12 @@ class Captain::Eval::Pricing
     @prices = YAML.safe_load_file(file).fetch('per_million_tokens')
   end
 
-  def cost(model:, input_tokens:, cached_input_tokens:, output_tokens:)
+  def cost(model:, input_tokens:, cached_input_tokens:, output_tokens:, cache_write_input_tokens: 0)
     price = @prices.fetch(model.to_s) { raise UnknownModel, "Sin tarifa para #{model}" }
     cached = [cached_input_tokens.to_i, input_tokens.to_i].min
-    uncached = input_tokens.to_i - cached
-    ((uncached * price.fetch('input').to_d) + (cached * price.fetch('cached_input').to_d) +
-      (output_tokens.to_i * price.fetch('output').to_d)) / 1_000_000
+    written = [cache_write_input_tokens.to_i, input_tokens.to_i - cached].min
+    amounts = { 'input' => input_tokens.to_i - cached - written, 'cached_input' => cached, 'cache_write_input' => written,
+                'output' => output_tokens.to_i }
+    amounts.sum { |kind, amount| amount * price.fetch(kind) { price.fetch('input') }.to_d } / 1_000_000
   end
 end

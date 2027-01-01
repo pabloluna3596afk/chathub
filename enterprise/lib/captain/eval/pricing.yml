@@ -1,11 +1,13 @@
 # Único lugar con las tarifas de la evaluación (USD por millón de tokens).
-# La entrada incluye los tokens en caché; la columna cached_input es la tarifa de esa parte.
+# La entrada incluye los tokens leídos y escritos en caché; cached_input y cache_write_input son las tarifas de esas partes.
+# Sin cache_write_input, lo escrito se cobra como entrada normal.
 per_million_tokens:
   gpt-6-luna:
     input: 0.10
     cached_input: 0.01
+    cache_write_input: 0.125
     output: 0.50
-  # Embeddings de las búsquedas en el conocimiento. Tarifa pública, por confirmar.
+  # Embeddings de las búsquedas en el conocimiento. Tarifa pública.
   text-embedding-3-small:
     input: 0.02
     cached_input: 0.02

@@ -3,6 +3,13 @@ require 'rails_helper'
 RSpec.describe Captain::Eval::Pricing do
   subject(:pricing) { described_class.new }
 
+  it 'charges what is written to the cache at its own price' do
+    cost = described_class.new.cost(model: 'gpt-6-luna', input_tokens: 4_892_680, cached_input_tokens: 3_171_252,
+                                    cache_write_input_tokens: 1_718_566, output_tokens: 50_546)
+
+    expect(cost).to be_within(0.001).of(0.272)
+  end
+
   def cost(input: 0, cached: 0, output: 0, model: 'gpt-6-luna')
     pricing.cost(model: model, input_tokens: input, cached_input_tokens: cached, output_tokens: output)
   end
