@@ -53,7 +53,11 @@ module Llm::FeatureRouter
       return unless feature_key == 'conversation_completion'
       return unless ChatwootApp.self_hosted_paid?
 
-      InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_MODEL')&.value.presence
+      model = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_MODEL')&.value.presence
+      # A retired model makes the provider fail: fall back to the feature default (custom endpoints keep any name).
+      return if standard_openai_endpoint? && Migration::ReplaceRetiredCaptainModelsJob::RETIRED_MODELS.key?(model)
+
+      model
     end
 
     def provider_for(model, source)

@@ -34,7 +34,7 @@ RSpec.describe AiModelPrices::DefaultsBackfill do
   it 'prices and activates rows of known models that are all zeros, and ignores unknown models' do
     sol = create_price('gpt-6.1-sol', 0, 0, 0, active: false)
     transcribe = create_price('gpt-transcribe', 0, 0, 0, active: false)
-    unknown = create_price('gpt-5-mini', 0, 0, 0, active: false)
+    unknown = create_price('claude-haiku-4.5', 0, 0, 0, active: false)
 
     described_class.new.perform
 

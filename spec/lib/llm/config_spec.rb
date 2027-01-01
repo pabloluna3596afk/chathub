@@ -163,14 +163,14 @@ RSpec.describe Llm::Config do
 
       save_setting('CAPTAIN_OPEN_AI_API_KEY', 'sk-two')
       described_class.refresh!
-      save_setting('CAPTAIN_OPEN_AI_MODEL', 'gpt-5-mini')
+      save_setting('CAPTAIN_OPEN_AI_MODEL', 'gpt-5.1')
       described_class.refresh!
       save_setting('CAPTAIN_OPEN_AI_ENDPOINT', 'https://llm.example.test/')
       described_class.refresh!
 
       expect(Agents).to have_received(:configure).exactly(4).times
       expect(agents_config).to have_attributes(
-        openai_api_key: 'sk-two', default_model: 'gpt-5-mini', openai_api_base: 'https://llm.example.test/v1',
+        openai_api_key: 'sk-two', default_model: 'gpt-5.1', openai_api_base: 'https://llm.example.test/v1',
         openai_protocol: :chat_completions
       )
     end

@@ -49,12 +49,12 @@ RSpec.describe Llm::Models do
 
     it 'offers only supported OpenAI models for conversation completion' do
       expect(described_class.models_for('conversation_completion')).to eq(
-        %w[gpt-6-luna gpt-5-mini gpt-5.1 gpt-5.2]
+        %w[gpt-6-luna gpt-5.1 gpt-5.2]
       )
     end
 
     it 'does not offer retired models in any feature selector' do
-      retired_models = %w[gpt-4.1 gpt-4.1-mini gpt-4.1-nano gpt-4o-mini-transcribe whisper-1]
+      retired_models = %w[gpt-4.1 gpt-4.1-mini gpt-4.1-nano gpt-4o-mini-transcribe whisper-1 gpt-5-mini gpt-5-nano]
 
       expect(described_class.models.keys).not_to include(*retired_models)
       expect(described_class.features.values.flat_map { |feature| feature['models'] }).not_to include(*retired_models)

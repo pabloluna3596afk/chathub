@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe Migration::CopyCopilotWorkflowPreferencesJob do
   let(:account) { create(:account) }
   let(:originals) do
-    { 'captain_models' => { 'copilot' => 'gpt-5-mini', 'assistant' => 'gpt-5.2' },
+    { 'captain_models' => { 'copilot' => 'gpt-5.1', 'assistant' => 'gpt-5.2' },
       'captain_features' => { 'copilot' => false, 'editor' => true }, 'unrelated' => 'preserve' }
   end
 
@@ -12,7 +12,7 @@ RSpec.describe Migration::CopyCopilotWorkflowPreferencesJob do
   it 'backs up originals before adding both destinations and preserves every legacy value' do
     described_class.perform_now
     settings = account.reload.settings
-    expect(settings['captain_models']).to eq(originals['captain_models'].merge('copilot_workflows' => 'gpt-5-mini'))
+    expect(settings['captain_models']).to eq(originals['captain_models'].merge('copilot_workflows' => 'gpt-5.1'))
     expect(settings['captain_features']).to eq(originals['captain_features'].merge('copilot_workflows' => false))
     expect(settings[described_class::BACKUP_KEY]['originals']).to eq(originals.slice('captain_models', 'captain_features'))
     expect(settings['unrelated']).to eq('preserve')
@@ -86,7 +86,7 @@ RSpec.describe Migration::CopyCopilotWorkflowPreferencesJob do
     previous = Llm::FeatureRouter.resolve(feature: 'copilot_workflows', account: account)
     described_class.perform_now
     expect(Llm::FeatureRouter.resolve(feature: 'copilot_workflows', account: account.reload)).to eq(previous)
-    expect(Llm::FeatureRouter.resolve(feature: 'copilot', account: account)[:model]).to eq('gpt-5-mini')
+    expect(Llm::FeatureRouter.resolve(feature: 'copilot', account: account)[:model]).to eq('gpt-5.1')
     expect(endpoint.reload.value).to eq('https://self-hosted.example.test/v1')
   end
 

@@ -1,4 +1,4 @@
-# OpenAI retires the GPT-4.1 series and legacy transcription models.
+# OpenAI retires the GPT-4.1 series, the GPT-5 mini/nano models and legacy transcription models.
 class Migration::ReplaceRetiredCaptainModelsJob < ApplicationJob
   queue_as :async_database_migration
 
@@ -8,6 +8,8 @@ class Migration::ReplaceRetiredCaptainModelsJob < ApplicationJob
     'gpt-4.1' => TEXT_MODEL,
     'gpt-4.1-mini' => TEXT_MODEL,
     'gpt-4.1-nano' => TEXT_MODEL,
+    'gpt-5-mini' => TEXT_MODEL,
+    'gpt-5-nano' => TEXT_MODEL,
     'gpt-4o-mini-transcribe' => TRANSCRIPTION_MODEL,
     'whisper-1' => TRANSCRIPTION_MODEL
   }.freeze
