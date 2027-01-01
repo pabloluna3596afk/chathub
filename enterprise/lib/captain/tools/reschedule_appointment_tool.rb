@@ -14,10 +14,9 @@ class Captain::Tools::RescheduleAppointmentTool < Captain::Tools::BaseAppointmen
     return error if error
 
     resolved = reschedule_start(conversation, tool_context, new_start, event_id, explicit_true?(customer_confirmed))
-    return start_error(new_start) if resolved.nil?
+    return start_refusal(resolved, new_start) if resolved.nil? || resolved[:error]
 
-    event_ref = reschedule_event_ref(conversation, resolved, event_id)
-    event = own_appointments(conversation, conversation.contact).find { |item| item[:id] == event_ref.to_s }
+    event = reschedule_event(conversation, resolved, event_id)
     return translate('not_found') if event.blank?
     return translate('confirm_required') unless customer_confirmed?(customer_confirmed)
 

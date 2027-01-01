@@ -19,6 +19,25 @@ class Captain::AppointmentProposal
       Redis::Alfred.setex(key(conversation), payload.to_json, TTL)
     end
 
+    # The customer said yes to this time but a contact detail is missing (the tool asked for it). The next message can be just that
+    # detail, so the time stays agreed until it is booked, the proposal changes or the customer turns it down.
+    # resolved: { start_at:, event_id:, selection: }.
+    def accept(conversation, resolved, kind:, message_id:)
+      payload = { 'kind' => kind, 'start' => resolved[:start_at].iso8601, 'contact_id' => conversation.contact_id, 'accepted' => true,
+                  'accepted_after' => message_id || conversation.messages.incoming.maximum(:id).to_i, 'event_id' => resolved[:event_id] }
+      payload.merge!((resolved[:selection] || {}).transform_keys(&:to_s))
+      Redis::Alfred.setex(key(conversation), payload.compact.to_json, TTL)
+    end
+
+    # The accepted proposal of this kind, unless the customer has written something that turns it down since.
+    def accepted(conversation, kind)
+      proposal = stored(conversation)
+      return unless proposal && proposal['accepted'] && proposal['kind'] == kind && same_customer?(conversation, proposal)
+
+      later = conversation.messages.incoming.where(private: false).where('id > ?', proposal['accepted_after'].to_i)
+      proposal unless later.any? { |message| Captain::WrittenConfirmation.turns_down?(message.content) }
+    end
+
     def clear(conversation)
       Redis::Alfred.delete(key(conversation))
     end
@@ -27,11 +46,10 @@ class Captain::AppointmentProposal
     # message is the only message since the proposal turn, and the customer wrote only after it. [proposal, customer text] or nil.
     def awaiting_answer(conversation, message_id)
       proposal = stored(conversation)
-      return unless proposal && proposal['contact_id'] == conversation.contact_id
+      return unless proposal && !proposal['accepted'] && same_customer?(conversation, proposal)
 
-      message_id ||= conversation.messages.incoming.maximum(:id)
-      thread = thread_since(conversation, proposal['responding_to'], message_id)
-      return unless thread && proposal_message?(conversation, proposal, thread.first)
+      thread = answer_thread(conversation, proposal, message_id)
+      return unless thread
 
       [proposal, thread.drop(1).filter_map { |message| message.content.presence }.join(' ')]
     end
@@ -65,6 +83,13 @@ class Captain::AppointmentProposal
 
       [selection.service_label, selection.person_label].compact_blank.map(&:to_s).join(' · ')
     end
+
+    def answer_thread(conversation, proposal, message_id)
+      thread = thread_since(conversation, proposal['responding_to'], message_id || conversation.messages.incoming.maximum(:id))
+      thread if thread && proposal_message?(conversation, proposal, thread.first)
+    end
+
+    def same_customer?(conversation, proposal) = proposal['contact_id'] == conversation.contact_id
 
     def stored(conversation)
       raw = Redis::Alfred.get(key(conversation))

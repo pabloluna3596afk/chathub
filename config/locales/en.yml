@@ -1388,6 +1388,7 @@ en:
       slots_none: 'There are no free times in that period. Try another period or offer to connect the customer with the team.'
       slots_header: 'Free times (timezone %{timezone}):'
       slots_sample: 'These times are only a sample: there are more free times. If the customer asks for an exact time (for example 15:00), call check_availability again with at_time before saying it is not available.'
+      propose_first: 'Nothing was booked or moved: the customer has not accepted THAT time. First propose the time with propose_appointment and wait for their yes to that proposal, then call again.'
       confirm_required: 'Not booked yet. Propose the time to the customer, wait for an explicit yes, then call again with customer_confirmed true.'
       missing_details: 'Not booked yet. Ask the customer only for these details: %{fields}. Then call again with them.'
       invalid_contact: 'These details could not be saved: %{fields}. Ask the customer to confirm them (phone with country code).'

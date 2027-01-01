@@ -21,23 +21,27 @@ class Captain::Tools::BookAppointmentTool < Captain::Tools::BaseAppointmentTool
     return error if error
     return translate('confirm_required') unless customer_confirmed?(customer_confirmed)
 
-    resolved = resolve_confirmed_start(conversation, tool_context, start, kind: :book)
-    return start_error(start) unless resolved
+    given = attributes.slice(*Captain::AppointmentSelection::KEYS).compact
+    resolved = resolve_confirmed_start(conversation, tool_context, start, kind: :book, given: { selection: given })
+    return start_refusal(resolved, start) if resolved.nil? || resolved[:error]
 
-    selection = attributes.slice(*Captain::AppointmentSelection::KEYS).compact.merge(resolved[:selection])
-    question = prepare_service_selection(conversation, tool_context, selection)
-    return question if question
-
-    contact = conversation.contact
-    contact_error = complete_appointment_contact(contact, attributes, 'missing_details')
-    return contact_error if contact_error
-
-    book(conversation, tool_context, contact, resolved, attributes[:reason])
+    book_confirmed(conversation, tool_context, resolved.merge(selection: given.merge(resolved[:selection])), attributes)
   rescue StandardError => e
     calendar_error_message(e)
   end
 
   private
+
+  # The customer agreed to this time: the service question, the missing contact details, then the booking.
+  def book_confirmed(conversation, tool_context, resolved, attributes)
+    question = prepare_service_selection(conversation, tool_context, resolved[:selection])
+    return question if question
+
+    contact = conversation.contact
+    contact_error = complete_appointment_contact(contact, attributes, 'missing_details')
+    remember_accepted(conversation, tool_context, resolved, :book) if contact_error
+    contact_error || book(conversation, tool_context, contact, resolved, attributes[:reason])
+  end
 
   def book(conversation, tool_context, contact, resolved, reason)
     start_at = resolved[:start_at]

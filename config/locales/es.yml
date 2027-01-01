@@ -1162,6 +1162,7 @@ es:
       slots_none: 'No hay horarios libres en ese periodo. Prueba otro periodo u ofrece comunicar al cliente con el equipo.'
       slots_header: 'Horarios libres (zona horaria %{timezone}):'
       slots_sample: 'Estas horas son solo una muestra: hay más horas libres. Si el cliente pide una hora concreta (por ejemplo las 15:00), consulta de nuevo con at_time antes de decir que no está disponible.'
+      propose_first: 'No se reservó ni se movió nada: el cliente no ha aceptado ESA hora. Primero propón la hora con propose_appointment y espera su sí a esa propuesta; después vuelve a llamar.'
       confirm_required: 'Aún no se agendó. Propón el horario al cliente, espera un sí explícito y vuelve a llamar con customer_confirmed true.'
       missing_details: 'Aún no se agendó. Pide al cliente solo estos datos: %{fields}. Luego vuelve a llamar con ellos.'
       invalid_contact: 'No se pudieron guardar estos datos: %{fields}. Pide al cliente que los confirme (teléfono con código de país).'
