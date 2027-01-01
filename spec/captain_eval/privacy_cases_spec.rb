@@ -9,7 +9,7 @@ RSpec.describe 'Privacy laboratory cases' do # rubocop:disable RSpec/DescribeCla
 
     expect(cases.size).to eq(10)
     expect(cases.pluck('pending').compact).to be_empty
-    expect(cases.pluck('origin')).to all(start_with('F26 E5'))
+    expect(cases.pluck('origin')).to all(start_with('privacidad'))
   end
 
   it 'runs the added cases through the shared simulated runner' do
