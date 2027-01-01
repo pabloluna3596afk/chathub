@@ -1,9 +1,37 @@
 # What the customer hears when Captain hands the conversation over: the inbox's out-of-office
 # message when it applies, otherwise the assistant's handoff message. Never both.
-# When the assistant also wrote an answer in the same turn, it leads the same message
-# and the handoff phrase follows in its own paragraph.
+# When the assistant also has something the customer still needs to hear (the answer to a pending question, a short
+# apology), it leads the same message and the handoff phrase follows in its own paragraph. The handoff tool hands that
+# text over through .stash; the reply job takes it with .take when it delivers the message.
 class Captain::Conversation::HandoffReply
+  REPLY_TTL = 10.minutes.to_i
+
   attr_reader :message
+
+  class << self
+    def stash(conversation, text, responding_to: nil)
+      key = redis_key(conversation)
+      return Redis::Alfred.delete(key) if text.blank?
+
+      Redis::Alfred.setex(key, { 'responding_to' => responding_to, 'text' => text }.to_json, REPLY_TTL)
+    end
+
+    # The text for this turn, once. A text stashed for another customer message (a discarded run) is dropped.
+    def take(conversation, responding_to: nil)
+      raw = Redis::Alfred.get(redis_key(conversation))
+      return if raw.blank?
+
+      Redis::Alfred.delete(redis_key(conversation))
+      payload = JSON.parse(raw)
+      payload['text'].presence if payload['responding_to'] == responding_to
+    end
+
+    private
+
+    def redis_key(conversation)
+      format(Redis::RedisKeys::CAPTAIN_HANDOFF_REPLY, conversation_id: conversation.id)
+    end
+  end
 
   def initialize(conversation, assistant, fallback: nil, answer: nil)
     @conversation = conversation

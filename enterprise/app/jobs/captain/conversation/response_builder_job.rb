@@ -299,16 +299,17 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
     end
   end
 
-  # What the assistant wrote in the turn that ended in a handoff. It travels with the handoff phrase, unless the turn
-  # failed, the text is internal, or a newer customer message already made it stale.
+  # What the assistant asked to tell the customer besides the handoff notice (the handoff call's customer_reply). The model's
+  # final text is not used. It is dropped when the turn failed or a newer customer message already made it stale.
   def written_handoff_answer
-    return if @response.blank? || @response['error'] || legacy_v1_handoff_token? || @reply_discarded || newer_customer_message_arrived?
+    answer = Captain::Conversation::HandoffReply.take(@conversation, responding_to: @responding_to_message_id)
+    return if @response.blank? || legacy_v1_handoff_token? || @reply_discarded || newer_customer_message_arrived?
 
-    Captain::Assistant::ResponseParts.from_response(@response)
-                                     .customer_message_content(citation_urls: @assistant.trusted_citation_urls(@run_result)).presence
+    answer
   end
 
   def create_handoff_message(answer: nil)
+    answer ||= written_handoff_answer
     reply = Captain::Conversation::HandoffReply.new(@conversation, @assistant, fallback: I18n.t('conversations.captain.handoff'), answer: answer)
     reply.perform
     @handoff_message = reply.message

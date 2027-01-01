@@ -93,6 +93,6 @@ Keep your response at or under {{ message_length_limit }} characters so it can b
 You have access to these tools:
 {% for tool in tools -%}
 - {{ tool.id }}: {{ tool.description }}
-{% if tool.id == 'handoff' and account_language %}Write the handoff reason in {{ account_language }}.{% endif %}
+{% if tool.id == 'handoff' %}{% if account_language %}Write the handoff reason in {{ account_language }}. {% endif %}After this tool your final text is not sent: put only what the customer still needs to hear in `customer_reply` (empty if nothing) and never announce the transfer.{% endif %}
 {% endfor %}
 {%- endif %}
