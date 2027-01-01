@@ -10,6 +10,8 @@ class Captain::Assistant::AgentRunnerService # rubocop:disable Metrics/ClassLeng
   include Captain::Assistant::RunnerStateHelper
 
   class LeakedToolCallError < StandardError; end
+  # What a photo that cannot be downloaded or read raises before the model is called.
+  UNREADABLE_IMAGE_ERRORS = [Faraday::ConnectionFailed, SystemCallError, IOError].freeze
 
   attr_reader :last_run_result
 
@@ -72,9 +74,33 @@ class Captain::Assistant::AgentRunnerService # rubocop:disable Metrics/ClassLeng
   end
 
   def run_agents(message_history)
+    run_once(message_history)
+  rescue *UNREADABLE_IMAGE_ERRORS
+    # A photo that cannot be read must not cost the customer the answer to the text that came with it.
+    raise if @tool_executed || !images_in?(message_history)
+
+    run_once(without_images(message_history))
+  end
+
+  def run_once(message_history)
     message_to_process, context = run_payload(message_history)
     @last_run_result = runner.run(message_to_process, context: context, max_turns: 10)
     raise @last_run_result.error if @last_run_result.error
+  end
+
+  def image_part?(part) = part.is_a?(Hash) && part[:type].to_s == 'image_url'
+
+  def images_in?(message_history)
+    message_history.any? { |msg| msg[:content].is_a?(Array) && msg[:content].any? { |part| image_part?(part) } }
+  end
+
+  def without_images(message_history)
+    message_history.map do |msg|
+      next msg unless msg[:content].is_a?(Array)
+
+      parts = msg[:content].map { |part| image_part?(part) ? { type: 'text', text: '[The image could not be opened.]' } : part }
+      msg.merge(content: parts)
+    end
   end
 
   def leaked_tool_call?

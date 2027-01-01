@@ -112,11 +112,17 @@ class Captain::OpenAiMessageBuilderService
     end
   end
 
+  # Only web addresses reach the model: a text that is not one could be read as a path on this server.
   def get_attachment_url(attachment)
-    return attachment.download_url if attachment.download_url.present?
-    return attachment.external_url if attachment.external_url.present?
+    urls = [attachment.download_url, attachment.external_url, (attachment.file_url if attachment.file.attached?)]
+    urls.map { |url| url.to_s.strip }.find { |url| web_address?(url) }
+  end
 
-    attachment.file.attached? ? attachment.file_url : nil
+  def web_address?(url)
+    uri = URI.parse(url.to_s.strip)
+    uri.is_a?(URI::HTTP) && uri.host.present?
+  rescue URI::InvalidURIError
+    false
   end
 
   def extract_audio_transcriptions(attachments)
