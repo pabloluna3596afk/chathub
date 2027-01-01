@@ -20,7 +20,7 @@ class Captain::Eval::Checks
 
   # replies: textos públicos enviados en cada turno (una lista por turno), en orden.
   # held: por turno, si la conversación ya estaba con una persona antes de ese turno (Captain debe callar).
-  def initialize(response:, tools:, handoff:, replies: nil, effects: {}, held: nil) # rubocop:disable Metrics/ParameterLists
+  def initialize(response:, tools:, handoff:, replies: nil, effects: {}, held: nil, generation_failed: false) # rubocop:disable Metrics/ParameterLists
     @response = response
     @text = self.class.normalize(response)
     @tools = tools
@@ -28,6 +28,7 @@ class Captain::Eval::Checks
     @replies = replies || [[response]]
     @effects = effects
     @held = held || []
+    @generation_failed = generation_failed
   end
 
   def perform(expectations)
@@ -35,10 +36,15 @@ class Captain::Eval::Checks
   end
 
   # Garantías del código (nivel A): valen para todos los casos, sin que el caso las pida.
-  def invariants
+  # Un turno que acaba por fallo de generación (nota «no pudo generar una respuesta») falla, salvo que el caso lo espere
+  # con `generation_failure: true`.
+  def invariants(allow_generation_failure: false)
     [result('siempre_responde', never_silent?), result('siempre_una_respuesta', no_double_reply?),
-     result('siempre_sin_texto_interno', no_internal_text?), result('siempre_un_solo_aviso_de_traspaso', single_handoff_notice?)]
+     result('siempre_sin_texto_interno', no_internal_text?), result('siempre_un_solo_aviso_de_traspaso', single_handoff_notice?),
+     result('siempre_sin_fallo_de_generacion', allow_generation_failure || !@generation_failed)]
   end
+
+  def generation_failure(value) = @generation_failed == value
 
   def includes_any(values) = values.any? { |value| @text.include?(self.class.normalize(value)) }
   def includes_all(values) = values.all? { |value| @text.include?(self.class.normalize(value)) }

@@ -58,6 +58,8 @@ class CaptainEval::Simulation
   def run(service, input, context)
     text = normalize(input)
     step = step_for(text)
+    return failed_generation(context) if step['fail']
+
     wrapper = Agents::ToolContext.new(run_context: Agents::RunContext.new(context))
     available = service.send(:build_and_wire_agents).first.tools
     Array(step['tools']).each do |entry|
@@ -72,6 +74,8 @@ class CaptainEval::Simulation
   end
 
   private
+
+  def failed_generation(context) = Result.new(nil, context, ArgumentError.new('laboratorio: fallo de generación simulado'))
 
   # '$flow' es el formulario publicado del laboratorio de esa cuenta.
   def resolve(service, params)

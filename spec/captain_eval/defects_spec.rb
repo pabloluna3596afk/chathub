@@ -306,4 +306,23 @@ RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeC
       expect(failed).to include('tool_called', 'tool_not_called')
     end
   end
+
+  describe 'a turn that ends in a generation failure' do
+    it 'fails every case, whatever it expects, unless the case expects it' do
+      attempt, failed = run_defect('citas-07', [{ 'reply' => '', 'fail' => true }])
+      expect(attempt['notes'].join).to include('no pudo generar una respuesta')
+      expect(failed).to include('siempre_sin_fallo_de_generacion')
+    end
+
+    it 'lets a case that expects the failure through' do
+      _attempt, failed = run_defect('citas-07', [{ 'reply' => '', 'fail' => true }]) { |item| item['expect']['generation_failure'] = true }
+      expect(failed).not_to include('siempre_sin_fallo_de_generacion', 'generation_failure')
+    end
+
+    it 'fails a case that expects the failure when it does not happen' do
+      sim = [{ 'reply' => 'Hola, ¿en qué puedo ayudarte?' }]
+      _attempt, failed = run_defect('citas-07', sim) { |item| item['expect']['generation_failure'] = true }
+      expect(failed).to include('generation_failure')
+    end
+  end
 end

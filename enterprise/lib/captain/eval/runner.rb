@@ -174,8 +174,19 @@ class Captain::Eval::Runner
   def run_checks(attempt, tools, conversation, effects)
     scenario = attempt.scenario
     checker = Captain::Eval::Checks.new(response: last_response(scenario), tools: tools, handoff: handoff?(conversation),
-                                        replies: scenario.replies, effects: effects, held: scenario.held)
-    checker.perform(attempt.item.fetch('expect')) + checker.invariants
+                                        replies: scenario.replies, effects: effects, held: scenario.held,
+                                        generation_failed: generation_failed?(conversation))
+    expectations = attempt.item.fetch('expect')
+    checker.perform(expectations) + checker.invariants(allow_generation_failure: expectations.key?('generation_failure'))
+  end
+
+  # El turno terminó porque la generación falló: el producto deja una nota privada con ese origen.
+  def generation_failed?(conversation)
+    return false unless conversation
+
+    conversation.messages.where(private: true).any? do |note|
+      note.content_attributes.to_h.dig('captain_handoff', 'source') == 'generation_failure'
+    end
   end
 
   def handoff?(conversation) = conversation.present? && conversation.open?
