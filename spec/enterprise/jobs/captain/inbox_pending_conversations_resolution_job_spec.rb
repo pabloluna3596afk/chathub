@@ -412,7 +412,7 @@ RSpec.describe Captain::InboxPendingConversationsResolutionJob, type: :job do
       expect(resolvable_pending_conversation.reload.waiting_since).to be_within(1.second).of(original_waiting_since)
     end
 
-    it 'does not create handoff message if not configured' do
+    it 'sends the default handoff message when none is configured' do
       captain_assistant.update!(config: captain_assistant.config.except('handoff_message'))
       inbox.reload
       allow(inbox.account).to receive(:feature_enabled?).and_call_original
@@ -420,7 +420,9 @@ RSpec.describe Captain::InboxPendingConversationsResolutionJob, type: :job do
 
       expect do
         described_class.perform_now(inbox)
-      end.not_to(change { resolvable_pending_conversation.messages.where(private: false).count })
+      end.to(change { resolvable_pending_conversation.messages.where(private: false).count }.by(1))
+      expect(resolvable_pending_conversation.messages.where(private: false).last.content)
+        .to eq(I18n.t('conversations.captain.handoff', locale: inbox.account.locale))
     end
 
     it 'adds the correct activity message after handoff' do

@@ -10,6 +10,9 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
   include Captain::Conversation::TurnContext
   include Captain::Conversation::TurnExecution
 
+  # A customer is waiting for this reply: it does not queue behind the heavy background jobs of the shared default queue.
+  queue_as :high
+
   around_perform :with_turn_execution_lock
 
   MAX_MESSAGE_LENGTH = 10_000
@@ -134,6 +137,7 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
     raise Captain::Conversation::TransientGenerationError, @response['error_reason'] if @response['error_transient']
 
     @v2_handoff_tool_completed = runner_service.handoff_completed?
+    @reply_discarded = runner_service.response_discarded?
     return process_response if v2_handoff_tool_completed?
     return if runner_service.response_discarded? || newer_customer_message_arrived?
 
@@ -291,12 +295,21 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
     # HandoffTool already completed the transition and created its note. Customer delivery happens here.
     @conversation.reload
     I18n.with_locale(@assistant.account.locale) do
-      create_handoff_message
+      create_handoff_message(answer: written_handoff_answer)
     end
   end
 
-  def create_handoff_message
-    reply = Captain::Conversation::HandoffReply.new(@conversation, @assistant, fallback: I18n.t('conversations.captain.handoff'))
+  # What the assistant wrote in the turn that ended in a handoff. It travels with the handoff phrase, unless the turn
+  # failed, the text is internal, or a newer customer message already made it stale.
+  def written_handoff_answer
+    return if @response.blank? || @response['error'] || legacy_v1_handoff_token? || @reply_discarded || newer_customer_message_arrived?
+
+    Captain::Assistant::ResponseParts.from_response(@response)
+                                     .customer_message_content(citation_urls: @assistant.trusted_citation_urls(@run_result)).presence
+  end
+
+  def create_handoff_message(answer: nil)
+    reply = Captain::Conversation::HandoffReply.new(@conversation, @assistant, fallback: I18n.t('conversations.captain.handoff'), answer: answer)
     reply.perform
     @handoff_message = reply.message
   end

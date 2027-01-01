@@ -35,7 +35,7 @@ class Captain::Conversation::OrphanRescue
 
     message = Captain::Conversation::Turn.unanswered_message(conversation)
     return unless message
-    return hand_off(successor, :customer_unanswered) { still_unanswered?(message) } unless self.class.recent?(conversation, message)
+    return hand_off(successor, :customer_unanswered) { still_unanswered?(message) } unless worth_retrying?(message)
 
     Captain::Conversation::ResponseSchedulerService.new(message: message).reschedule
   end
@@ -51,6 +51,11 @@ class Captain::Conversation::OrphanRescue
       conversation.update!(ai_assignee: successor)
       true
     end
+  end
+
+  # A turn whose tools already changed something is never run again; the team takes the conversation, as in the silence watchdog.
+  def worth_retrying?(message)
+    self.class.recent?(conversation, message) && !Captain::Assistant::TransientErrors.message_side_effect?(message.id)
   end
 
   def hand_off(assistant, reason, &)

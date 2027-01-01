@@ -3,6 +3,9 @@ require 'agents'
 class Captain::Tools::BasePublicTool < Agents::Tool
   NEWER_MESSAGE_ARRIVED = 'Tool skipped because a newer customer message arrived'.freeze
   AUTHORITY_LOST = 'Tool skipped because Captain no longer owns this conversation turn'.freeze
+  # The most characters of a tool result the model sees; the 1 MB download limit of the HTTP tool stays as it is.
+  MAX_RESULT_CHARACTERS = 20_000
+  RESULT_CUT_NOTICE = '[The result was cut because it is too long. What you see is incomplete: do not present it as the whole answer.]'.freeze
 
   def self.model_fills_verified_values? = false
 
@@ -18,6 +21,12 @@ class Captain::Tools::BasePublicTool < Agents::Tool
   def calls_external_service? = false
 
   def for_copilot = self
+
+  def limit_result(text)
+    return text unless text.is_a?(String) && text.length > MAX_RESULT_CHARACTERS
+
+    "#{text[0, MAX_RESULT_CHARACTERS]}\n\n#{RESULT_CUT_NOTICE}"
+  end
 
   def self.register_generated(namespace, class_name, tool_class)
     namespace.send(:remove_const, class_name) if namespace.const_defined?(class_name, false)

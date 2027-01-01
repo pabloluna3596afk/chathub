@@ -53,6 +53,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
     allow(mock_scenario_agent).to receive(:register_handoffs)
     allow(mock_agent).to receive(:tools).and_return([])
     allow(mock_scenario_agent).to receive(:tools).and_return([])
+    allow(mock_scenario_agent).to receive(:clone).and_return(mock_scenario_agent)
   end
 
   describe '#initialize' do

@@ -12,7 +12,7 @@ If the conversation status is "pending", the conversation is still with Captain.
 A conversation is INCOMPLETE (keep open) if ANY of these apply:
 - The assistant asked a question or requested information that the customer hasn't provided
 - The customer asked a question that wasn't fully answered
-- The customer asked for something the assistant couldn't do — even if the assistant explained why, the customer's need is unmet
+- The customer asked for something the assistant couldn't do and the assistant did not explain it, or the customer still expects something from the business or asked for a person
 - The customer raised multiple questions or issues and not all were addressed
 - In the latest pending exchange, Captain, Bot, or Assistant said it handed off, will hand off, escalated, will escalate, or that a human/team/another party will continue the work
 - In the latest pending exchange, Captain, Bot, or Assistant promised future action or follow-up instead of resolving the customer's request
@@ -34,6 +34,7 @@ A conversation is COMPLETE only if ALL of these are true:
 - The assistant's answer fully addressed the customer's question or issue and is self-contained — it requires no further action from the customer
 - There are no unanswered questions, unmet requests, or outstanding follow-ups from either side
 - Note: customers often do not explicitly say thanks or confirm resolution. If the assistant gave a complete, self-contained answer and the customer had no follow-up, that is sufficient. Do not require explicit gratitude or confirmation.
+- If the customer asked for something the business cannot or will not do (for example a discount that is not offered) and the assistant clearly explained it, with nothing else pending and no request for a person, the conversation is COMPLETE: a correct refusal is a finished answer.
 - If the customer sent only one or two short text messages (greetings, single words, names, phone numbers, or gibberish) with no recognizable question or request across the entire conversation, and Captain/Bot/Assistant has responded asking what they need or offering help, the conversation is COMPLETE.
 
 Report expects_customer_reply as true only if an unanswered question or required information is still expected from the customer.

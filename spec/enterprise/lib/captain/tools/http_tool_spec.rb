@@ -574,7 +574,7 @@ RSpec.describe Captain::Tools::HttpTool, type: :model do
       allow(Captain::ParamSources).to receive(:stored_verified_email).with(conversation).and_return('trusted@example.com')
       public_tool.perform(context, email: 'attacker@example.com')
 
-      expect(public_tool).to have_received(:execute_http_request).with('https://example.com/orders/trusted@example.com', nil, context)
+      expect(public_tool).to have_received(:execute_http_request).with('https://example.com/orders/trusted%40example.com', nil, context)
     end
 
     it 'does not apply the customer verification gate to Copilot tools' do

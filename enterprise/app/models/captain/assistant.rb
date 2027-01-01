@@ -172,6 +172,9 @@ class Captain::Assistant < ApplicationRecord
     captain_inboxes.find_by(inbox_id: inbox.id)&.appointments_active? || false
   end
 
+  # The appointment, messaging and follow-up prompt parts of this conversation; scenario agents share them.
+  def shared_prompt_context(state) = conversation_prompt_context(state)
+
   # The tools Captain gets in a conversation whose inbox has appointments active (the runner adds them).
   def appointment_tools
     APPOINTMENT_TOOL_IDS.map { |tool_id| self.class.resolve_tool_class(tool_id).new(self) }

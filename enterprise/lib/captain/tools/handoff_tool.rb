@@ -9,6 +9,9 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
     string :reason_category, enum: REASON_CATEGORIES, description: 'Reporting category for why the handoff is needed'
   end
 
+  # The system tells the customer about the handoff itself, so the model must not announce it.
+  CUSTOMER_NOTICE = 'The customer is notified automatically: write only the answer to anything still pending, or leave the reply empty.'.freeze
+
   VARIANT_LOCK = Mutex.new
   module Variants; end
 
@@ -63,7 +66,7 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
     return failure_result('Handoff skipped because a newer customer message arrived', tool_context.state) if handoff_result == :stale
     return failure_result('Handoff skipped because the conversation changed', tool_context.state) unless handoff_result == :completed
 
-    "Conversation handed off to human support team#{" (Reason: #{reason})" if reason}"
+    "Conversation handed off to human support team#{" (Reason: #{reason})" if reason}. #{CUSTOMER_NOTICE}"
   rescue StandardError => e
     ChatwootExceptionTracker.new(e).capture_exception
     failure_result('Failed to handoff conversation', tool_context.state)

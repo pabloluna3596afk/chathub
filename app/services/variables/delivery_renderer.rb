@@ -9,9 +9,9 @@ class Variables::DeliveryRenderer
     end
   end
 
-  def initialize(drops:, whatsapp_template: false)
+  def initialize(drops:, whatsapp_template: false, output_encoding: nil)
     context = whatsapp_template ? Variables::ContextFactory.for_whatsapp_template(drops) : drops
-    @resolver = Variables::Resolver.new(drops: context)
+    @resolver = Variables::Resolver.new(drops: context, output_encoding: output_encoding)
   end
 
   def render(value, path: 'content', protect_code: false)

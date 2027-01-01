@@ -38,7 +38,13 @@ module Concerns::Toolable
   def build_request_url(params, drops: {})
     return endpoint_url if endpoint_url.blank?
 
-    render_template(endpoint_url, params.deep_stringify_keys.merge(drops), path: 'endpoint_url')
+    context = params.deep_stringify_keys.merge(drops)
+    head, tail = Variables::AddressTemplate.split(endpoint_url)
+    return render_template(tail, context, path: 'endpoint_url', encoding: :url) if head.empty?
+
+    rendered_head = render_template(head, context, path: 'endpoint_url')
+    Variables::AddressTemplate.check_host!(head, rendered_head)
+    rendered_head + render_template(tail, context, path: 'endpoint_url', encoding: :url)
   end
 
   def tool_parameter_definitions(base_class)
@@ -48,7 +54,8 @@ module Concerns::Toolable
   def build_request_body(params, drops: {})
     return nil if request_template.blank?
 
-    render_template(request_template, params.deep_stringify_keys.merge(drops), path: 'request_template')
+    template = Variables::JsonBodyTemplate.prepare(request_template)
+    render_template(template, params.deep_stringify_keys.merge(drops), path: 'request_template')
   end
 
   def build_auth_headers
@@ -110,8 +117,8 @@ module Concerns::Toolable
 
   private
 
-  def render_template(template, context, path:)
-    Variables::DeliveryRenderer.new(drops: context).render(template, path: path)
+  def render_template(template, context, path:, encoding: nil)
+    Variables::DeliveryRenderer.new(drops: context, output_encoding: encoding).render(template, path: path)
   end
 
   def parse_response_body(body)

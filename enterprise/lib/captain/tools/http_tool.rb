@@ -12,7 +12,7 @@ class Captain::Tools::HttpTool < Captain::Tools::BasePublicTool
 
   def perform(tool_context, **params)
     arguments = arguments_for(tool_context, params)
-    annotate(execute_tool_request(tool_context, arguments), tool_context, params)
+    annotate(limit_result(execute_tool_request(tool_context, arguments)), tool_context, params)
   rescue Captain::ParamSources::Unavailable => e
     failure_result(e.message, tool_context.state)
   end

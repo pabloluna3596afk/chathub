@@ -293,8 +293,12 @@ class Captain::InboxPendingConversationsResolutionJob < ApplicationJob
     ).perform(use_default_message: true)
   end
 
+  # Same fallback phrase as the reply job; nothing is written once the channel no longer lets the business write.
   def create_handoff_message(conversation)
-    Captain::Conversation::HandoffReply.new(conversation, captain_assistant).perform
+    return unless conversation.can_reply?
+
+    fallback = I18n.t('conversations.captain.handoff', locale: conversation.account.locale)
+    Captain::Conversation::HandoffReply.new(conversation, captain_assistant, fallback: fallback).perform
   end
 end
 # rubocop:enable Metrics/ClassLength

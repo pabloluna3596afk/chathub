@@ -251,7 +251,7 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
 
           expect do
             result = tool.perform(tool_context, reason: reason)
-            expect(result).to eq("Conversation handed off to human support team (Reason: #{reason})")
+            expect(result).to eq("Conversation handed off to human support team (Reason: #{reason}). #{described_class::CUSTOMER_NOTICE}")
           end.to change(Message, :count).by(1)
         end
 
@@ -344,7 +344,7 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
         it 'creates a note when no reason is given' do
           expect do
             result = tool.perform(tool_context)
-            expect(result).to eq('Conversation handed off to human support team')
+            expect(result).to eq("Conversation handed off to human support team. #{described_class::CUSTOMER_NOTICE}")
           end.to change(Message, :count).by(1)
 
           expect(conversation.messages.where(private: true).last.content).to eq(

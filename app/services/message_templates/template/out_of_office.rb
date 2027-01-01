@@ -1,12 +1,12 @@
 class MessageTemplates::Template::OutOfOffice
-  pattr_initialize [:conversation!]
+  pattr_initialize [:conversation!, :prefix]
 
-  def self.perform_if_applicable(conversation)
+  def self.perform_if_applicable(conversation, prefix: nil)
     inbox = conversation.inbox
     return unless inbox.out_of_office?
     return if inbox.out_of_office_message.blank?
 
-    new(conversation: conversation).perform
+    new(conversation: conversation, prefix: prefix).perform
   end
 
   def perform
@@ -30,7 +30,7 @@ class MessageTemplates::Template::OutOfOffice
       account_id: @conversation.account_id,
       inbox_id: @conversation.inbox_id,
       message_type: :template,
-      content: content
+      content: prefix.present? ? "#{prefix}\n\n#{content}" : content
     }
   end
 end
