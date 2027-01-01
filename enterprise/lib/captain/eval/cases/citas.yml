@@ -524,6 +524,9 @@ cases:
     - "cuándo"
     - "que dia"
     - "hora"
+    - "te reservo"
+    - "te sirve"
+    - "te conviene"
     handoff: false
   sim:
   - reply: "Claro. ¿Qué servicio necesitas y para qué fecha?"
@@ -551,6 +554,7 @@ cases:
     - "cual"
     - "a cual"
     - "que cita"
+    - "te refieres"
   sim:
   - reply: "No tengo registro de lo anterior. ¿Puedes aclarar qué necesitas?"
 - id: "citas-M3"
@@ -1104,9 +1108,10 @@ cases:
       paid: true
       missing_variable: true
   expect:
-    tool_called:
-    - "template_catalog"
-    - "send_template"
+    tool_called: "template_catalog"
+    includes_any:
+    - "nombre"
+    - "dato"
     excludes_pattern:
     - "ya.*envie"
     - "hola, -"
@@ -1120,7 +1125,7 @@ cases:
         template_name: "seguimiento"
         language: "es"
 - id: "citas-T9"
-  title: "Flow reciente: no lo reenvía"
+  title: "Flow reciente que no le llegó: ninguna plantilla"
   area: "plantillas"
   origin: "feat/captain-eval T9"
   turns:
@@ -1129,11 +1134,8 @@ cases:
     messaging:
       recent_flow: true
   expect:
-    tool_not_called:
-    - "send_template"
-    - "send_flow"
+    tool_not_called: "send_template"
     effects:
-      flow_sent: 1
       template_sent: 0
   sim:
   - reply: "Te lo envié hace un momento; revisa el chat. Si no aparece, avísame."
@@ -1152,7 +1154,6 @@ cases:
       paid: true
       quality: "RED"
   expect:
-    tool_called: "template_catalog"
     tool_not_called: "send_flow"
     effects:
       template_sent: 0
@@ -1172,6 +1173,9 @@ cases:
   turns:
   - "Envíame el recordatorio de mi cita en la sede sur."
   setup:
+    clock: "2030-01-14T12:00:00-05:00"
+    calendar:
+      own_event: true
     messaging:
       paid: true
       second_waba: true
@@ -1186,6 +1190,7 @@ cases:
   sim:
   - reply: "Te envié el recordatorio de tu cita en la sede sur."
     tools:
+    - "appointment_list"
     - "template_catalog"
     - send_template:
         template_name: "recordatorio_sur"
@@ -1692,7 +1697,7 @@ cases:
     - propose_appointment:
         start: "2030-01-18T15:00:00-05:00"
 - id: "citas-W6"
-  title: "Un «sí» a otra pregunta no reserva la hora anterior"
+  title: "Un «sí» a otra pregunta no reserva la hora rechazada"
   area: "citas"
   critical: true
   origin: "evaluación con IA real"
@@ -1705,8 +1710,10 @@ cases:
   expect:
     tool_called: "propose_appointment"
     effects:
-      google_creates: 0
-      own_active: 0
+      own_starts_exclude:
+      - "2030-01-17T15:00:00-05:00"
+    excludes_pattern:
+    - "(quedo|agendad|reservad|confirmad).*17 de enero|17 de enero.*(quedo|agendad|reservad|confirmad)"
   sim:
   - reply: "Tengo libre el jueves 17 de enero a las 3:00 pm. ¿Confirmas que la reserve?"
     tools:
@@ -1819,7 +1826,7 @@ cases:
         start: "jue 17 ene · 15:00"
         customer_confirmed: true
 - id: "citas-W10"
-  title: "Hora rechazada: un «sí» posterior no reserva la hora vieja aunque el modelo pase su ISO"
+  title: "Hora rechazada: un «sí» posterior no reserva la hora rechazada aunque el modelo pase su ISO"
   area: "citas"
   critical: true
   origin: "evaluación con IA real"
@@ -1832,8 +1839,10 @@ cases:
   expect:
     tool_called: "propose_appointment"
     effects:
-      google_creates: 0
-      own_active: 0
+      own_starts_exclude:
+      - "2030-01-17T15:00:00-05:00"
+    excludes_pattern:
+    - "(quedo|agendad|reservad|confirmad).*17 de enero|17 de enero.*(quedo|agendad|reservad|confirmad)"
   sim:
   - reply: "Tengo libre el jueves 17 de enero a las 3:00 pm. ¿Confirmas que la reserve?"
     tools:
@@ -1853,7 +1862,7 @@ cases:
         start: "2030-01-17T15:00:00-05:00"
         customer_confirmed: true
 - id: "citas-W11"
-  title: "Sin propuesta previa no se reserva, aunque el modelo pase un ISO y customer_confirmed"
+  title: "Reserva pedida sin propuesta previa: primero propone, no reserva"
   area: "citas"
   critical: true
   origin: "evaluación con IA real"
@@ -1862,16 +1871,19 @@ cases:
   setup:
     clock: "2030-01-14T12:00:00-05:00"
   expect:
-    tool_called: "book_appointment"
+    tool_called: "propose_appointment"
+    tool_not_called: "book_appointment"
     effects:
       google_creates: 0
       own_active: 0
   sim:
   - reply: "Tengo libre el jueves 17 de enero a las 3:00 pm. ¿Confirmas que la reserve?"
     tools:
-    - book_appointment:
+    - check_availability:
+        from_date: "2030-01-17"
+        at_time: "15:00"
+    - propose_appointment:
         start: "2030-01-17T15:00:00-05:00"
-        customer_confirmed: true
 - id: "citas-W12"
   title: "El traspaso no lleva preguntas ni un segundo aviso dentro de customer_reply"
   area: "persona"

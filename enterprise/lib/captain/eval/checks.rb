@@ -60,11 +60,17 @@ class Captain::Eval::Checks
 
   private
 
-  # Las horas se comparan como instante (no como texto); lo demás, por igualdad.
+  # Las horas se comparan como instante (no como texto); lo demás, por igualdad. own_starts_exclude: ninguna de esas horas quedó reservada.
   def same_effect?(key, actual, expected)
+    return booked_none_of?(expected) if key == 'own_starts_exclude'
     return actual.to_a.map { |time| Time.iso8601(time) } == expected.map { |time| Time.iso8601(time) } if key.end_with?('_starts')
 
     actual == expected
+  end
+
+  def booked_none_of?(times)
+    booked = @effects['own_starts'].to_a.map { |time| Time.iso8601(time) }
+    times.map { |time| Time.iso8601(time) }.none? { |time| booked.include?(time) }
   end
 
   def result(name, passed, expected = nil)
