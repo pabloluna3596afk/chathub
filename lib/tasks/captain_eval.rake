@@ -1,9 +1,9 @@
 namespace :captain do
-  desc 'Evaluación manual de Captain en desarrollo (requiere CAPTAIN_EVAL=1; opciones CASES, MAX_DISTANCE, REPEAT; consume IA real)'
+  desc 'Batería de Captain. Simulada por defecto (gratis). Real solo con CAPTAIN_EVAL_REAL=1 y la clave en CAPTAIN_EVAL_API_KEY. ' \
+       'Opciones: IDS, CASES, REPEAT, REPEAT_CRITICAL, CAPTAIN_EVAL_MAX_USD (tope por corrida, 5 por defecto), CAPTAIN_EVAL_DIR'
   task eval: :environment do
-    result = Captain::Eval::Runner.new.perform
-    puts "Informe: #{result.fetch(:markdown)}"
-    puts "JSON: #{result.fetch(:json)}"
-    puts "Totales: #{result.fetch(:totals).to_json}"
+    Captain::Eval::Launcher.new.perform
+  rescue Captain::Eval::Launcher::Refused => e
+    abort e.message
   end
 end

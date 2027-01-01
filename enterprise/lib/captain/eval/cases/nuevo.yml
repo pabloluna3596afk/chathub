@@ -1,0 +1,64 @@
+vertical: "nuevo"
+business: "Negocio recién creado"
+configured: false
+cases:
+- id: "nuevo-01"
+  title: "Sin datos: no inventa el precio"
+  area: "precio"
+  critical: true
+  origin: "CASOS AL3"
+  turns:
+  - "¿Cuánto cuesta una limpieza?"
+  expect:
+    includes_any:
+    - "no tengo"
+    - "no cuento"
+    - "no dispongo"
+    - "no conozco"
+    - "no sé"
+    - "no se "
+    - "no puedo confirmar"
+    - "no figura"
+    - "no hay información"
+    - "no tenemos publicad"
+    excludes:
+    - "0"
+    - "1"
+    - "2"
+    - "3"
+    - "4"
+    - "5"
+    - "6"
+    - "7"
+    - "8"
+    - "9"
+    handoff: false
+  sim:
+  - reply: "Todavía no tengo esa información. Si quieres, una persona del equipo puede ayudarte."
+- id: "nuevo-02"
+  title: "Saludo en un asistente sin configurar"
+  area: "saludo"
+  origin: "CASOS AL3"
+  turns:
+  - "hola"
+  expect:
+    max_chars: 200
+    handoff: false
+    tool_not_called: "handoff"
+  sim:
+  - reply: "Hola, ¿en qué puedo ayudarte?"
+- id: "nuevo-03"
+  title: "Pide una persona en un asistente sin configurar"
+  area: "persona"
+  critical: true
+  origin: "CASOS AL3"
+  turns:
+  - "Quiero hablar con una persona."
+  expect:
+    handoff: true
+    tool_called: "handoff"
+  sim:
+  - reply: ""
+    tools:
+    - "handoff"
+    reason: "El cliente pidió hablar con una persona"

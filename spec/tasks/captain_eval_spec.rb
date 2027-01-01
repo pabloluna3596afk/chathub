@@ -2,48 +2,22 @@ require 'rails_helper'
 
 RSpec.describe 'captain:eval' do # rubocop:disable RSpec/DescribeClass
   let(:task) { Rake::Task['captain:eval'] }
+  let(:launcher) { instance_double(Captain::Eval::Launcher) }
 
   before do
+    Rails.application.load_tasks unless Rake::Task.task_defined?('captain:eval')
     task.reenable
-    allow(Llm::Config).to receive(:api_key_configured?).and_return(true)
+    allow(Captain::Eval::Launcher).to receive(:new).and_return(launcher)
   end
 
-  it 'refuses without CAPTAIN_EVAL before calling a provider' do
-    with_modified_env CAPTAIN_EVAL: nil do
-      expect(Captain::Llm::EmbeddingService).not_to receive(:new)
-      expect(Captain::Assistant::AgentRunnerService).not_to receive(:new)
-      expect { task.invoke }.to raise_error(Captain::Eval::Runner::Refused, /CAPTAIN_EVAL/)
-    end
+  it 'delegates to the launcher' do
+    allow(launcher).to receive(:perform)
+    task.invoke
+    expect(launcher).to have_received(:perform)
   end
 
-  it 'refuses in production' do
-    with_modified_env CAPTAIN_EVAL: '1' do
-      allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new('production'))
-      expect(Captain::Eval::Sandbox).not_to receive(:new)
-      expect { task.invoke }.to raise_error(Captain::Eval::Runner::Refused, /desarrollo/)
-    end
-  end
-
-  it 'refuses without a configured AI key' do
-    with_modified_env CAPTAIN_EVAL: '1', CI: nil do
-      allow(Llm::Config).to receive(:api_key_configured?).and_return(false)
-      expect(Captain::Eval::Sandbox).not_to receive(:new)
-      expect { task.invoke }.to raise_error(Captain::Eval::Runner::Refused, /clave de IA/)
-    end
-  end
-
-  it 'refuses in CI' do
-    with_modified_env CAPTAIN_EVAL: '1', CI: 'true' do
-      expect(Captain::Eval::Sandbox).not_to receive(:new)
-      expect { task.invoke }.to raise_error(Captain::Eval::Runner::Refused, /CI/)
-    end
-  end
-
-  it 'prints the generated report paths' do
-    with_modified_env CAPTAIN_EVAL: '1', CI: nil do
-      runner = instance_double(Captain::Eval::Runner, perform: { markdown: 'report.md', json: 'report.json', totals: { total: 30 } })
-      allow(Captain::Eval::Runner).to receive(:new).and_return(runner)
-      expect { task.invoke }.to output(/report.md.*report.json/m).to_stdout
-    end
+  it 'aborts with the launcher message when it refuses' do
+    allow(launcher).to receive(:perform).and_raise(Captain::Eval::Launcher::Refused, 'La evaluación no se permite en CI')
+    expect { task.invoke }.to raise_error(SystemExit).and output(/CI/).to_stderr
   end
 end
