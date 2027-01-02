@@ -14,7 +14,7 @@ RSpec.describe 'Captain tool logs' do # rubocop:disable RSpec/DescribeClass
 
   it 'logs the length of a knowledge search, not the text' do
     create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'test-key')
-    embedding_service = instance_double(Captain::Llm::EmbeddingService, get_embedding: Array.new(1536, 0.1))
+    embedding_service = instance_double(Captain::Llm::EmbeddingService, get_embedding: Array.new(1536, 0.1), get_embeddings: [Array.new(1536, 0.1)])
     allow(Captain::Llm::EmbeddingService).to receive(:new).and_return(embedding_service)
 
     Captain::Tools::FaqLookupTool.new(assistant).perform(Struct.new(:state).new({}), query: text)

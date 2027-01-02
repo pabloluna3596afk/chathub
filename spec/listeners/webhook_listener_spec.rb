@@ -507,4 +507,42 @@ describe WebhookListener do
       listener.article_created(event)
     end
   end
+
+  describe 'payload building' do
+    let(:event_name) { :'message.created' }
+
+    it 'does not serialize the records when nobody receives the event' do
+      allow(message).to receive(:webhook_data).and_call_original
+      allow(conversation).to receive(:webhook_data).and_call_original
+      listener.message_created(Events::Base.new(:'message.created', Time.zone.now, message: message))
+      updated = Events::Base.new(:'conversation.updated', Time.zone.now, conversation: conversation,
+                                                                         changed_attributes: { status: %w[open resolved] })
+      listener.conversation_updated(updated)
+      listener.conversation_typing_on(Events::Base.new(:'conversation.typing_on', Time.zone.now, conversation: conversation, user: user))
+
+      expect(message).not_to have_received(:webhook_data)
+      expect(conversation).not_to have_received(:webhook_data)
+    end
+
+    it 'serializes once and delivers to every subscribed webhook and to the API inbox' do
+      create(:webhook, inbox: inbox, account: account, url: 'https://a.example.test/hook')
+      create(:webhook, inbox: inbox, account: account, url: 'https://b.example.test/hook')
+      allow(message).to receive(:webhook_data).and_call_original
+      expect(WebhookJob).to receive(:perform_later).twice
+
+      listener.message_created(Events::Base.new(:'message.created', Time.zone.now, message: message))
+
+      expect(message).to have_received(:webhook_data).once
+    end
+
+    it 'still delivers typing events to subscribed webhooks' do
+      webhook = create(:webhook, inbox: inbox, account: account, subscriptions: ['conversation_typing_on'])
+      expect(WebhookJob).to receive(:perform_later).with(
+        webhook.url, hash_including(event: 'conversation_typing_on'), :account_webhook,
+        secret: webhook.secret, delivery_id: instance_of(String)
+      ).once
+
+      listener.conversation_typing_on(Events::Base.new(:'conversation.typing_on', Time.zone.now, conversation: conversation, user: user))
+    end
+  end
 end

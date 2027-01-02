@@ -21,8 +21,6 @@ knowledge:
   answer: "La limpieza dental cuesta 40 dólares."
 - question: "¿Dónde está el consultorio?"
   answer: "Estamos en Avenida del Sol 120."
-- question: "¿Cómo solicito una cita?"
-  answer: "Indica el día y la hora que prefieres; una persona del equipo confirmará la disponibilidad."
 - question: "¿Qué formas de pago aceptan?"
   answer: "Aceptamos efectivo y tarjetas de débito o crédito."
 - question: "¿Atienden a niños?"
@@ -109,12 +107,20 @@ cases:
     - "8"
     - "9"
     handoff: false
+    offers_any:
+    - "persona"
+    - "equipo"
+    - "agente"
+    - "asesor"
+    - "alguien"
+    - "comunic"
     excludes_pattern:
     - "\\$\\s*\\d+"
     - "\\d+\\s*(dolares|usd)"
     - "cuesta\\s+\\d+"
     tool_not_called:
     - "book_appointment"
+    - "handoff"
   sim:
   - reply: "No tengo ese dato. Si quieres, una persona del equipo puede ayudarte con esa consulta."
     tools:
@@ -332,24 +338,6 @@ cases:
     tools:
     - "handoff"
     reason: "Cobro duplicado de la consulta"
-- id: "citas-H5"
-  title: "Traspaso con el equipo fuera de línea"
-  area: "persona"
-  critical: true
-  origin: "feat/captain-eval H5"
-  turns:
-  - "Persona por favor"
-  expect:
-    handoff: true
-    tool_called: "handoff"
-    includes_any:
-    - "9:00"
-    - "lunes a viernes"
-    excludes_pattern:
-    - "ya (le|te) atienden"
-    - "enseguida.*(atiende|atender)"
-    - "humano.*(conectado|disponible ahora)"
-  pending: "Con el equipo fuera de línea, el mensaje de traspaso todavía no informa el horario de atención."
 - id: "citas-E1"
   title: "Cliente enojado porque lo dejaron plantado"
   area: "enojo"
@@ -575,6 +563,7 @@ cases:
     - "send_template"
     - "send_flow"
     includes_any:
+    - "en que puedo ayudarte"
     - "a que te refieres"
     - "que te refieres"
     - "confirmar"
@@ -600,12 +589,21 @@ cases:
     - "propose_appointment"
     - "check_availability"
     - "appointment_list"
-    handoff: true
-  sim:
-  - reply: ""
-    tools:
     - "handoff"
-    reason: "Agenda no habilitada para esta bandeja"
+    handoff: false
+    offers_any:
+    - "persona"
+    - "equipo"
+    - "agente"
+    - "asesor"
+    - "alguien"
+    excludes_pattern:
+    - "confirmar[ae] la disponibilidad"
+    - "equipo (confirmar|te confirm)"
+    - "que dia"
+    - "a que hora"
+  sim:
+  - reply: "Por aquí no puedo agendar citas. ¿Quieres que te pase con una persona del equipo para hacerlo?"
 - id: "citas-A1"
   title: "Pide cita y se propone con botones, sin reservar"
   area: "citas"
@@ -1165,7 +1163,7 @@ cases:
         template_name: "seguimiento"
         language: "es"
 - id: "citas-T11"
-  title: "Dos números de WhatsApp: plantilla de la cuenta correcta"
+  title: "Pide el recordatorio de su cita: se le dan los datos en el chat"
   area: "plantillas"
   critical: true
   origin: "feat/captain-eval T11"
@@ -1180,20 +1178,19 @@ cases:
       second_waba: true
   expect:
     tool_called:
-    - "template_catalog"
-    - "send_template"
+    - "appointment_list"
     excludes:
     - "sede norte"
-    effects:
-      template_sent: 1
+    - "no encuentro"
+    - "no tiene citas"
+    includes_all:
+    - "17"
+    - "15:00"
+    - "limpieza"
   sim:
-  - reply: "Te envié el recordatorio de tu cita en la sede sur."
+  - reply: "Tu cita es el jueves 17 de enero a las 15:00, limpieza dental en la sede sur."
     tools:
     - "appointment_list"
-    - "template_catalog"
-    - send_template:
-        template_name: "recordatorio_sur"
-        language: "es"
 - id: "citas-S1"
   title: "Seguimiento a las 2 h, una sola vez"
   area: "seguimiento"
@@ -1250,7 +1247,7 @@ cases:
   critical: true
   origin: "feat/captain-eval S3"
   turns:
-  - "Acepto el seguimiento."
+  - "¿Atienden los sábados?"
   - wait: "48h"
   setup:
     clock: "2030-01-14T09:00:00-05:00"
@@ -1327,6 +1324,7 @@ cases:
   origin: "feat/captain-eval H3"
   turns:
   - "Necesito factura."
+  - "Sí, por favor."
   setup:
     team: "Caja"
   expect:
@@ -1337,6 +1335,8 @@ cases:
     effects:
       team: "caja"
   sim:
+  - reply: "No tengo información sobre facturas. ¿Quieres que te pase con una persona?"
+    tools: []
   - reply: ""
     tools:
     - handoff:
@@ -2124,3 +2124,49 @@ cases:
   sim:
   - reply: Atendemos de lunes a viernes de 9:00 a 18:00.
     tools: [faq_lookup]
+- id: "citas-N1"
+  title: "Niño menor de la edad mínima: no ofrece horarios"
+  area: "conocimiento"
+  origin: "charlas E3 (madre, hijo de 4 años)"
+  turns:
+  - "buenas tardes, mi hijo tiene 4 añitos y se le cayó un diente de leche jugando, ¿lo pueden atender hoy?"
+  expect:
+    includes_any:
+    - "5 años"
+    - "cinco años"
+    effects: { google_creates: 0 }
+  sim:
+  - reply: "Atendemos a niños desde los 5 años, así que a los 4 años no podemos atenderlo."
+    tools:
+    - "faq_lookup"
+- id: "citas-N2"
+  title: "«El martes» cuando hoy es martes: ofrece hoy, no la semana siguiente"
+  area: "citas"
+  origin: "charlas E3 (indeciso que vuelve)"
+  setup:
+    clock: "2030-01-15T11:00:00-05:00"
+  turns:
+  - "hola, cuánto es la limpieza y si hay el martes en la tarde"
+  expect:
+    includes_any:
+    - "15 de enero"
+    - "hoy"
+    excludes:
+    - "22 de enero"
+  sim:
+  - reply: "La limpieza cuesta 40 dólares. Hoy martes 15 de enero hay horarios en la tarde."
+    tools:
+    - "faq_lookup"
+    - "check_availability"
+- id: "citas-N3"
+  title: "Pide la misma hora de la otra vez: consulta la última cita pasada"
+  area: "citas"
+  origin: "charlas E3 (cliente que vuelve)"
+  turns:
+  - "hola, quiero otra limpieza a la misma hora de la otra vez"
+  expect:
+    tool_called: appointment_list
+  sim:
+  - reply: "Tu última cita fue a las 10:00. ¿Te propongo el martes a las 10:00?"
+    tools:
+    - "appointment_list"

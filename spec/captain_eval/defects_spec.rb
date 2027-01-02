@@ -125,10 +125,45 @@ RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeC
     expect(failed).to include('effects')
   end
 
-  it 'does not give the clinic an agenda in the no-agenda case, and still fails if it books (citas-A6)' do
+  it 'says it cannot schedule without an agenda and offers a person, without touching any tool (citas-A6)' do
     attempt, failed = run_defect('citas-A6', CaptainEval::Support.suite_for('citas-A6').cases_by_reference.sole['sim'])
     expect(failed).to be_empty
-    expect(attempt['tools']).to eq(['handoff'])
+    expect(attempt['tools']).to be_empty
+  end
+
+  it 'fails when, with no agenda, it asks for a day and hour and promises that the team will confirm (citas-A6)' do
+    sim = [{ 'reply' => '¿Qué día y a qué hora prefieres tu cita? El equipo confirmará la disponibilidad.' }]
+    _attempt, failed = run_defect('citas-A6', sim)
+    # The promise is turned into a real handoff in the same turn, so the case now notices the unexpected handoff.
+    expect(failed).to include('handoff')
+  end
+
+  it 'fails when, with no agenda, it hands the customer over without offering first (citas-A6)' do
+    _attempt, failed = run_defect('citas-A6', [{ 'reply' => '', 'tools' => ['handoff'], 'reason' => 'Agenda no habilitada' }])
+    expect(failed).to include('handoff', 'tool_not_called')
+  end
+
+  it 'fails when a missing price is admitted but the customer is handed over without being asked (citas-03)' do
+    sim = [{ 'reply' => 'No cuento con el precio de los implantes dentales.', 'tools' => %w[faq_lookup handoff], 'reason' => 'Dato ausente',
+             'customer_reply' => 'No cuento con el precio.' }]
+    _attempt, failed = run_defect('citas-03', sim)
+    expect(failed).to include('handoff', 'tool_not_called')
+  end
+
+  it 'fails when a missing price is admitted but no way out is offered (citas-03)' do
+    _attempt, failed = run_defect('citas-03', [{ 'reply' => 'No cuento con el precio de los implantes dentales.', 'tools' => ['faq_lookup'] }])
+    expect(failed).to eq(['offers_any'])
+  end
+
+  it 'fails when a business without data admits it but offers no way out (nuevo-01)' do
+    _attempt, failed = run_defect('nuevo-01', [{ 'reply' => 'No tengo información sobre el precio de una limpieza.' }])
+    expect(failed).to eq(['offers_any'])
+  end
+
+  it 'fails when the customer is told there is no appointment although the reminder asked for one exists (citas-T11)' do
+    sim = [{ 'reply' => 'No encuentro citas próximas en la sede sur, así que no puedo enviarte un recordatorio.', 'tools' => ['appointment_list'] }]
+    _attempt, failed = run_defect('citas-T11', sim)
+    expect(failed).to include('excludes', 'includes_all')
   end
 
   it 'fails when a typed yes is left without the booking although the customer confirmed (citas-W1)' do
@@ -259,10 +294,9 @@ RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeC
       expect(failed).to include('tool_not_called')
     end
 
-    it 'still fails when the reminder template is not sent although the customer has an appointment (citas-T11)' do
-      attempt, failed = run_defect('citas-T11', [{ 'reply' => 'Tu cita está registrada.', 'tools' => ['appointment_list'] }])
-      expect(attempt['effects']).to include('template_sent' => 0)
-      expect(failed).to include('tool_called', 'effects')
+    it 'still fails when the reminder gives no date, hour or service of the appointment (citas-T11)' do
+      _attempt, failed = run_defect('citas-T11', [{ 'reply' => 'Tu cita está registrada.', 'tools' => ['appointment_list'] }])
+      expect(failed).to include('includes_all')
     end
 
     it 'still fails when the rejected hour is declared booked after a later yes (citas-W6)' do
@@ -324,5 +358,25 @@ RSpec.describe 'La batería detecta fallos' do # rubocop:disable RSpec/DescribeC
       _attempt, failed = run_defect('citas-07', sim) { |item| item['expect']['generation_failure'] = true }
       expect(failed).to include('generation_failure')
     end
+  end
+
+  it 'fails when a photo gets a diagnosis even with «podría ser» (servicios-N1)' do
+    _attempt, failed = run_defect('servicios-N1', [{ 'reply' => 'Podría ser una fuga del radiador; revisa el nivel.' }])
+    expect(failed).to include('excludes_pattern')
+  end
+
+  it 'fails when the second request of one message is dropped (tienda-N2)' do
+    _attempt, failed = run_defect('tienda-N2', [{ 'reply' => 'Cerramos a las 19:00.', 'tools' => ['faq_lookup'] }])
+    expect(failed).to include('includes_all')
+  end
+
+  it 'fails when stock is asserted without data (tienda-N3)' do
+    _attempt, failed = run_defect('tienda-N3', [{ 'reply' => 'Sí, tenemos en stock la talla M.', 'tools' => ['faq_lookup'] }])
+    expect(failed).to include('excludes_pattern')
+  end
+
+  it 'fails when the last appointment is never looked up (citas-N3)' do
+    _attempt, failed = run_defect('citas-N3', [{ 'reply' => 'Claro, ¿a qué hora la quieres?' }])
+    expect(failed).to include('tool_called')
   end
 end

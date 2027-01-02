@@ -1020,6 +1020,7 @@ es:
       handoff_assistant_disconnected: "El asistente que atendía esta conversación ya no está en esta bandeja. La conversación pasó al equipo."
       handoff_customer_unanswered: "%{assistant} no respondió el último mensaje del cliente. La conversación pasó al equipo."
       handoff_close_blocked: "%{assistant} no pudo resolver la conversación por una regla del negocio y la pasó al equipo."
+      promise_handoff_reason: "El asistente dijo que el equipo confirmaría o contactaría al cliente. Solicitud del cliente: %{request}"
       handoff_delivery_failed: "%{assistant} no pudo entregar su respuesta al cliente: %{reason}. La respuesta no se volvió a enviar y la conversación pasó al equipo."
       delivery_failed_unknown_reason: "motivo desconocido"
       handoff_plan_without_captain: "La cuenta ya no tiene disponible el agente de IA, así que %{assistant} no puede responder. La conversación pasó al equipo."
@@ -1179,6 +1180,8 @@ es:
       booked_with_invite: 'Agendada: %{time}. El cliente recibirá una invitación de calendario en %{email}.'
       no_appointments: 'El cliente no tiene citas próximas.'
       appointments_header: 'Citas próximas del cliente:'
+      day_words: ['hoy', 'mañana']
+      last_past: 'Última cita pasada (ya ocurrió: no se puede mover ni cancelar): %{time} | %{summary}'
       not_found: 'No se encontró esa cita entre las del cliente. Llama a appointment_list y usa uno de sus ids.'
       rescheduled: 'Reprogramada: %{time}.'
       cancelled: 'Cancelada: %{time}.'

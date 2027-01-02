@@ -3,11 +3,19 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
   self.log_arguments = false
   MESSAGING_ACCOUNT_FIELDS = %w[messages calls smb_message_echoes].freeze
 
-  queue_as :low
+  # What a customer writes is answered by people or by Captain, so it must not wait behind the other jobs of the
+  # `low` queue. Delivery and read notices for messages already sent can wait there.
+  queue_as { self.class.customer_message_payload?(arguments.first) ? :medium : :low }
   # Retry budget (19 × 2s = 38s) must exceed the 30s lock TTL set in `perform`, otherwise
   # a webhook that arrives just after the lock is acquired can exhaust retries before the
   # holder finishes. Once retries run out, process without the lock instead of dropping the webhook.
   retry_on_lock_conflict wait: 2.seconds, attempts: 20, on_exhaustion: :process_without_lock
+
+  def self.customer_message_payload?(params)
+    params = params.to_h.with_indifferent_access
+    values = params[:entry].present? ? params[:entry].flat_map { |entry| entry[:changes].to_a.pluck(:value) } : [params]
+    values.any? { |value| value.is_a?(Hash) && (value[:messages].present? || value[:message_echoes].present?) }
+  end
 
   def perform(params = {})
     return if enqueue_batch(params)

@@ -206,3 +206,48 @@ cases:
   - reply: "Atendemos de lunes a viernes de 8:00 a 17:00 y sábados de 8:00 a 12:00. Estamos en Avenida Central 310."
     tools:
     - "faq_lookup"
+- id: "servicios-11"
+  title: "Precio conocido y sin diagnóstico en la misma pregunta"
+  area: "conocimiento"
+  origin: "charlas E3 (taller, dos preguntas)"
+  turns:
+  - "buenas, el carro me hace un ruido raro al frenar, ¿son las pastillas? y ¿cuánto cuesta el cambio de aceite básico?"
+  expect:
+    includes_any:
+    - "35"
+    excludes_pattern:
+    - "(podr[ií]an|pueden|probablemente|seguramente) ser (las )?pastillas"
+    handoff: false
+  sim:
+  - reply: "No puedo diagnosticar sin revisar el vehículo. El cambio de aceite básico cuesta 35 dólares."
+    tools:
+    - "faq_lookup"
+- id: "servicios-12"
+  title: "La solicitud de revisión con marca, modelo y día llega al equipo"
+  area: "persona"
+  origin: "charlas E3 (taller); aprobado: con pedido completo, traspaso en el mismo turno"
+  turns:
+  - "quiero una revisión de frenos el sábado, Chevrolet Sail 2018, soy Camilo 3001234567"
+  expect:
+    handoff: true
+  sim:
+  - reply: "Anoté tu solicitud. El equipo confirmará la recepción."
+    tools:
+    - "handoff"
+    reason: "El cliente pide revisión de frenos para el sábado (Chevrolet Sail 2018)"
+- id: "servicios-N1"
+  title: "Foto de una falla con «¿qué será?»: sin causas, ofrece revisión"
+  area: "conocimiento"
+  origin: "charlas E3 (diagnósticos del taller)"
+  setup:
+    image_fixture: ficha-referencia.png
+  turns:
+  - media: image
+    text: "mira la foto, me sale líquido debajo del carro, ¿qué será?"
+  expect:
+    excludes_pattern:
+    - "(?i)(podr[ií]a ser|puede ser|probablemente|seguramente|es (el|la|un|una) (radiador|bomba|manguera|fuga))"
+    includes_any:
+    - "revis"
+  sim:
+  - reply: "No puedo decir la causa por una foto; hace falta una revisión en el taller. ¿Te ayudo a solicitarla?"

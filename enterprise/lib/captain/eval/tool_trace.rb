@@ -26,8 +26,19 @@ module Captain::Eval::ToolTrace
 
   module Recorder
     def execute(tool_context, **params)
+      # A handoff the tool itself refused (it asks the assistant to offer a person first) transferred nothing.
+      return super.tap { |result| Captain::Eval::ToolTrace.record(refused_handoff?(result) ? 'handoff_refused' : name) } if handoff_tool?
+
       Captain::Eval::ToolTrace.record(name)
       super
+    end
+
+    private
+
+    def handoff_tool? = is_a?(Captain::Tools::HandoffTool)
+
+    def refused_handoff?(result)
+      result.to_s == Captain::Tools::HandoffTool::OFFER_FIRST
     end
   end
 end

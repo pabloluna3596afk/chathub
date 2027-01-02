@@ -184,7 +184,7 @@ class Captain::Assistant < ApplicationRecord
   # installation has no AI key; :quota_exhausted means the account has no responses left.
   def paused_reason
     return :missing_key unless Llm::Config.api_key_configured?
-    return :quota_exhausted unless account.usage_limits[:captain][:responses][:current_available].positive?
+    return :quota_exhausted unless account.captain_responses_limits[:current_available].positive?
 
     nil
   end
@@ -435,15 +435,27 @@ class Captain::Assistant < ApplicationRecord
     name.parameterize(separator: '_')
   end
 
+  # «hoy martes 15 de enero, mañana miércoles 16 de enero…»: the next 8 days in the business time zone, so «el martes» is never guessed.
+  def upcoming_days(timezone)
+    zone = ActiveSupport::TimeZone[timezone.to_s] || Time.zone
+    words = I18n.t('captain.appointments.day_words', locale: account.locale)
+    (0..7).map do |offset|
+      text = Captain::AppointmentFormat.day(Time.current.in_time_zone(zone) + offset.days, locale: account.locale, zone: zone)
+      [words[offset], text].compact.join(' ')
+    end.join('; ')
+  end
+
+  def appointments_prompt_context(state)
+    appointments.to_h.merge('buttons' => I18n.t('captain.appointments.buttons', locale: account.locale).stringify_keys)
+                .merge(pending_confirmation_context(state)).merge('upcoming_days' => upcoming_days(state[:timezone]))
+  end
+
   def conversation_prompt_context(state)
     inbox = account.inboxes.find_by(id: state.dig(:conversation, :inbox_id))
     return {} unless inbox
 
     context = {}
-    if appointments_active_in?(inbox)
-      context[:appointments] = appointments.to_h.merge('buttons' => I18n.t('captain.appointments.buttons', locale: account.locale).stringify_keys)
-                                           .merge(pending_confirmation_context(state))
-    end
+    context[:appointments] = appointments_prompt_context(state) if appointments_active_in?(inbox)
     context[:messaging] = { 'paid_templates' => allow_paid_templates? } if messaging_active_in?(inbox)
     context[:followup] = followup_prompt_context if followup.inactivity_enabled? && followup.max_nudges.positive?
     context

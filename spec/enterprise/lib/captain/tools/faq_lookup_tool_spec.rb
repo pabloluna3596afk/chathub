@@ -14,6 +14,7 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
     embedding_service = instance_double(Captain::Llm::EmbeddingService)
     allow(Captain::Llm::EmbeddingService).to receive(:new).and_return(embedding_service)
     allow(embedding_service).to receive(:get_embedding).and_return(Array.new(1536, 0.1))
+    allow(embedding_service).to receive(:get_embeddings) { |texts| Array(texts).map { Array.new(1536, 0.1) } }
   end
 
   describe '#description' do
@@ -28,7 +29,8 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
 
       expect(properties).to have_key('query')
       expect(properties['query']['type']).to eq('string')
-      expect(properties['query']['description']).to eq('The question or topic to search for in the FAQ database')
+      expect(properties['query']['description']).to include('ONE topic only')
+      expect(properties).to have_key('more_queries')
     end
   end
 
@@ -245,7 +247,7 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
       end
 
       it 'logs tool usage for search' do
-        expect(tool).to receive(:log_tool_usage).with('searching', { query_length: 14 })
+        expect(tool).to receive(:log_tool_usage).with('searching', { query_length: 14, queries: 1 })
         expect(tool).to receive(:log_tool_usage).with('found_results', { query_length: 14, count: 2 })
 
         tool.perform(tool_context, query: 'password reset')
@@ -287,7 +289,7 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
       end
 
       it 'logs tool usage for no results' do
-        expect(tool).to receive(:log_tool_usage).with('searching', { query_length: 17 })
+        expect(tool).to receive(:log_tool_usage).with('searching', { query_length: 17, queries: 1 })
         expect(tool).to receive(:log_tool_usage).with('no_results', { query_length: 17 })
 
         tool.perform(tool_context, query: 'nonexistent topic')

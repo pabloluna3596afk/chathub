@@ -76,6 +76,8 @@ module Captain::Assistant::RunnerInstrumentationHelper
   def track_handoff_usage(tool_name, handoff_tool_name, context_wrapper)
     return unless context_wrapper&.context
     return unless tool_name.to_s == handoff_tool_name
+    # The tool asked the assistant to offer a person first: nothing was handed off and its reply goes out as usual.
+    return if context_wrapper.context.dig(:state, :captain_handoff_refused)
 
     # Mirror the flag onto the instance so error_response can surface it even when
     # the runner raises before returning a result (the context is unreachable then).

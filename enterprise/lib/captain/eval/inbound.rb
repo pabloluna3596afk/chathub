@@ -82,13 +82,17 @@ class Captain::Eval::Inbound
     chat.messages.create!(account: @business.account, inbox: @inbox, message_type: :incoming, content: text, sender: contact)
   end
 
-  # Un texto, o un adjunto: { 'media' => 'image' | 'audio', 'text' => pie de foto }.
+  # Un texto, un adjunto { 'media' => 'image' | 'audio', 'text' => pie de foto } o el toque de un botón o de una fila de lista
+  # { 'media' => 'button_reply' | 'list_reply', 'id' => valor, 'title' => texto }.
   def message_for(entry, id)
     return { type: 'text', text: { body: entry } } if entry.is_a?(String)
 
     case entry.fetch('media')
     when 'image' then { type: 'image', image: { id: 'lab-media-image', mime_type: 'image/png', caption: entry['text'] }.compact }
     when 'audio' then { type: 'audio', audio: { id: 'lab-media-audio', mime_type: 'audio/mpeg', voice: true } }
+    when 'button_reply', 'list_reply'
+      reply = { entry['media'].to_sym => { id: entry.fetch('id'), title: entry.fetch('title') } }
+      { type: 'interactive', interactive: reply.merge(type: entry['media']) }
     else raise ArgumentError, "Adjunto desconocido: #{entry['media']}"
     end.merge(from: @phone, id: id, timestamp: Time.current.to_i.to_s)
   end

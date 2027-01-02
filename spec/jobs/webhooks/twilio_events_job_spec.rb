@@ -19,6 +19,11 @@ RSpec.describe Webhooks::TwilioEventsJob do
       .on_queue('low')
   end
 
+  it 'queues a customer WhatsApp message in medium' do
+    expect { described_class.perform_later(params.merge(From: 'whatsapp:+1234567890')) }
+      .to have_enqueued_job(described_class).on_queue('medium')
+  end
+
   it 'calls the Twilio::IncomingMessageService' do
     service = double
     expect(Twilio::IncomingMessageService).to receive(:new).with(params: params).and_return(service)

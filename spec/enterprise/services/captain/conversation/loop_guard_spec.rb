@@ -37,12 +37,29 @@ RSpec.describe Captain::Conversation::LoopGuard do
     expect(evaluation).to have_received(:perform).once
   end
 
+  it 'does not stop a person who keeps asking different things, however fast' do
+    start = Time.current
+    questions = ['How much is a cleaning?', 'Do you open on Saturday?', 'Where are you located?', 'Can I pay by card?', 'Is parking free?',
+                 'Do you see children?']
+    questions.each_with_index do |text, index|
+      travel_to(start + (index * 10.seconds)) do
+        message = create(:message, account: account, conversation: conversation, message_type: :incoming, content: text)
+        expect(guard.perform(message.id)).to be_falsey
+
+        reply = create(:message, account: account, conversation: conversation, message_type: :outgoing, sender: assistant, content: 'Answer')
+        guard.record(reply, response)
+      end
+    end
+    expect(conversation.reload).to be_pending
+    expect(conversation.messages.outgoing.where(private: false).count).to eq(6)
+  end
+
   context 'with four recent closing turns' do
     before do
       start = 40.seconds.ago
       4.times do |index|
         travel_to(start + (index * 10.seconds)) do
-          message = create(:message, account: account, conversation: conversation, message_type: :incoming, content: "Thanks #{index}")
+          message = create(:message, account: account, conversation: conversation, message_type: :incoming, content: 'Thanks')
           reply = create(:message, account: account, conversation: conversation, message_type: :outgoing, sender: assistant, content: 'Welcome')
           guard.record(reply, response)
           Captain::Conversation::CompletionSignal.new(conversation, assistant).record(message: reply, response: response,

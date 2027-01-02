@@ -34,6 +34,48 @@ RSpec.describe Webhooks::WhatsappEventsJob do
       .on_queue('low')
   end
 
+  describe 'queue' do
+    def payload_with(value)
+      params.deep_dup.tap do |payload|
+        payload[:entry][0][:changes][0][:value].merge!(value)
+      end
+    end
+
+    it 'puts a customer message in medium' do
+      payload = payload_with(messages: [{ from: '5491100000000', id: 'wamid.1', text: { body: 'Hola' } }])
+
+      expect { job.perform_later(payload) }.to have_enqueued_job(described_class).on_queue('medium')
+    end
+
+    it 'puts a Business app echo in medium' do
+      payload = payload_with(message_echoes: [{ to: '5491100000000', id: 'wamid.2' }])
+
+      expect { job.perform_later(payload) }.to have_enqueued_job(described_class).on_queue('medium')
+    end
+
+    it 'keeps message statuses in low' do
+      payload = payload_with(statuses: [{ id: 'wamid.3', status: 'read', recipient_id: '5491100000000' }])
+
+      expect { job.perform_later(payload) }.to have_enqueued_job(described_class).on_queue('low')
+    end
+
+    it 'keeps template and account notices in low' do
+      expect { job.perform_later(params.merge(entry: [{ changes: [{ field: 'message_template_status_update', value: {} }] }])) }
+        .to have_enqueued_job(described_class).on_queue('low')
+    end
+
+    it 'still processes a customer message once, under the same lock, from the medium queue' do
+      payload = payload_with(messages: [{ from: '5491100000000', id: 'wamid.4', text: { body: 'Hola' } }],
+                             contacts: [{ wa_id: '5491100000000' }])
+      allow(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new).and_return(process_service)
+
+      job.perform_now(payload)
+
+      expect(Whatsapp::IncomingMessageWhatsappCloudService).to have_received(:new).once
+      expect(process_service).to have_received(:perform).once
+    end
+  end
+
   context 'when whatsapp_cloud provider' do
     it 'enqueue Whatsapp::IncomingMessageWhatsappCloudService' do
       allow(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new).and_return(process_service)

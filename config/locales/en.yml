@@ -1180,6 +1180,7 @@ en:
       handoff_assistant_disconnected: "The assistant handling this conversation is no longer in this inbox. The conversation went to the team."
       handoff_customer_unanswered: "%{assistant} did not answer the customer's last message. The conversation went to the team."
       handoff_close_blocked: "%{assistant} could not close the conversation because of a business rule and passed it to the team."
+      promise_handoff_reason: "The assistant said the team would confirm or contact the customer. Customer request: %{request}"
       handoff_delivery_failed: "%{assistant} could not deliver its reply to the customer: %{reason}. The reply was not sent again and the conversation went to the team."
       delivery_failed_unknown_reason: "unknown reason"
       handoff_plan_without_captain: "The account no longer has the AI agent available, so %{assistant} cannot answer. The conversation went to the team."
@@ -1406,6 +1407,8 @@ en:
       booked_with_invite: 'Booked: %{time}. The customer will receive a calendar invitation at %{email}.'
       no_appointments: 'The customer has no upcoming appointments.'
       appointments_header: "The customer's upcoming appointments:"
+      day_words: ['today', 'tomorrow']
+      last_past: 'Most recent past appointment (it already took place: it cannot be moved or cancelled): %{time} | %{summary}'
       not_found: 'That appointment was not found among the customer appointments. Call appointment_list and use one of its ids.'
       rescheduled: 'Rescheduled: %{time}.'
       cancelled: 'Cancelled: %{time}.'
