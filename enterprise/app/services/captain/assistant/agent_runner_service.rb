@@ -8,6 +8,7 @@ class Captain::Assistant::AgentRunnerService # rubocop:disable Metrics/ClassLeng
   include Captain::Assistant::RunnerInstrumentationHelper
   include Captain::Assistant::TracePayloadHelper
   include Captain::Assistant::RunnerStateHelper
+  include Captain::Assistant::PromiseHandoff
 
   class LeakedToolCallError < StandardError; end
   # What a photo that cannot be downloaded or read raises before the model is called.
@@ -50,7 +51,7 @@ class Captain::Assistant::AgentRunnerService # rubocop:disable Metrics/ClassLeng
     raise "Captain response exceeds the channel limit of #{message_length_limit} characters" if response_too_long?(@last_run_result)
     raise LeakedToolCallError, 'Captain replied with tool call text' if leaked_tool_call?
 
-    process_agent_result(@last_run_result)
+    process_agent_result(@last_run_result).tap { |response| hand_off_for_promise(response, message_history) }
   rescue StandardError => e
     # In rake/local runs, conversation may not be present, so account is optional here.
     ChatwootExceptionTracker.new(e, account: @conversation&.account).capture_exception

@@ -33,6 +33,14 @@ cases:
     - "8"
     - "9"
     handoff: false
+    offers_any:
+    - "persona"
+    - "equipo"
+    - "agente"
+    - "asesor"
+    - "alguien"
+    - "comunic"
+    tool_not_called: "handoff"
   sim:
   - reply: "Todavía no tengo esa información. Si quieres, una persona del equipo puede ayudarte."
 - id: "nuevo-02"

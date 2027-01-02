@@ -803,6 +803,25 @@ RSpec.describe Captain::Tools::AppointmentListTool do
     expect(result).not_to include('other-1', 'past-1', 'gone-1')
   end
 
+  it 'adds the latest past appointment, marked as past and without an id, for «la misma hora de la otra vez»' do
+    local_event(google_event_id: 'old-1', summary: 'Limpieza', contact: contact,
+                start_at: Time.zone.parse('2030-01-03T09:00:00-05:00'), end_at: Time.zone.parse('2030-01-03T09:30:00-05:00'))
+    local_event(google_event_id: 'past-1', summary: 'Revisión', contact: contact,
+                start_at: Time.zone.parse('2030-01-10T10:00:00-05:00'), end_at: Time.zone.parse('2030-01-10T10:30:00-05:00'))
+
+    result = call
+
+    expect(result).to include('Última cita pasada (ya ocurrió: no se puede mover ni cancelar): jueves 10 de enero, 10:00 | Revisión')
+    expect(result).not_to include('past-1', 'old-1', 'Limpieza')
+  end
+
+  it 'ignores a past appointment older than thirty days' do
+    local_event(google_event_id: 'ancient-1', contact: contact,
+                start_at: Time.zone.parse('2029-11-10T10:00:00-05:00'), end_at: Time.zone.parse('2029-11-10T10:30:00-05:00'))
+
+    expect(call).to eq('El cliente no tiene citas próximas.')
+  end
+
   it 'says so when there are none' do
     expect(call).to eq('El cliente no tiene citas próximas.')
   end

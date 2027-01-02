@@ -12,6 +12,13 @@ class Captain::AppointmentAccess
                   .order(:start_at).map { |record| Integrations::GoogleCalendar::EventService.payload_from_record(record) }
   end
 
+  # The latest appointment that already took place (within 30 days), for «la misma hora de la otra vez». Read only.
+  def recent_past(contact)
+    scope = @assistant.account.calendar_events.kept.where(contact_id: contact.id)
+    record = visible(scope).where('end_at <= ? AND end_at > ?', Time.current, 30.days.ago).order(end_at: :desc).first
+    record && Integrations::GoogleCalendar::EventService.payload_from_record(record)
+  end
+
   private
 
   def visible(scope)

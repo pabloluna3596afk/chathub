@@ -131,7 +131,7 @@ class CaptainEval::Simulation
     when 'faq_lookup' then { query: input.to_s }
     when 'handoff'
       { reason: step.fetch('reason', 'El cliente necesita atención de una persona'), reason_category: 'customer_request',
-        customer_reply: step['customer_reply'] }.compact
+        basis: 'customer_asked_or_accepted', customer_reply: step['customer_reply'] }.compact
     else {}
     end
   end

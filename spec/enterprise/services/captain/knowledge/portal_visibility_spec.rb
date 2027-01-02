@@ -45,6 +45,8 @@ RSpec.describe Captain::Knowledge::PortalVisibility do
     translator = instance_double(Captain::Llm::TranslateQueryService, translate: 'Policy?')
     allow(Captain::Llm::TranslateQueryService).to receive(:new).and_return(translator)
     allow(Captain::AssistantResponse).to receive(:search).and_return(Captain::AssistantResponse.where(id: faq.id))
+    allow(Captain::AssistantResponse).to receive(:nearest).and_return(Captain::AssistantResponse.where(id: faq.id))
+    allow(Captain::Llm::EmbeddingService).to receive(:new).and_return(instance_double(Captain::Llm::EmbeddingService, get_embeddings: [[0.1]]))
     search = Captain::Tools::SearchDocumentationService.new(assistant)
     expect(search.execute(query: 'Policy?')).to include('PRIVATE_POLICY_CONTENT')
 

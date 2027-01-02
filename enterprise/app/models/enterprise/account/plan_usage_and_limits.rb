@@ -17,6 +17,12 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
     }
   end
 
+  # Only the replies limit (what Captain needs to know before answering). usage_limits[:captain][:responses] without
+  # also computing documents, storage (which loads every document), copilot and internal.
+  def captain_responses_limits
+    get_captain_limits(:responses)
+  end
+
   # Called once per Captain-generated reply (see AccountPlanUsage /
   # Account#current_usage_period for the period/anchor mechanics). No-ops for
   # an account with no plan — nothing to meter, usage_limits already falls

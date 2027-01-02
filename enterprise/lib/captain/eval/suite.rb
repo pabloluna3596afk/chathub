@@ -120,7 +120,7 @@ class Captain::Eval::Suite
 
   def validate_check(key, value, file) # rubocop:disable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
     valid = case key
-            when 'includes_any', 'includes_all', 'excludes' then strings?(value) && value.present?
+            when 'includes_any', 'includes_all', 'offers_any', 'excludes' then strings?(value) && value.present?
             when 'excludes_pattern' then strings?(value) && value.present? && value.all? { |pattern| valid_pattern?(pattern) }
             when 'max_chars' then value.is_a?(Integer) && value.positive?
             when 'tool_called', 'tool_not_called' then (value.is_a?(String) && value.present?) || (strings?(value) && value.present?)

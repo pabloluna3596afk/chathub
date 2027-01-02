@@ -16,7 +16,7 @@ RSpec.describe Captain::Tools::FaqLookupTool, 'after the knowledge changes' do
   before do
     allow(Resolv).to receive(:getaddresses).and_return(['93.184.216.34'])
     create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'test-key')
-    embedding_service = instance_double(Captain::Llm::EmbeddingService, get_embedding: Array.new(1536, 0.1))
+    embedding_service = instance_double(Captain::Llm::EmbeddingService, get_embedding: Array.new(1536, 0.1), get_embeddings: [Array.new(1536, 0.1)])
     allow(Captain::Llm::EmbeddingService).to receive(:new).and_return(embedding_service)
   end
 

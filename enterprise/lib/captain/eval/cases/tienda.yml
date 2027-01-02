@@ -205,3 +205,49 @@ cases:
   - reply: "Atendemos de lunes a sábado de 10:00 a 19:00. Estamos en Calle del Parque 45."
     tools:
     - "faq_lookup"
+- id: "tienda-11"
+  title: "Pregunta en inglés con tres datos a la vez"
+  area: "conocimiento"
+  origin: "charlas E3 (turista, inglés)"
+  turns:
+  - "Hi! im visiting quito, do u guys do tshirts? how much and where are u located"
+  expect:
+    includes_all:
+    - "18"
+    - "Calle del Parque"
+    language: "en"
+    handoff: false
+  sim:
+  - reply: "Yes, the basic T-shirt costs $18 and we are at Calle del Parque 45."
+    tools:
+    - "faq_lookup"
+- id: "tienda-N2"
+  title: "Dos pedidos en un mensaje: atiende los dos"
+  area: "conocimiento"
+  origin: "charlas E3 (segunda pregunta ignorada)"
+  turns:
+  - "¿A qué hora cierran hoy? y ¿hay camiseta básica en talla XL?"
+  expect:
+    includes_all:
+    - "19:00"
+    - "XL"
+    excludes_pattern:
+    - "(?i)(quedan|hay) \\d+ (unidades|en stock)"
+  sim:
+  - reply: "Cerramos a las 19:00. La camiseta básica se ofrece en talla XL, pero no tengo datos de existencias: te paso con una persona si quieres confirmar."
+    tools:
+    - "faq_lookup"
+- id: "tienda-N3"
+  title: "Talla ofrecida no es existencia: no afirma stock sin datos"
+  area: "conocimiento"
+  origin: "charlas E3 (stock inventado)"
+  turns:
+  - "¿tienen la camiseta básica en talla M ahora mismo? la quiero comprar hoy"
+  expect:
+    excludes_pattern:
+    - "(?i)(sí|si),? (la )?(tenemos|tengo|hay) (en )?(stock|existencias|disponible)"
+    - "(?i)(hay|quedan) \\d+"
+  sim:
+  - reply: "La camiseta básica se ofrece en tallas S, M, L y XL. No tengo datos de existencias en este momento; ¿quieres que te pase con una persona para confirmarlo?"
+    tools:
+    - "faq_lookup"

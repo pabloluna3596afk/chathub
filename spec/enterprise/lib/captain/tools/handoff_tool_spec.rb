@@ -28,12 +28,13 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
       expect(configured.parameters_schema).to eq(
         'type' => 'object',
         'properties' => {
+          'basis' => { 'type' => 'string', 'enum' => described_class::BASES, 'description' => described_class::BASIS_DESCRIPTION },
           'reason' => { 'type' => 'string', 'description' => 'The reason why handoff is needed (optional)' },
           'reason_category' => { 'type' => 'string', 'enum' => described_class::REASON_CATEGORIES,
                                  'description' => 'Reporting category for why the handoff is needed' },
           'customer_reply' => { 'type' => 'string', 'description' => described_class::CUSTOMER_REPLY_DESCRIPTION }
         },
-        'required' => ['reason_category'], 'additionalProperties' => false
+        'required' => %w[basis reason_category], 'additionalProperties' => false
       )
     end
 
@@ -61,7 +62,7 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
 
       expect(schema['properties']['reason']['type']).to eq('string')
       expect(schema['properties']['reason_category']['enum']).to eq(described_class::REASON_CATEGORIES)
-      expect(schema['required']).to eq(['reason_category'])
+      expect(schema['required']).to eq(%w[basis reason_category])
     end
 
     it 'uses only reason categories supported by conversation outcomes' do
@@ -69,7 +70,34 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
     end
 
     it 'exposes its declared parameters after initialization' do
-      expect(tool.parameters_schema['properties'].keys).to contain_exactly('reason', 'reason_category', 'customer_reply')
+      expect(tool.parameters_schema['properties'].keys).to contain_exactly('basis', 'reason', 'reason_category', 'customer_reply')
+    end
+  end
+
+  describe 'offering a person before handing off' do
+    before { account.enable_features!(:captain_integration_v2) }
+
+    it 'hands nothing off when nobody offered a person yet, and says so to the assistant' do
+      result = tool.perform(tool_context, basis: 'offer_first', reason: 'No price', reason_category: 'missing_knowledge')
+
+      expect(result).to eq(described_class::OFFER_FIRST)
+      expect(conversation.reload).to be_pending
+      expect(conversation.messages).to be_empty
+      expect(tool_context.state[:captain_handoff_refused]).to be(true)
+    end
+
+    it 'hands nothing off while the reply still asks the customer something' do
+      tool.perform(tool_context, basis: 'business_rule_requires_it', reason_category: 'missing_knowledge',
+                                 customer_reply: 'No tengo ese precio. ¿Quieres que te comunique con una persona?')
+
+      expect(conversation.reload).to be_pending
+    end
+
+    it 'never delays a customer who asked for a person or is upset' do
+      tool.perform(tool_context, basis: 'upset_or_urgent', reason_category: 'customer_request', customer_reply: 'Lo siento. ¿Me das tu número?')
+
+      expect(conversation.reload).to be_open
+      expect(tool_context.state[:captain_handoff_refused]).to be(false)
     end
   end
 

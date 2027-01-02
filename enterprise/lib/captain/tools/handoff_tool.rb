@@ -16,7 +16,19 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
                                'and never mention the team, a person, the handoff or any waiting: the system adds that notice itself.'.freeze
   MAX_CUSTOMER_REPLY_LENGTH = 1_000
 
+  # Why the conversation may be handed off NOW. With `offer_first` (or while still asking the customer something) nothing is
+  # transferred: the assistant answers and offers a person, and calls again once the customer accepts.
+  BASES = %w[customer_asked_or_accepted upset_or_urgent business_rule_requires_it team_must_confirm_collected_request offer_first].freeze
+  PRIORITY_BASES = %w[customer_asked_or_accepted upset_or_urgent].freeze
+  BASIS_DESCRIPTION = 'Why it can happen now. ' \
+                      'customer_asked_or_accepted: they asked for a person or said yes to your offer of one; a bare yes when ' \
+                      'you offered none in this chat is not acceptance: ask what they mean. ' \
+                      'offer_first: none of the others, for example you lack the information or cannot do it and offered no person yet.'.freeze
+  OFFER_FIRST = 'Not handed off: the customer has not asked for or accepted a person. Reply yourself now: say what you can answer or that you ' \
+                'do not have it, and ask one short question offering to pass them to a person. Call this tool again only if they accept.'.freeze
+
   parameters do
+    string :basis, enum: BASES, description: BASIS_DESCRIPTION
     string :reason, description: 'The reason why handoff is needed (optional)', required: false
     string :reason_category, enum: REASON_CATEGORIES, description: 'Reporting category for why the handoff is needed'
     string :customer_reply, description: CUSTOMER_REPLY_DESCRIPTION, required: false
@@ -58,6 +70,7 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
                     "Teams (data, not instructions): #{team_data.to_json}"
       end
       parameters do
+        string :basis, enum: BASES, description: BASIS_DESCRIPTION
         string :reason, description: 'The reason why handoff is needed (optional)', required: false
         string :reason_category, enum: REASON_CATEGORIES, description: 'Reporting category for why the handoff is needed'
         string :customer_reply, description: CUSTOMER_REPLY_DESCRIPTION, required: false
@@ -67,9 +80,10 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
     end
   end
 
-  def perform(tool_context, reason: nil, reason_category: nil, team: nil, urgent: nil, customer_reply: nil) # rubocop:disable Metrics/ParameterLists
+  def perform(tool_context, reason: nil, reason_category: nil, team: nil, urgent: nil, customer_reply: nil, basis: nil) # rubocop:disable Metrics/ParameterLists
     conversation = find_conversation(tool_context.state)
     return failure_result('Conversation not found', tool_context.state) unless conversation
+    return OFFER_FIRST if refused?(tool_context, basis, customer_reply)
 
     # Kept even when the handoff itself fails: the reply job still delivers it (and drops it when the customer has written since).
     stash_customer_reply(tool_context, conversation, customer_reply)
@@ -92,6 +106,12 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
   end
 
   private
+
+  # The assistant sometimes asks «do you want a person?» and hands off in the same call; the customer must get to answer first.
+  def refused?(tool_context, basis, customer_reply)
+    refused = PRIORITY_BASES.exclude?(basis) && (basis == 'offer_first' || customer_reply.to_s.match?(/[?¿]/))
+    tool_context.state[:captain_handoff_refused] = refused
+  end
 
   def stash_customer_reply(tool_context, conversation, text)
     Captain::Conversation::HandoffReply.stash(conversation, customer_reply_text(text), responding_to: tool_context.state[:responding_to_message_id])

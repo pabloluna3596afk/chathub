@@ -13,8 +13,7 @@ RSpec.describe Captain::Assistant, type: :model do
   end
 
   def exhaust_responses
-    allow(assistant.account).to receive(:usage_limits)
-      .and_return(captain: { responses: { current_available: 0 } })
+    allow(assistant.account).to receive(:captain_responses_limits).and_return({ current_available: 0 })
   end
 
   describe '#paused_reason' do

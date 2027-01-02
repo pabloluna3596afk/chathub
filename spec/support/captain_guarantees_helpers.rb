@@ -94,10 +94,11 @@ module CaptainGuaranteesHelpers
 
   # What the model does when it decides to bring in a person: the real handoff tool (what the customer still needs to hear
   # goes in its customer_reply) and then its own final words, which the system does not send.
-  def model_hands_off(customer_reply = nil, reason_category: 'customer_request', final_text: '')
+  def model_hands_off(customer_reply = nil, reason_category: 'customer_request', final_text: '', basis: 'customer_asked_or_accepted')
     context = Struct.new(:state).new({ conversation: { id: gx_conversation.id },
                                        responding_to_message_id: gx_conversation.messages.incoming.maximum(:id) })
-    Captain::Tools::HandoffTool.new(@gx_assistant).perform(context, reason_category: reason_category, customer_reply: customer_reply)
+    Captain::Tools::HandoffTool.new(@gx_assistant).perform(context, reason_category: reason_category, customer_reply: customer_reply,
+                                                                    basis: basis)
     { 'response' => final_text, 'handoff_tool_called' => true }
   end
 

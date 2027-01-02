@@ -27,6 +27,22 @@ class Captain::Llm::EmbeddingService
     raise EmbeddingsError, "Failed to create an embedding: #{e.message}"
   end
 
+  # Several texts in one request: the vectors come back in the same order.
+  def get_embeddings(contents, model: @embedding_model)
+    contents = Array(contents)
+    return contents.map { [] } if contents.all?(&:blank?)
+
+    account = Account.find_by(id: @account_id)
+    return perform_embedding(contents, model) unless account
+
+    Llm::UsageContext.with(account: account, feature: 'embedding', units: Llm::UnitCosts.fetch(:embedding)) do
+      perform_embedding(contents, model)
+    end
+  rescue RubyLLM::Error => e
+    Rails.logger.error "Embedding API Error: #{e.message}"
+    raise EmbeddingsError, "Failed to create an embedding: #{e.message}"
+  end
+
   private
 
   def perform_embedding(content, model)
@@ -40,7 +56,7 @@ class Captain::Llm::EmbeddingService
       span_name: 'llm.captain.embedding',
       model: model,
       provider: 'openai',
-      input: content,
+      input: Array(content).join(' | '),
       feature_name: 'embedding',
       account_id: @account_id
     }

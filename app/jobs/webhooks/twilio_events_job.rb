@@ -1,5 +1,7 @@
 class Webhooks::TwilioEventsJob < ApplicationJob
-  queue_as :low
+  # A customer's WhatsApp message is answered by people or by Captain, so it does not wait behind the `low` queue.
+  # SMS keeps the old queue.
+  queue_as { arguments.first.to_h.with_indifferent_access[:From].to_s.start_with?('whatsapp:') ? :medium : :low }
 
   def perform(params = {})
     # Skip processing if Body parameter, MediaUrl0, or location data is not present

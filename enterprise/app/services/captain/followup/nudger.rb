@@ -72,7 +72,14 @@ class Captain::Followup::Nudger
 
   def nudge_due?
     nudges.size < settings.max_nudges && now - last_activity >= settings.inactivity_after_minutes.minutes &&
-      conversation.can_reply?
+      conversation.can_reply? && reply_expected?
+  end
+
+  # No «¿Sigues ahí?» after an answer that closed its topic (a goodbye, a booking, a change or a cancellation): the assistant
+  # itself marked that reply as not expecting an answer.
+  def reply_expected?
+    signal = conversation.additional_attributes[Captain::Conversation::CompletionSignal::KEY]
+    !(signal && signal['reply_id'] == last_message.id && signal['expects_customer_reply'] == false)
   end
 
   def close_due?

@@ -96,9 +96,13 @@ class Captain::Conversation::LoopGuard
   end
 
   def repetitive_replies?(replies, messages)
+    return false unless Captain::Conversation::Courtesy.nothing_new?(messages)
+
     closing_replies?(replies) || (replies.none? { |item| item['expects_reply'] == true } && ping_pong?(messages))
   end
 
+  # Four answers that each closed their topic are a loop only when the customer side says nothing new: the same text again
+  # or pure courtesy. A person who keeps asking different things is not a loop, however fast they write.
   def closing_replies?(replies)
     replies.all? { |item| item['complete'] && item['expects_reply'] == false }
   end

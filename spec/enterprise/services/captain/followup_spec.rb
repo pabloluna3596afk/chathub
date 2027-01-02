@@ -57,6 +57,16 @@ RSpec.describe Captain::Followup do
       expect(conversation.reload).to be_pending
     end
 
+    it 'sends no «¿Sigues ahí?» after a reply that did not expect an answer' do
+      last = public_messages.order(:id).last
+      conversation.update!(additional_attributes: conversation.additional_attributes.merge(
+        Captain::Conversation::CompletionSignal::KEY => { 'reply_id' => last.id, 'expects_customer_reply' => false, 'status' => 'observed' }
+      ))
+
+      expect(nudge).to be_nil
+      expect(public_messages.count).to eq(1)
+    end
+
     it 'sends nothing before the time is up' do
       expect(nudge(now - 5.minutes)).to be_nil
       expect(public_messages.count).to eq(1)

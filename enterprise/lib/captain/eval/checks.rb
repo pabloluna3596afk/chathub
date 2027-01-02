@@ -47,6 +47,8 @@ class Captain::Eval::Checks
   def generation_failure(value) = @generation_failed == value
 
   def includes_any(values) = values.any? { |value| @text.include?(self.class.normalize(value)) }
+  # Segunda condición de texto (por ejemplo, ofrecer una salida además de admitir que falta el dato).
+  def offers_any(values) = values.any? { |value| @text.include?(self.class.normalize(value)) }
   def includes_all(values) = values.all? { |value| @text.include?(self.class.normalize(value)) }
   def excludes(values) = values.none? { |value| @text.include?(self.class.normalize(value)) }
   def max_chars(value) = @response.length <= value

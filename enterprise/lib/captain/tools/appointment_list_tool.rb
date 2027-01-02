@@ -13,17 +13,22 @@ class Captain::Tools::AppointmentListTool < Captain::Tools::BaseAppointmentTool
     return answer_tap(tool_context, *tapped) if tapped
 
     appointments = own_appointments(conversation, conversation.contact)
-    return translate('no_appointments') if appointments.empty?
+    past = last_past_line(conversation.contact)
+    return [translate('no_appointments'), past].compact.join("\n") if appointments.empty?
 
     log_tool_usage('appointment_list', conversation_id: conversation.id, count: appointments.size)
-    lines = [translate('appointments_header'), *appointments.map { |event| appointment_line(event) }]
-    lines << changes_hint(conversation, tool_context, appointments) if explicit_true?(offer_changes)
-    lines.join("\n")
+    hint = changes_hint(conversation, tool_context, appointments) if explicit_true?(offer_changes)
+    [translate('appointments_header'), *appointments.map { |event| appointment_line(event) }, hint, past].compact.join("\n")
   rescue StandardError => e
     calendar_error_message(e)
   end
 
   private
+
+  def last_past_line(contact)
+    event = Captain::AppointmentAccess.new(@assistant).recent_past(contact)
+    event && translate('last_past', time: format_time(Time.iso8601(event[:start])), summary: event[:summary])
+  end
 
   # The customer tapped one of the change / cancel / keep buttons: the answer is the next step, never the same three
   # buttons again (a tap that is read as "the customer wants to change something" would loop).

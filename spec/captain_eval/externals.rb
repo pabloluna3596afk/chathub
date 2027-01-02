@@ -222,6 +222,8 @@ class CaptainEval::Externals
     json = { status: 200, headers: { 'Content-Type' => 'application/json' }, body: '{}' }
     stub_request(:any, %r{\Ahttps://[a-z0-9-]+\.myshopify\.com/}).to_return(json)
     stub_request(:post, %r{\Ahttps://api\.(sendgrid\.com|mailgun\.net)/}).to_return(status: 200, body: '{}')
+    # A contact saved with an email makes Chatwoot look for its avatar: there is none in the lab.
+    stub_request(:get, %r{\Ahttps://www\.gravatar\.com/}).to_return(status: 404)
   end
 
   def stub_embeddings

@@ -21,6 +21,22 @@ RSpec.describe Captain::Knowledge::Relevance do
     expect(result.filtered).to be true
   end
 
+  describe '.near' do
+    let(:almost) { Struct.new(:neighbor_distance).new(0.65) }
+    let(:almost_too) { Struct.new(:neighbor_distance).new(0.60) }
+    let(:beyond) { Struct.new(:neighbor_distance).new(0.80) }
+
+    it 'returns at most two results past the filter and within the near limit, closest first' do
+      extra = Struct.new(:neighbor_distance).new(0.69)
+
+      expect(described_class.near([almost, extra, beyond, almost_too], [])).to eq([almost_too, almost])
+    end
+
+    it 'never repeats a kept result and ignores results without distance' do
+      expect(described_class.near([near, almost, Object.new], [near])).to eq([almost])
+    end
+  end
+
   it 'keeps a result without distance' do
     responses = [Struct.new(:neighbor_distance).new(nil), Object.new]
 
